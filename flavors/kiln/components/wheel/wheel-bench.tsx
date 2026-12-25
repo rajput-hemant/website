@@ -2,6 +2,10 @@
 
 import * as React from "react";
 import { ThrowAgain } from "@/flavors/kiln/components/catalogue/throw-again";
+import {
+  HandleHint,
+  LookInside,
+} from "@/flavors/kiln/components/vessel/look-inside";
 import { Stage } from "@/flavors/kiln/components/vessel/stage";
 import { cn, cssVars } from "@/flavors/kiln/lib/utils";
 import { wallAt } from "@/flavors/kiln/lib/vessel/cut";
@@ -86,10 +90,14 @@ export function WheelBench({
             <p className="label" aria-hidden>
               On the wheel
             </p>
-            <div className="pointer-events-auto">
+            <div className="pointer-events-auto flex flex-col items-end">
               <ThrowAgain />
+              <LookInside />
             </div>
           </div>
+          {percent === 0 ? (
+            <HandleHint className="absolute inset-x-0 bottom-0 z-20 flex h-[11.5%] items-center justify-center px-3" />
+          ) : null}
           {percent > 0 ? (
             <dl
               aria-hidden

@@ -1,3 +1,4 @@
+import { currentLift, onLift, onTurnPot } from "@/flavors/kiln/lib/look";
 import { onRethrow, setStanding } from "@/flavors/kiln/lib/rethrow";
 import {
   currentCut,
@@ -13,6 +14,7 @@ import { tokenColor, watchTheme } from "@/lib/scene/colors";
 import { sceneStore } from "@/lib/scene/store";
 
 import { Studio } from "./studio";
+import { turn, turnBy } from "./turn";
 import type { StudioLight } from "./vessel-material";
 
 export type StudioColors = {
@@ -93,6 +95,13 @@ export function bindStudio(
     setStanding(studio.standing);
     kick();
   });
+  // The view's tilt (a hand, a key or "Look inside") and a key's turn.
+  turn.lift = currentLift();
+  const offLift = onLift(() => {
+    turn.lift = currentLift();
+    kick();
+  });
+  const offTurn = onTurnPot((radians) => turnBy(radians, moving()));
   kick();
   return {
     studio,
@@ -103,6 +112,8 @@ export function bindStudio(
       offTier();
       offTheme();
       offThrow();
+      offLift();
+      offTurn();
       setStanding(false);
       studio.dispose();
     },

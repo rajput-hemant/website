@@ -2,6 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
+import {
+  HandleHint,
+  LookInside,
+} from "@/flavors/kiln/components/vessel/look-inside";
 import { Stage } from "@/flavors/kiln/components/vessel/stage";
 import { catalogueNo, type Piece } from "@/flavors/kiln/lib/catalogue";
 import { cn } from "@/flavors/kiln/lib/utils";
@@ -45,7 +49,12 @@ export function OnTheWheel({
           board={piece.board}
           route="home"
           className="mx-auto w-full max-w-[min(100%,calc((100svh-8rem)*0.8))]"
-        />
+        >
+          <div className="absolute top-0 right-0 z-20 p-2 sm:p-3">
+            <LookInside />
+          </div>
+          <HandleHint className="absolute inset-x-0 bottom-0 z-20 flex h-[11.5%] items-center justify-center px-3" />
+        </Stage>
         <figcaption className="mx-auto mt-5 grid w-full max-w-[min(100%,calc((100svh-8rem)*0.8))] gap-4">
           {/*
             The caption is read in place; a choice announces only the piece

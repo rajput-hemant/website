@@ -130,7 +130,7 @@ test.describe("kiln: the studio shelf", () => {
     await expect(page).toHaveURL(/\/projects$/);
   });
 
-  test("a mouse dragged down over the pot looks into it, and the view eases back", async ({
+  test("one drag turns and tilts the pot, and the look inside holds", async ({
     page,
     isMobile,
   }) => {
@@ -138,7 +138,10 @@ test.describe("kiln: the studio shelf", () => {
     await gotoSettled(page, "/");
     const stage = page.locator("[data-scene-slot]").first();
     await stage.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(2500);
+    const look = stage.getByRole("button", { name: "Look inside" });
+    await expect(look).toBeVisible({ timeout: 20_000 });
+    // The stage says how to handle it.
+    await expect(stage.getByText("down to look in")).toBeVisible();
     const box = await stage.boundingBox();
     if (!box) throw new Error("no stage");
     const x = box.x + box.width / 2;
@@ -147,10 +150,66 @@ test.describe("kiln: the studio shelf", () => {
     await page.mouse.down();
     await page.mouse.move(x, box.y + box.height * 0.7, { steps: 6 });
     await expect(page.locator("[data-tilting]")).toHaveCount(1);
+    // Sideways in the same press turns it while it is looked into.
+    await page.mouse.move(x + 80, box.y + box.height * 0.7, { steps: 6 });
+    await expect(page.locator("[data-turning]")).toHaveCount(1);
     // The page does not scroll under a mouse.
     expect(await page.evaluate(() => window.scrollY)).toBe(y0);
     await page.mouse.up();
     await expect(page.locator("[data-tilting]")).toHaveCount(0);
+    // The tilt holds, and the button now levels it.
+    const levelIt = stage.getByRole("button", { name: "Level it" });
+    await expect(levelIt).toBeVisible();
+    await expect(stage.getByText("looking in")).toBeVisible();
+    await levelIt.click();
+    await expect(look).toBeVisible();
+    // An upward drag brings the eye down to the pot's height.
+    await page.mouse.move(x, box.y + box.height * 0.6);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + box.height * 0.3, { steps: 6 });
+    await page.mouse.up();
+    await expect(stage.getByText("at eye level")).toBeVisible();
+    // Home on the button levels it; Down looks in, Up comes back.
+    await stage.getByRole("button", { name: "Level it" }).focus();
+    await page.keyboard.press("Home");
+    await expect(look).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(stage.getByRole("button", { name: "Level it" })).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(look).toBeFocused();
+  });
+
+  test("a finger looks inside with the button, and the clock sleeps after", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const stage = page.locator("[data-scene-slot]").first();
+    await stage.scrollIntoViewIfNeeded();
+    const look = stage.getByRole("button", { name: "Look inside" });
+    await expect(look).toBeVisible({ timeout: 20_000 });
+    await look.click();
+    const levelIt = stage.getByRole("button", { name: "Level it" });
+    await expect(levelIt).toBeVisible();
+    // The view eases there and the session stops drawing.
+    await page.waitForTimeout(2500);
+    const frames = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let n = 0;
+          const raf = window.requestAnimationFrame.bind(window);
+          window.requestAnimationFrame = (cb) => {
+            n++;
+            return raf(cb);
+          };
+          setTimeout(() => {
+            window.requestAnimationFrame = raf;
+            resolve(n);
+          }, 1500);
+        })
+    );
+    expect(frames).toBe(0);
+    await levelIt.click();
+    await expect(look).toBeVisible();
   });
 
   test("on paper the plank's numbers are 8pt", async ({ page }) => {

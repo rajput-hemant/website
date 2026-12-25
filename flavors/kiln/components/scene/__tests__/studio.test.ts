@@ -58,6 +58,23 @@ describe("the studio", () => {
     studio.dispose();
   });
 
+  it("frames the first pot as its poster from the very first frame", () => {
+    for (const slug of ["one", "tall-jar", "a-wide-bowl"]) {
+      const settled = new PerspectiveCamera(10, 0.8, 0.1, 80);
+      const reference = new Studio(1);
+      reference.show(board(slug), "instant");
+      run(reference, settled);
+      reference.dispose();
+      const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+      const studio = new Studio(1);
+      studio.show(board(slug), "instant");
+      // The first frame neither zooms nor asks for another.
+      expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+      expect(camera.position.distanceTo(settled.position)).toBeLessThan(1e-9);
+      studio.dispose();
+    }
+  });
+
   it("throws the next pot from the lump and comes to rest", () => {
     const studio = new Studio(1);
     const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);

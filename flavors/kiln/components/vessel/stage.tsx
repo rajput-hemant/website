@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { LazySceneLoader } from "@/flavors/kiln/components/scene/lazy-scene-loader";
+import { level } from "@/flavors/kiln/lib/look";
 import {
   dip,
   setCut,
@@ -58,6 +59,8 @@ export function Stage({
 
   React.useLayoutEffect(() => {
     setEntrance(entrance);
+    // The shelf sets each pot down at the catalogue's angle, as its plate.
+    if (entrance === "present") level();
     sceneStore.setState({ board });
   }, [board, entrance]);
 
@@ -69,11 +72,13 @@ export function Stage({
     setCut(cut);
   }, [cut]);
 
-  // Leaving the page puts the pot back whole, in its own glaze.
+  // Leaving the page puts the pot back whole, in its own glaze, and the
+  // view level, so the next page's first live frame is its poster's.
   React.useEffect(
     () => () => {
       dip(null);
       setCut(0);
+      level();
     },
     []
   );

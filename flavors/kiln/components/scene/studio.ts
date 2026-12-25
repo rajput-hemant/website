@@ -123,9 +123,10 @@ export type Turn = {
    */
   fling: number;
   /**
-   * How far a mouse or pen drag up or down tilts the view, radians above
-   * the catalogue's own angle (to look down into the pot); 0 at rest, and
-   * the view eases back to it when the hand lets go.
+   * The view's tilt, radians above the catalogue's own angle: up to look
+   * down into the pot, below 0 to bring the eye down to its height. Set by
+   * a hand, a key or "Look inside" (`setLift` in `turn.ts`), and held; the
+   * studio eases to it.
    */
   lift?: number;
 };
@@ -294,6 +295,11 @@ export class Studio {
     }
     if (mode === "instant" || !this.shown) {
       this.place(entry);
+      // Framed as its poster from the first frame: the span eases only when
+      // one piece follows another, never from the studio's empty default
+      // (which drew the first live pot about 15 percent larger than its
+      // plate and shrank it into place).
+      this.span = entry.span;
       if (mode === "throw") this.begin("throw");
       else this.rest();
       return;
@@ -774,7 +780,13 @@ export class Studio {
     geometry.setAttribute("aPhi", new BufferAttribute(buffers.phi, 1));
     geometry.setIndex(new BufferAttribute(buffers.index, 1));
     geometry.computeBoundingSphere();
-    const material = vesselMaterial(params, this.quality);
+    const material = vesselMaterial(params, this.quality, {
+      mouth: Math.min(
+        section.points[section.inside]?.r ?? section.rim * 0.9,
+        section.rim - 1
+      ),
+      floor: section.floor,
+    });
     lightMaterial(material, this.light);
     const mesh = new Mesh(geometry, material);
     // The bounds hold the finished pot; the lump sits inside them.

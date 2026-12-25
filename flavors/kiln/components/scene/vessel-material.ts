@@ -88,6 +88,10 @@ uniform float uGlow;
 uniform float uRingPitch;
 uniform float uRingDepth;
 uniform float uHeight;
+// The mouth's inside radius and the floor's height, mm: how much of the room
+// reaches down into the pot, and where the glaze pools.
+uniform float uMouth;
+uniform float uFloorY;
 uniform float uSeed;
 // The section cut: a vertical plane at this depth (world units) toward the
 // camera; everything nearer is cut away. Far in front when the pot is whole.
@@ -108,6 +112,7 @@ const float PI = 3.141592653589793;
 // Where the maker's stamp sits round the pot: on the back, out of the
 // plate's view, so the drawn poster and the resting pot still agree.
 const float STAMP_PHI = 2.15;
+const float MM_PER_WORLD = 100.0;
 
 float hash3(vec3 p) {
   p = fract(p * 0.1031 + uSeed);
@@ -212,7 +217,10 @@ void main() {
   }
 #endif
 
-  float ring = sin(y / uRingPitch * 2.0 * PI + fbm(vObj * 0.03) * 2.0);
+  // Throwing lines: outside, rings; inside, where the fingers pulled the
+  // wall up as the wheel turned, one rising spiral.
+  float lines = y / uRingPitch * 2.0 * PI + vPhi * inner;
+  float ring = sin(lines + fbm(vObj * 0.03) * 2.0);
   vec3 clay = uClay * (1.0 - 0.06 * uRingDepth * ring);
   clay = mix(clay, uIron, smoothstep(0.9, 0.94, spot) * 0.6);
 
@@ -242,7 +250,10 @@ void main() {
   // Throwing rings read in the light, strongest on bare wet clay.
   vec3 n = normalize(vNormal);
   float relief = uRingDepth * mix(0.16 + 0.22 * uSpin, mix(0.1, 0.03, glazed), fire);
-  n = normalize(n + vec3(0.0, cos(y / uRingPitch * 2.0 * PI) * relief, 0.0));
+  // The inside spiral is cut deeper than the outside rings and the glaze
+  // only softens it, so it reads when the pot is looked into.
+  relief *= 1.0 + 1.6 * inner;
+  n = normalize(n + vec3(0.0, cos(lines) * relief, 0.0));
   if (!gl_FrontFacing) n = -n;
   vec3 v = normalize(vView);
   vec3 l = normalize(uKeyDir);
@@ -253,6 +264,13 @@ void main() {
   float h = clamp(y / uHeight, 0.0, 1.0);
   float occlusion = mix(1.0, 0.45 + 0.4 * h, inner);
   occlusion *= mix(0.7, 1.0, smoothstep(0.0, 10.0, y));
+  // The well: deep in a closed pot less of the room reaches down, the
+  // sooner the narrower the mouth, so the inside falls into the dark below
+  // the depth the catalogue's angle shows (about a quarter of the mouth's
+  // width; the plate is drawn to that). A cut opens the side to the light.
+  float below = max(0.0, uHeight - y) / max(uMouth, 6.0);
+  float closed = step(100.0, uCut);
+  occlusion *= mix(1.0, mix(1.0, 0.42, smoothstep(0.3, 2.2, below)), inner * closed);
   vec3 color = albedo * (uKey * wrap * 0.85 + hemi * 0.5) * occlusion;
 
   vec3 hv = normalize(l + v);
@@ -273,6 +291,21 @@ void main() {
   // streak, as the plate's hollow and mouth have none.
   color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion * (1.0 - 0.85 * inner);
   color += uKey * slick * 0.18 * occlusion;
+
+  // Glaze pooled on the floor is a small dark mirror: it shows the mouth,
+  // the lit room above the pot, where a reflected ray climbs out through
+  // the opening, and the inside wall's dark everywhere else.
+  if (inner > 0.5 && y < uFloorY + 14.0 && r.y > 0.05) {
+    // In the world's frame, where the reflected ray is (turned with the
+    // pot, so the object's own xz would not do); the pot is in mm, the
+    // world in decimetres.
+    vec2 at = (cameraPosition - vView).xz * MM_PER_WORLD;
+    float rise = (uHeight - y) / r.y;
+    float exitR = length(at + r.xz * rise) / max(uMouth, 1.0);
+    float mouth = 1.0 - smoothstep(0.86, 1.0, exitR);
+    float pool = smoothstep(uFloorY + 14.0, uFloorY + 3.0, y) * glazed * fire;
+    color += hemi * mouth * pool * gloss * mix(0.18, 0.6, fresnel);
+  }
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.
   float glow = uGlow * smoothstep(0.02, 0.2, uFire) * (1.0 - smoothstep(0.2, 0.85, uFire));
@@ -308,8 +341,15 @@ export function qualityMaterial(material: ShaderMaterial, quality: 1 | 2) {
   material.needsUpdate = true;
 }
 
+/** Where a pot's inside is: its mouth's inside radius and its floor, mm. */
+export type Hollow = { mouth: number; floor: number };
+
 /** A material for one pot; its uniforms are the only thing a frame writes. */
-export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
+export function vesselMaterial(
+  params: VesselParams,
+  quality: 1 | 2,
+  hollow: Hollow = { mouth: 40, floor: 8 }
+) {
   const glaze = glazes[params.glaze];
   const clay = clays[params.clay];
   const material = new ShaderMaterial({
@@ -324,6 +364,8 @@ export function vesselMaterial(params: VesselParams, quality: 1 | 2) {
       uWobble: { value: 0 },
       uTime: { value: 0 },
       uHeight: { value: params.height },
+      uMouth: { value: hollow.mouth },
+      uFloorY: { value: hollow.floor },
       uPool: { value: linear(glaze.pool) },
       uBase: { value: linear(glaze.base) },
       uThin: { value: linear(glaze.thin) },

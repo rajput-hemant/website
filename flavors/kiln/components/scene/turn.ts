@@ -1,12 +1,11 @@
+import { currentLift, level, setLift } from "@/flavors/kiln/lib/look";
+
 import { kick } from "@/lib/scene/clock";
 
 import type { Turn } from "./studio";
 
 /** The pointer's turn of the pot, written by `bindTurn` and read each frame. */
 export const turn: Turn = { delta: 0, dragging: false, fling: 0, lift: 0 };
-
-/** The most a hand tilts the view above the catalogue's angle, radians (about 40 degrees). */
-export const MAX_LIFT = 0.7;
 
 /** How fast a coasting pot slows, per second (the studio's drag). */
 export const COAST_DRAG = 3.2;
@@ -42,32 +41,48 @@ export function onSpin(listener: (held: boolean) => void) {
 const HELD_MS = 80;
 /** The fastest a fling spins the pot, radians a second. */
 const MAX_FLING = 14;
+/** A tilt let go this near the catalogue's angle settles on it. */
+const LEVEL_SNAP = 0.05;
+/** How far a press travels before it takes hold of the pot, px. */
+const HOLD_PX = 6;
+/**
+ * How far a hand moves up or down before the view tilts, px: a sideways
+ * turn wobbles a little, and that should not tip the view.
+ */
+const TILT_DEAD = 12;
+/** The tilt per stage height dragged, radians. */
+const TILT_GAIN = 1.6;
 
 /**
- * Drag sideways over the stage to turn the pot on the shelf. A mouse or
- * pen dragged down tilts the view to look down into the pot, easing back
- * to the catalogue's angle when it lets go. A finger's vertical move is
- * left to the page (the host is `touch-action: pan-y`), and there
- * is no wheel handler, so the stage never traps a scroll. Holding still
- * lets the clock sleep; letting go mid-move flings the pot, which slows
- * to a stop.
+ * One press handles the pot. Sideways turns it on the shelf; with a mouse
+ * or pen, down tilts the view to look into the pot and up brings the eye
+ * down to its own height, in the same press, so it can be turned while
+ * looked into. The tilt holds where it is let go (`setLift`). A finger's
+ * vertical move is left to the page (the host is `touch-action: pan-y`;
+ * the stage's "Look inside" button tilts for a finger), and there is no
+ * wheel handler, so the stage never traps a scroll. Holding still lets the
+ * clock sleep; letting go mid-move flings the pot, which slows to a stop.
  */
 export function bindTurn(host: HTMLElement) {
-  let start: { x: number; y: number; id: number } | null = null;
+  let start: { x: number; y: number; id: number; lift: number } | null = null;
   let lastX = 0;
   let lastT = 0;
   /** The pointer's smoothed speed, radians a second. */
   let speed = 0;
-
-  /** A mouse or pen dragging up or down tilts the view; a finger scrolls. */
-  let tilting = false;
+  /** A mouse or pen: it may tilt as well as turn; a finger only turns. */
   let fine = false;
+  let tilted = false;
 
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || start) return;
-    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    start = {
+      x: e.clientX,
+      y: e.clientY,
+      id: e.pointerId,
+      lift: currentLift(),
+    };
     fine = e.pointerType !== "touch";
-    tilting = false;
+    tilted = false;
     lastX = e.clientX;
     lastT = e.timeStamp;
     speed = 0;
@@ -82,29 +97,32 @@ export function bindTurn(host: HTMLElement) {
     }
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
-    if (tilting) {
-      // Down looks down into the pot; the view eases back on release.
-      const height = host.clientHeight || 1;
-      turn.lift = Math.max(0, Math.min(MAX_LIFT, (dy / height) * 1.6));
-      kick();
-      return;
-    }
     if (!turn.dragging) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-        if (!fine) {
+      if (fine) {
+        if (Math.hypot(dx, dy) < HOLD_PX) return;
+      } else {
+        // A finger going up or down scrolls the page.
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
           start = null;
           return;
         }
-        tilting = true;
-        host.setPointerCapture(e.pointerId);
-        host.dataset.tilting = "";
-        return;
+        if (Math.abs(dx) < HOLD_PX || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       }
-      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
       turn.dragging = true;
       host.setPointerCapture(e.pointerId);
       host.dataset.turning = "";
       for (const listener of spinListeners) listener(true);
+    }
+    if (fine) {
+      const past = Math.max(0, Math.abs(dy) - TILT_DEAD) * Math.sign(dy);
+      if (past !== 0 && !tilted) {
+        tilted = true;
+        host.dataset.tilting = "";
+      }
+      if (tilted) {
+        const height = host.clientHeight || 1;
+        setLift(start.lift + (past / height) * TILT_GAIN);
+      }
     }
     const width = host.clientWidth || 1;
     const step = ((e.clientX - lastX) / width) * Math.PI * 1.4;
@@ -118,11 +136,11 @@ export function bindTurn(host: HTMLElement) {
   function up(e: PointerEvent) {
     if (start && e.pointerId !== start.id) return;
     start = null;
-    if (tilting) {
-      tilting = false;
-      turn.lift = 0;
+    if (tilted) {
+      tilted = false;
       delete host.dataset.tilting;
-      kick();
+      // Let go near the catalogue's angle, it settles there.
+      if (Math.abs(currentLift()) < LEVEL_SNAP) level();
     }
     if (turn.dragging) {
       const held = e.type !== "pointerup" || e.timeStamp - lastT > HELD_MS;
@@ -158,7 +176,7 @@ export function bindTurn(host: HTMLElement) {
     turn.dragging = false;
     turn.delta = 0;
     turn.fling = 0;
-    turn.lift = 0;
+    level();
     delete host.dataset.turning;
     delete host.dataset.tilting;
   };
