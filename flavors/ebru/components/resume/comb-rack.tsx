@@ -171,7 +171,8 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
   }, []);
 
   if (!group) return null;
-  const combX = combAt(draw);
+  // The stripes follow `combAt` past the strip; the drawn comb parks on it.
+  const combX = Math.min(combAt(draw), STRIP_W + 8);
   const percent = Math.round(draw * 100);
   return (
     <section aria-labelledby="combs-heading" className="eb-combs">

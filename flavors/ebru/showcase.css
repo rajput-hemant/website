@@ -1592,6 +1592,24 @@
     color: #5c5e66;
   }
 
+  /* On a phone the empty trays stand two up, so they hold less room. */
+  @media (width < 40rem) {
+    .eb-trials {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 1.5rem;
+    }
+
+    .eb-trial:not(.eb-trial-empty) {
+      grid-column: 1 / -1;
+    }
+
+    .eb-trial-clean {
+      padding-inline: 0.5rem;
+      font-size: var(--text-sm);
+      text-align: center;
+    }
+  }
+
   .eb-trial-live {
     padding: 0.75rem;
   }
@@ -2066,8 +2084,9 @@
     cursor: default;
   }
 
+  /* Two lines, the length with a tool in hand: nothing under it moves. */
   .eb-rest-says {
-    min-height: 3em;
+    min-height: 2lh;
   }
 
   /*

@@ -134,7 +134,7 @@
   }
 
   :focus-visible {
-    outline: 1.5px solid var(--color-focus);
+    outline: 2px solid var(--color-focus);
     outline-offset: 4px;
   }
 
@@ -535,6 +535,11 @@
     display: none;
   }
 
+  /* With a tool in hand the rest says what it does; the hint would contradict it. */
+  .eb-bath:has(.eb-stage[data-held]) .eb-live-hint > .label {
+    visibility: hidden;
+  }
+
   .eb-tool-mark {
     position: relative;
     display: inline-block;
@@ -780,6 +785,15 @@
 
   .eb-ticket {
     box-shadow: 0 0 0 0.5pt #777 !important;
+  }
+
+  /* A trial's tray stands whole on a sheet, and the book's heading with its leaves. */
+  .eb-trial {
+    break-inside: avoid;
+  }
+
+  .eb-pbook-wrap > div:first-child {
+    break-after: avoid;
   }
 
   /* Its small caps set 7.9pt on screen's scale: nothing under 8pt on paper. */

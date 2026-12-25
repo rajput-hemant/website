@@ -75,6 +75,7 @@ export default async function LabPage() {
             <li
               key={`empty-${i}`}
               aria-hidden
+              data-print="hide"
               className="eb-trial eb-trial-empty"
             >
               <span className="eb-trial-tab">

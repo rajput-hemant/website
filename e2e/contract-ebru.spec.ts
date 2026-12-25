@@ -570,6 +570,8 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
       "comb"
     );
     await expect(rest.locator("[aria-live]")).toContainText("comb is in hand");
+    // The bath's own hint would contradict the tool in hand.
+    await expect(page.locator(".eb-bath .eb-live-hint > .label")).toBeHidden();
     // Another tool takes its place; a second press puts it back.
     const drops = rest.getByRole("button", { name: "Drops", exact: true });
     await drops.click();
@@ -672,6 +674,34 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect.poll(() => stripe.getAttribute("d")).not.toBe(before);
     await page.keyboard.press("Home");
     await expect.poll(() => stripe.getAttribute("d")).toBe(before);
+  });
+
+  test("the comb in hand parks on the tray at the end of its travel", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const range = page.getByRole("slider", { name: "Draw the comb" });
+    await range.focus();
+    await page.keyboard.press("End");
+    await expect(range).toHaveValue("100");
+    const past = await page.locator(".eb-strip").evaluate((strip) => {
+      const back = strip.querySelector(".eb-strip-back");
+      const rack = strip.closest(".eb-combs");
+      if (!back || !rack) throw new Error("no comb");
+      return {
+        back:
+          back.getBoundingClientRect().right -
+          strip.getBoundingClientRect().right,
+        card:
+          Math.max(
+            ...[...strip.querySelectorAll(".eb-strip-tip")].map(
+              (tip) => tip.getBoundingClientRect().right
+            )
+          ) - rack.getBoundingClientRect().right,
+      };
+    });
+    expect(past.back).toBeLessThanOrEqual(0);
+    expect(past.card).toBeLessThanOrEqual(0);
   });
 
   test("a sideways drag draws the comb through the strip; a vertical swipe scrolls", async ({
