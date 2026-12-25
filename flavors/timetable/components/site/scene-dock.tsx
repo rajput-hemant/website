@@ -84,7 +84,7 @@ export function SceneDock({ children }: { children: React.ReactNode }) {
   return (
     <div
       ref={ref}
-      className="absolute inset-0 z-20 data-docked:animate-[fade_200ms_var(--ease-enter)]"
+      className="absolute inset-0 z-20 select-none data-docked:animate-[fade_200ms_var(--ease-enter)]"
     >
       {children}
     </div>

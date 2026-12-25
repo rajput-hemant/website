@@ -1346,7 +1346,7 @@
   /* Type is set in rem; scaling the root sizes the print for paper. */
   html:has(.certificate) {
     /* --cert-fit is set by PrintFit when a long resume needs it. */
-    font-size: calc(11px * var(--cert-fit, 1));
+    font-size: calc(12.25px * var(--cert-fit, 1));
     color-scheme: light;
     background: none;
   }
@@ -1359,7 +1359,7 @@
      padding utility) fits the sheet on one A4 or Letter page; type keeps
      its size. */
   .certificate {
-    --spacing: 0.18rem;
+    --spacing: 0.15rem;
     max-width: none;
     padding: 0;
     box-shadow: none;
@@ -1375,6 +1375,23 @@
 
   .certificate a {
     text-decoration: none;
+  }
+
+  /* Nothing on paper under 8pt: the small mono classes all floor there. */
+  .certificate :is(.text-xs, .text-sm, [class*="text-[0."]) {
+    font-size: max(0.875rem, 10.67px) !important;
+  }
+
+  /* Long bullet lists run in two columns so the sheet stays on one page. */
+  .certificate ul.list-disc {
+    display: block;
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+
+  /* The seal's ring lettering would print at 2pt. */
+  .certificate .cert-seal text {
+    display: none;
   }
 
   .certificate h2 {

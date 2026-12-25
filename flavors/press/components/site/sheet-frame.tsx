@@ -1,10 +1,10 @@
 import { RegMark } from "@/flavors/press/components/ui/reg-mark";
-import { publicHost } from "@/flavors/press/lib/host";
 import { controlStrip } from "@/flavors/press/lib/proof";
 import { cn } from "@/flavors/press/lib/utils";
 
 import { site } from "@/content/site";
 import { getProfile, getProjects } from "@/lib/data";
+import { publicHost } from "@/lib/public-host";
 
 import { ProofDate } from "./proof-date";
 import { SheetSlug } from "./sheet-slug";

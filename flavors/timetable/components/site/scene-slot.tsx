@@ -71,7 +71,7 @@ export function SceneSlot({
       // The view-transition name makes the slot a stacking context: z-11
       // lifts it just over the fixed canvas (z-10), so the tilt button
       // (z-20 inside) paints over the indicator, under the sign band.
-      className={cn("relative z-11", SIZE_CLASS[size], className)}
+      className={cn("relative z-11 select-none", SIZE_CLASS[size], className)}
     >
       {dock ? <SceneDock>{scene}</SceneDock> : scene}
     </div>

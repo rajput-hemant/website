@@ -63,7 +63,7 @@ export function CardChain() {
       style={{ viewTransitionName: "card-chain" }}
       className="card-chain relative z-10 border-b border-rule lg:fixed lg:top-16 lg:bottom-0 lg:left-0 lg:w-rail lg:border-r lg:border-b-0"
     >
-      <p className="sr-only lg:not-sr-only lg:absolute lg:top-4 lg:left-3 lg:label lg:text-[0.5625rem]">
+      <p className="sr-only lg:not-sr-only lg:absolute lg:top-4 lg:left-3 lg:label lg:text-[0.6875rem]">
         Card chain
       </p>
       <ol
@@ -84,12 +84,12 @@ export function CardChain() {
                 aria-current={current ? "page" : undefined}
                 className="punch-card group grid h-12 w-[5.75rem] content-center gap-1 rounded-[2px] border border-rule-strong bg-panel px-1.5 text-left lg:h-[3.25rem] lg:w-full"
               >
-                <span className="flex items-baseline justify-between font-mono text-[0.5625rem] leading-none tracking-[0.08em] text-ink-faint uppercase">
+                <span className="flex items-baseline justify-between font-mono text-[0.6875rem] leading-none tracking-[0.08em] text-ink-soft uppercase">
                   <span>{pad2(card.n)}</span>
                   <span className="hidden lg:inline">{card.key}</span>
                 </span>
                 <Holes n={card.n} />
-                <span className="truncate font-mono text-[0.625rem] leading-none font-medium tracking-[0.06em] text-ink-soft uppercase transition-colors duration-(--duration-ui) ease-out group-aria-[current=page]:text-ink lg:tracking-[0.01em] fine:group-hover:text-ink">
+                <span className="truncate font-mono text-[0.75rem] leading-none font-semibold tracking-[0.02em] text-ink uppercase transition-colors duration-(--duration-ui) ease-out group-aria-[current=page]:text-ink lg:tracking-[0.01em] fine:group-hover:text-ink">
                   {card.label}
                 </span>
               </Link>

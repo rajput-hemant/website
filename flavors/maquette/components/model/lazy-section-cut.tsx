@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ScenePoster } from "@/flavors/maquette/components/site/scene-poster";
 
 const SectionCut = React.lazy(() =>
   import("./section-cut").then((m) => ({ default: m.SectionCut }))
@@ -16,14 +17,18 @@ const CutStrip = React.lazy(() =>
  * and the plane's controls, the drawing's code and the scene's loader
  * arrive in a chunk of their own after the page's first load, so the story
  * is readable and the page interactive without waiting for them. The
- * placeholders hold the boxes, so nothing moves when they arrive.
+ * placeholders hold the boxes, so nothing moves when they arrive, and the
+ * first one draws the piece itself: React ships a large suspended segment
+ * hidden, so without script the placeholder is all there is.
  */
 export function LazySectionCut(props: React.ComponentProps<typeof SectionCut>) {
   return (
     <React.Suspense
       fallback={
         <div aria-hidden className="grid gap-4">
-          <div className="aspect-[16/11] w-full max-sm:aspect-[6/5]" />
+          <div className="relative aspect-[16/11] w-full max-sm:aspect-[6/5]">
+            <ScenePoster route="project" board={props.board} />
+          </div>
           <div className="h-[8.5rem]" />
         </div>
       }

@@ -41,7 +41,7 @@ export function SceneView({
       aria-hidden
       data-scene-view={id}
       data-print="hide"
-      className={cn("relative", className)}
+      className={cn("relative select-none", className)}
     >
       {poster ? (
         <div

@@ -507,3 +507,22 @@ button[aria-pressed] > .tabular-nums {
   background-size: 100% 2rem;
   background-position: 0 0.35rem;
 }
+
+/* The atlas, enlarged: a name cut by the window's edge fades, not slices. */
+[data-atlas-zoomed] {
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      #000 1.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    ),
+    linear-gradient(
+      transparent,
+      #000 1.5rem,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
+  mask-composite: intersect;
+}

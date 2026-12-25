@@ -227,6 +227,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <Container
           as="nav"
           id="terminus"
+          data-print="hide"
           aria-label="Other departures"
           className="mt-section scroll-mt-[calc(var(--header-height)+6rem)]"
         >

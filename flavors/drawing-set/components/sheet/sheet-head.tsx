@@ -63,7 +63,7 @@ export function SheetHead({
                 >
                   N.1
                 </span>
-                <div className="max-w-[46ch] text-[1.0625rem] leading-[1.5] font-[340] text-ink">
+                <div className="max-w-[29rem] text-[1.0625rem] leading-[1.5] font-[340] text-ink">
                   {note}
                 </div>
               </div>

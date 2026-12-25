@@ -90,3 +90,7 @@ Archivo and Azeret Mono are preloaded, but Newsreader is not, and a preloaded fa
 
 - **Experience** (`work/roles-elevation.tsx`, `roles-elevation-model.ts`) opens with the roles as a dimensioned elevation across the full sheet: one month axis, each role a member from start to end with its own dimension line and tenure, overlapping tenures stacked in lanes (oldest lowest), January grid lines with the years and a "Now" datum. Each member links to the role's notes below (the fragment opens its disclosure). It scrolls sideways inside its own frame on phones. The chain dimension list follows.
 - The chest sheets' "View A" caption is `aria-hidden`, so a sheet link is named by its title first.
+
+## Print
+
+The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.

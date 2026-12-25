@@ -204,7 +204,10 @@ export default async function ProjectPage({ params }: Props) {
             </ol>
           </section>
 
-          <section aria-labelledby="print-heading" className="mt-16">
+          <section
+            aria-labelledby="print-heading"
+            className="mt-16 print:hidden"
+          >
             <h2 id="print-heading" className="caps">
               Elevation and plan
             </h2>

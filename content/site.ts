@@ -98,3 +98,13 @@ export function sitePage(path: SitePath): SitePage {
   if (!page) throw new Error(`${path} is not in content/site.ts pages`);
   return page;
 }
+
+/**
+ * `/work` for an edition whose page holds experience alone: skills and
+ * education live elsewhere, so it neither says "Work" nor promises them.
+ */
+export const experiencePage: SitePage = {
+  ...sitePage("/work"),
+  title: "Experience",
+  description: "Where I've worked and what I built there, newest first.",
+};

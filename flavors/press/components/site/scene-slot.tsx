@@ -32,7 +32,7 @@ export function SceneSlot({
         data-scene-slot
         data-scene-route={route}
         style={{ viewTransitionName: "scene" }}
-        className="relative aspect-[560/460] w-full"
+        className="relative aspect-[560/460] w-full select-none"
       >
         <div
           data-scene-poster

@@ -137,7 +137,7 @@ export function RoleStrip({
             {role.continuedFrom && (
               <Link
                 href={`#${role.continuedFrom.id}`}
-                className="underline decoration-ink-3 underline-offset-[0.22em] fine:hover:decoration-ink"
+                className="inline-block py-px underline decoration-ink-3 underline-offset-[0.22em] fine:hover:decoration-ink"
               >
                 Continued from {role.continuedFrom.company}
               </Link>
@@ -145,7 +145,7 @@ export function RoleStrip({
             {role.continuedInto && (
               <Link
                 href={`#${role.continuedInto.id}`}
-                className="underline decoration-ink-3 underline-offset-[0.22em] fine:hover:decoration-ink"
+                className="inline-block py-px underline decoration-ink-3 underline-offset-[0.22em] fine:hover:decoration-ink"
               >
                 Continued into {role.continuedInto.company}
               </Link>

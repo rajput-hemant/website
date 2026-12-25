@@ -40,7 +40,7 @@ export function FilmRoll({
       <ol
         aria-label="Roles, oldest first"
         style={cssVars({ "--roll-cols": rollColumns(frames) })}
-        className="perfs grid w-max min-w-full auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-x-1.5 px-2 py-6.5 lg:w-full lg:grid-flow-row lg:[grid-template-columns:var(--roll-cols)]"
+        className="perfs grid w-max min-w-full auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-x-1.5 px-2 py-6.5 max-sm:auto-cols-[calc(100vw-2*var(--spacing-gutter)-1rem)] lg:w-full lg:grid-flow-row lg:[grid-template-columns:var(--roll-cols)]"
       >
         {ordered.map(({ role, n, code, current, tenure }) => (
           <li

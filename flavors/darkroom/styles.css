@@ -1590,7 +1590,6 @@
 @keyframes turn-over {
   from {
     transform: perspective(1600px) rotateY(-24deg);
-    opacity: 0.6;
   }
 }
 
@@ -1668,7 +1667,7 @@
 
   /* Type is set in rem; scaling the root sizes the print for paper. */
   html:has(.fibre-print) {
-    font-size: 11px;
+    font-size: 12.25px;
     color-scheme: light;
     background: none;
   }
@@ -1702,6 +1701,27 @@
 
   .fibre-print a {
     text-decoration: none;
+  }
+
+  /* Nothing on paper under 8pt: the small mono classes all floor there. */
+  .fibre-print :is(.text-xs, .text-sm, [class*="text-[0."]) {
+    font-size: max(0.875rem, 10.67px) !important;
+  }
+
+  /* Long bullet lists run in two columns so the sheet stays on one page. */
+  .fibre-print ul.list-disc {
+    display: block;
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+
+  /* Tight enough for Letter, the shorter sheet, as well as A4. */
+  .fibre-print {
+    --spacing: 0.12rem;
+  }
+
+  .fibre-print :is(p, li, dt, dd, span, td) {
+    line-height: 1.28 !important;
   }
 
   /* The condensed edge type stays above 7pt on paper: dates, terms, stacks. */

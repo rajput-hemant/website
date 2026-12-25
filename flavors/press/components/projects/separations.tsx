@@ -79,7 +79,10 @@ export function Separations({
       <h2 id="proof-heading" className="sr-only">
         The proof, plate by plate
       </h2>
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      <div
+        data-print="hide"
+        className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3"
+      >
         <fieldset className="flex flex-wrap items-center gap-1">
           <legend className="mb-2 slug">
             Plates{" "}
@@ -129,7 +132,12 @@ export function Separations({
         <RegMark className="proof-reg top-1/2 right-2 -mt-[9px]" />
 
         <div className="proof-body">
-          <div data-proof-art aria-hidden className="proof-art">
+          <div
+            data-proof-art
+            data-print="hide"
+            aria-hidden
+            className="proof-art"
+          >
             <span className="slug">
               Sig. {pad2(sig)} &nbsp;/&nbsp; {project.name}
             </span>

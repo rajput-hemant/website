@@ -23,6 +23,15 @@ export type TransportSection = {
 const JOG = 1000;
 const JOG_TURN = 720;
 
+const JOG_KEYS = new Map<string, { unit: "second" | "section"; step: number }>([
+  ["ArrowRight", { unit: "second", step: 1 }],
+  ["ArrowUp", { unit: "second", step: 1 }],
+  ["ArrowLeft", { unit: "second", step: -1 }],
+  ["ArrowDown", { unit: "second", step: -1 }],
+  ["PageUp", { unit: "section", step: 1 }],
+  ["PageDown", { unit: "section", step: -1 }],
+]);
+
 const moving = () => document.documentElement.dataset.motion === "on";
 const clock = (seconds: number) => {
   const s = Math.max(0, Math.round(seconds));
@@ -109,6 +118,21 @@ export function Transport({
     },
     [article]
   );
+
+  // Arrows move the head a second, Page Up and Down a section: the range's
+  // own step is a thousandth of the tape, too fine to hear.
+  const jogKey = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const by = JOG_KEYS.get(event.key);
+    if (by === undefined || total <= 0) return;
+    event.preventDefault();
+    if (by.unit === "section") {
+      locate(current + by.step);
+      return;
+    }
+    const next = Math.min(total, Math.max(0, head + by.step));
+    setHeld(next);
+    scrub(next / total);
+  };
 
   const {
     inputProps: jogInput,
@@ -364,6 +388,7 @@ export function Transport({
           <input
             {...jogInput}
             type="range"
+            onKeyDown={jogKey}
             aria-valuetext={`${at.m}:${at.s} of ${of.m}:${of.s}`}
             className="jog-input"
           />

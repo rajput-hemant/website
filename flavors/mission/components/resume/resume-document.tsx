@@ -7,6 +7,7 @@ import { toPlainText } from "@portabletext/toolkit";
 import { site } from "@/content/site";
 import { employmentLabels } from "@/lib/data/labels";
 import { formatMonthYear, formatTenure } from "@/lib/format";
+import { publicHost } from "@/lib/public-host";
 import { hostedResumeLabel } from "@/lib/resume/hosted-resume";
 import type { ResumeData } from "@/lib/resume/load";
 import { EXTERNAL_REL, safeHref } from "@/lib/safe-href";
@@ -73,6 +74,7 @@ export function ResumeDocument({
   education,
   marks,
 }: ResumeData & { marks?: SheetMarks | undefined }) {
+  const host = publicHost(site.url);
   const contact = [
     profile.location,
     profile.email,
@@ -264,7 +266,7 @@ export function ResumeDocument({
           >
             {[
               ...marks.block,
-              { label: "Copy", value: site.url.replace(/^https?:\/\//, "") },
+              ...(host ? [{ label: "Copy", value: host }] : []),
             ].map((cell) => (
               <div
                 key={cell.label}
@@ -275,14 +277,14 @@ export function ResumeDocument({
               </div>
             ))}
           </dl>
-        ) : (
+        ) : host ? (
           <p
             data-print="hide"
             className="font-mono text-[0.6875rem] opacity-70"
           >
-            {site.url.replace(/^https?:\/\//, "")}
+            {host}
           </p>
-        )}
+        ) : null}
       </article>
     </Container>
   );

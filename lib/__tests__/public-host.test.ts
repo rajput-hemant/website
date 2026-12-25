@@ -1,5 +1,6 @@
-import { publicHost } from "@/flavors/press/lib/host";
 import { describe, expect, it } from "vitest";
+
+import { publicHost } from "@/lib/public-host";
 
 describe("publicHost", () => {
   it("prints a public address without its scheme", () => {

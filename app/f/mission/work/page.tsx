@@ -116,7 +116,7 @@ export default async function WorkPage() {
       <Container
         as="section"
         aria-labelledby="briefings-heading"
-        className="mt-12"
+        className="mt-4"
       >
         <h2 id="briefings-heading" className="sr-only">
           Phase briefings, newest first
@@ -129,7 +129,7 @@ export default async function WorkPage() {
               <li
                 key={role.id}
                 id={role.id}
-                className="grid scroll-mt-[20rem] gap-x-6 gap-y-6 border-b border-rule py-12 lg:grid-cols-12"
+                className="grid scroll-mt-[20rem] gap-x-6 gap-y-6 border-b border-rule py-12 first:pt-8 lg:grid-cols-12"
               >
                 <div className="lg:col-span-4">
                   <p className="flex items-center gap-3 label">

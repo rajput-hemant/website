@@ -116,3 +116,7 @@ Touch taps buzz instead through the shared `TouchHaptics` (on by default; a Hapt
 ## Shared code this edition uses
 
 `lib/prefs/standard.ts` (own key `hr.jq.prefs`), `lib/command/standard-actions.ts` and `components/semantic/command/use-command-dialog.ts`, `useCommandMenu` with `instant`, `lib/scene/{clock,dom,store,tier,colors}.ts` and `useSceneMount`, `ClickSound` with `voiceFor` and `onToggle`, the ask hooks and loaders, `loadProjectPage`, `loadResumeData`, `useLinkPreview`, `useVisitorCount`, `useCopyEmail`, `SmoothScroll`, `loadProjectShowcase`, `useSectionProgress` and the showcase `editionContract` (`e2e/contract-jacquard.spec.ts`). Nothing shared was changed for it. Edition e2e: `e2e/jacquard.spec.ts` (card chain, matrix sort, fit at 1440 and the scroller's fade, cell press, phone strips and select, warp slider and Escape, bands and tab fit, the chain's end stub, the phone cloth strip, footer name, tie-up, the hint line, the cloth at rest, print).
+
+## Print
+
+The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.

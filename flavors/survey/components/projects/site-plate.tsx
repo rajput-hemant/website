@@ -258,7 +258,7 @@ export function SitePlate({
         </figcaption>
       </figure>
 
-      <figure className="m-0">
+      <figure className="m-0 print:hidden">
         <div className="border-[1.5px] border-rule-strong bg-sheet px-4 pt-3 pb-2">
           <RidgeGlyph spec={block} poster={poster} className="w-full" />
         </div>

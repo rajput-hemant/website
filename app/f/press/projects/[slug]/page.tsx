@@ -109,6 +109,7 @@ export default async function ProjectPage({ params }: Props) {
 
         {/* The neighbouring signatures, peeking from the sheet's edges. */}
         <nav
+          data-print="hide"
           aria-label="Other signatures"
           className="mt-12 grid gap-px bg-rule sm:grid-cols-[1fr_auto_1fr]"
         >

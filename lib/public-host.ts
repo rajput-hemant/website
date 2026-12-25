@@ -3,10 +3,10 @@ const LOCAL =
   /^(localhost|0\.0\.0\.0|\[::1\]|127\.\d+\.\d+\.\d+)$|\.(localhost|local)$/;
 
 /**
- * The site's address as a reader would type it, for the slug lines, or null
+ * The site's address as a reader would type it, or null
  * when the build has no public address (the shared env falls back to a local
- * dev URL when `NEXT_PUBLIC_SITE_URL` is unset): a proof never ships with
- * LOCALHOST:3000 in its margin.
+ * dev URL when `NEXT_PUBLIC_SITE_URL` is unset): nothing ever ships with
+ * LOCALHOST:3000 printed on it.
  */
 export function publicHost(url: string): string | null {
   let parsed: URL;

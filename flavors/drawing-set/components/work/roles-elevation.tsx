@@ -31,6 +31,12 @@ export function RolesElevation({
 
   return (
     <figure className="mt-12 border-y border-line-strong">
+      <p
+        data-print="hide"
+        className="px-1 pt-2 font-mono text-mono-xs tracking-[0.08em] text-ink-faint uppercase md:hidden"
+      >
+        Swipe the drawing sideways to see every year
+      </p>
       <div className="roles-elevation-scroller">
         <div
           className="roles-elevation"

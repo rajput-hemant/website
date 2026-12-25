@@ -148,3 +148,7 @@ On by default; nothing plays before the first click. Every voice is synthesized 
 - **Sound.** Station acoustics, on by default (see Sound).
 - **Haptics:** on by default, shown on coarse pointers only; the shared `TouchHaptics` in `deferred-layers.tsx`.
 - **Link previews.**
+
+## Print
+
+The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.

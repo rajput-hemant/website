@@ -18,7 +18,7 @@ export function model(initials: string): string {
 export const channels: readonly Channel[] = [
   { href: "/", label: "Home", ch: "00", short: "Home" },
   { href: "/projects", label: "Projects", ch: "01", short: "Projects" },
-  { href: "/work", label: "Experience", ch: "02", short: "Work" },
+  { href: "/work", label: "Experience", ch: "02", short: "Exp" },
   { href: "/lab", label: "Lab", ch: "03", short: "Lab" },
   { href: "/about", label: "About", ch: "04", short: "About" },
   { href: "/now", label: "Now", ch: "05", short: "Now" },

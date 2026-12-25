@@ -1669,8 +1669,7 @@ li:nth-child(even) > .issue-stamp {
   letter-spacing: 0.04em;
 }
 .finish-schedule caption {
-  display: flex;
-  justify-content: space-between;
+  caption-side: top;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--color-line-strong);
   text-align: left;

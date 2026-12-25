@@ -23,7 +23,7 @@ export function CallingPattern({
           return (
             <li
               key={stop}
-              className="relative grid min-h-11 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3"
+              className="relative grid min-h-11 grid-cols-[2rem_minmax(0,1fr)] items-center gap-3 print:min-h-6"
             >
               <span aria-hidden className="relative flex h-full justify-center">
                 <span

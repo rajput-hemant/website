@@ -100,7 +100,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   };
 
   const stationClass =
-    "grid gap-x-10 gap-y-3 border-b border-rule py-10 sm:grid-cols-[7rem_minmax(0,1fr)] scroll-mt-24";
+    "grid gap-x-10 gap-y-3 border-b border-rule py-10 sm:grid-cols-[7rem_minmax(0,1fr)] scroll-mt-24 print:py-4";
   const margin = (id: string, note?: string) => (
     <p className="caps grid content-start gap-1 text-ink-faint">
       <span className="font-sans text-2xl leading-none font-semibold text-water tabular-nums">
@@ -292,6 +292,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
             <section
               id="onward"
+              data-print="hide"
               aria-labelledby="onward-h"
               className={stationClass}
             >

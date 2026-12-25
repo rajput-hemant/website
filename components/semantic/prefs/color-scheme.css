@@ -2,7 +2,8 @@
  * Pins color-scheme from data-theme, which the pre-paint script sets. Tailwind
  * lowers light-dark() to a prefers-color-scheme toggle that only a
  * color-scheme declaration in CSS flips, so without this an explicit theme
- * loses to the OS. Every edition imports it.
+ * loses to the OS. Every edition imports it. Paper is always light: print
+ * overrides the pin, or a dark theme prints dark page margins and pale text.
  */
 @layer base {
   :root[data-theme="light"] {
@@ -11,5 +12,12 @@
 
   :root[data-theme="dark"] {
     color-scheme: dark;
+  }
+
+  @media print {
+    /* Important: most editions also pin an inline color-scheme. */
+    :root[data-theme] {
+      color-scheme: light !important;
+    }
   }
 }
