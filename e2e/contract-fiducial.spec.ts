@@ -530,6 +530,69 @@ test.describe("fiducial: the inner pages", () => {
     expect(await turn()).not.toBe(before);
   });
 
+  test("the calorimeter's buttons keep focus at their limits", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const press = async (name: string, times: number) => {
+      const button = page.getByRole("button", { name });
+      await button.focus();
+      for (let i = 0; i < times; i++) await page.keyboard.press("Enter");
+      await expect(button).toBeFocused();
+    };
+    await press("Tilt toward you", 6);
+    await press("Tilt away", 8);
+    await press("Turn right", 14);
+    await press("Square it up", 1);
+    // Fourteen turns of 30 degrees squared up by the short way: home,
+    // easing from within half a turn of it.
+    const span = await page.locator(".fd-calo-stack").evaluate((el) =>
+      el
+        .getAnimations()
+        .flatMap((animation) =>
+          animation.effect instanceof KeyframeEffect
+            ? animation.effect.getKeyframes()
+            : []
+        )
+        .map((frame) =>
+          Number(/rotateZ\((-?[\d.]+)deg/.exec(String(frame.transform))?.[1])
+        )
+    );
+    for (const yaw of span) expect(Math.abs(yaw + 38)).toBeLessThanOrEqual(180);
+    expect(
+      await page
+        .locator(".fd-calo-stack")
+        .evaluate((el) => el.style.getPropertyValue("--yaw"))
+    ).toBe("-38deg");
+  });
+
+  test("a paddle's first press moves nothing below the bank", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const figure = page.locator(".fd-scint");
+    // Layout height, which no transform of the page's can blur.
+    const height = () =>
+      figure.evaluate((el) =>
+        el instanceof HTMLElement ? el.offsetHeight : 0
+      );
+    const before = await height();
+    const paddles = page
+      .getByRole("toolbar", { name: /Scintillator paddles/ })
+      .getByRole("button");
+    for (let i = 0; i < (await paddles.count()); i++) {
+      await paddles.nth(i).click();
+      expect(await height()).toBe(before);
+    }
+  });
+
+  test("on paper Lab drops its blank frames", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    await page.emulateMedia({ media: "print" });
+    for (const blank of await page.locator(".fd-contact-frame.is-blank").all())
+      await expect(blank).toBeHidden();
+  });
+
   test("the lab's contact sheet carries a loupe", async ({
     page,
     isMobile,

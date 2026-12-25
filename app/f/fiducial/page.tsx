@@ -133,7 +133,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="chronology-heading"
-        className="print-keep mt-section"
+        className="fd-home-log mt-section"
       >
         <div className="fd-roll-head">
           <h2 id="chronology-heading" className="fd-runs-title">

@@ -4357,10 +4357,17 @@
 
   /* Two lines kept, so a long reading moves nothing under it. */
   .fd-scint-read {
-    min-height: 3.2em;
+    min-height: 3rem;
     font-size: var(--text-sm);
-    line-height: 1.6;
+    line-height: 1.5rem;
     color: var(--color-soft);
+  }
+
+  /* A phone's resting line takes three. */
+  @media (max-width: 40rem) {
+    .fd-scint-read {
+      min-height: 4.5rem;
+    }
   }
 
   .fd-scint-go {
@@ -4648,7 +4655,8 @@
     margin-left: 0.5rem;
   }
 
-  :is(.fd-calo-turn-btn, .fd-calo-turn-reset):disabled {
+  /* Kept focusable at a limit, so a key press never drops focus. */
+  :is(.fd-calo-turn-btn, .fd-calo-turn-reset)[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
   }
@@ -5394,5 +5402,23 @@
 
   .fd-no-letters {
     break-inside: avoid;
+  }
+
+  /* The unexposed filler frames print as solid black blocks. */
+  .fd-contact-frame.is-blank {
+    display: none;
+  }
+
+  /* Home's log follows the plate on the first leaf, breaking between roles. */
+  .fd-home-log {
+    margin-top: 1.5rem !important;
+  }
+
+  .fd-home-log li {
+    break-inside: avoid;
+  }
+
+  .fd-home-log .fd-roll-head {
+    break-after: avoid;
   }
 }

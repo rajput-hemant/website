@@ -18,6 +18,9 @@ const SLOP_MOUSE = 4;
 const SLOP_TOUCH = 10;
 const clampPitch = (p: number) =>
   Math.min(PITCH_RANGE.max, Math.max(PITCH_RANGE.min, p));
+/** The same view as `yaw`, within half a turn of home. */
+const nearHome = (yaw: number) =>
+  YAW + ((((yaw - YAW + 180) % 360) + 360) % 360) - 180;
 
 /**
  * The tower in the hand: a drag across turns it about its axis; a mouse
@@ -145,6 +148,7 @@ export function Calorimeter({
   // The layer the toolbar's single tab stop rests on, picked or not.
   const [rove, setRove] = React.useState(0);
   const bank = React.useRef<HTMLDivElement>(null);
+  const stack = React.useRef<HTMLDivElement>(null);
   // The tower as the reader holds it.
   const [yaw, setYaw] = React.useState(YAW);
   const [pitch, setPitch] = React.useState(PITCH);
@@ -184,6 +188,22 @@ export function Calorimeter({
     else pick(i);
   };
 
+  // Home by the short way: drop any whole turns first, without moving
+  // (the same view), so the eased return never unwinds them.
+  const squareUp = () => {
+    const el = stack.current;
+    if (el) {
+      el.style.transition = "none";
+      el.style.setProperty("--yaw", `${nearHome(yaw)}deg`);
+      // Flush, so the step is taken before the ease is back (a call, which
+      // a minifier cannot drop as it does a bare property read).
+      el.getBoundingClientRect();
+      el.style.transition = "";
+    }
+    setYaw(YAW);
+    setPitch(PITCH);
+  };
+
   if (n === 0) return null;
   const layer = picked === -1 ? null : layers[picked];
 
@@ -220,6 +240,7 @@ export function Calorimeter({
           data-dragging={dragging ? "" : undefined}
         >
           <div
+            ref={stack}
             className="fd-calo-stack"
             style={cssVars({
               "--cols": String(cols),
@@ -337,7 +358,7 @@ export function Calorimeter({
               type="button"
               className="fd-calo-turn-btn"
               aria-label="Tilt toward you"
-              disabled={pitch <= PITCH_RANGE.min}
+              aria-disabled={pitch <= PITCH_RANGE.min}
               onClick={() => setPitch((p) => clampPitch(p - 12))}
             >
               <span aria-hidden>&#8593;</span>
@@ -346,7 +367,7 @@ export function Calorimeter({
               type="button"
               className="fd-calo-turn-btn"
               aria-label="Tilt away"
-              disabled={pitch >= PITCH_RANGE.max}
+              aria-disabled={pitch >= PITCH_RANGE.max}
               onClick={() => setPitch((p) => clampPitch(p + 12))}
             >
               <span aria-hidden>&#8595;</span>
@@ -354,10 +375,9 @@ export function Calorimeter({
             <button
               type="button"
               className="fd-calo-turn-reset"
-              disabled={!turned}
+              aria-disabled={!turned}
               onClick={() => {
-                setYaw(YAW);
-                setPitch(PITCH);
+                if (turned) squareUp();
               }}
             >
               Square it up
