@@ -1,7 +1,7 @@
 import * as React from "react";
 import { View } from "@react-three/drei";
 import {
-  advance,
+  advance as advanceRoot,
   createRoot,
   events,
   extend,
@@ -418,6 +418,10 @@ export function createSessionScene(options: SessionSceneOptions) {
         />
       );
       const store = fiber;
+      // This root only: R3F's advance steps every root when given none,
+      // spending the frames another canvas (a lab's) asked of its own loop.
+      const advance = (seconds: number) =>
+        advanceRoot(seconds, true, store.getState());
       startClock((seconds) => {
         if (!created) return;
         const { gl } = store.getState();
@@ -441,8 +445,12 @@ export function createSessionScene(options: SessionSceneOptions) {
         kick();
       });
     } else {
-      fiber = next.render(world());
-      startClock((seconds) => advance(seconds), clock);
+      const store = next.render(world());
+      fiber = store;
+      startClock(
+        (seconds) => advanceRoot(seconds, true, store.getState()),
+        clock
+      );
     }
     canvas = el;
     return { store: fiber, canvas: el };
