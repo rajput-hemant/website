@@ -652,6 +652,14 @@
   }
 
   /*
+   * Only the wall label prints: the elements' plaques, unseen, would still
+   * widen the column and shrink the sheet until its labels set under 8pt.
+   */
+  .eq-plaques > .eq-plaque:not(.eq-plaque-rest) {
+    display: none !important;
+  }
+
+  /*
    * A project's entry on paper: the sheet hung alone at a little over half
    * the width beside its catalogue entry, the way a catalogue raisonné
    * sets a plate beside its text. The weights, the live line and the
@@ -2112,6 +2120,8 @@
     inset: 0 0 1.6rem;
     transform-style: preserve-3d;
     transform: rotateX(-10deg);
+    /* The planes, spine and arms never take a press off a fin behind them. */
+    pointer-events: none;
   }
 
   .eq-stabile-turn {
@@ -2167,6 +2177,13 @@
     cursor: pointer;
   }
 
+  .eq-fin-plate path.eq-fin-hit {
+    fill: transparent;
+    stroke: transparent;
+    stroke-width: 10;
+    pointer-events: all;
+  }
+
   .eq-fin-plate path {
     fill: var(--color-paint-black);
     stroke: var(--color-paint-black-edge);
@@ -2193,6 +2210,7 @@
     width: 11rem;
     translate: -50% 0;
     overflow: visible;
+    pointer-events: none;
   }
 
   .eq-stabile-base path {
@@ -2210,7 +2228,17 @@
   }
 
   .eq-stabile-label {
+    display: grid;
     max-width: 34ch;
+  }
+
+  .eq-stabile-label > * {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .eq-stabile-label > .is-on {
+    visibility: visible;
   }
 }
 

@@ -148,6 +148,8 @@ export function Stabile({ fins }: { fins: readonly FinDrawing[] }) {
                 >
                   <path d={f.path} />
                   <circle r="2.5" />
+                  {/* What takes the press: the fin and a margin round it. */}
+                  <path d={f.path} className="eq-fin-hit" />
                 </svg>
               </div>
             ))}
@@ -163,17 +165,22 @@ export function Stabile({ fins }: { fins: readonly FinDrawing[] }) {
           <path d="M0 -12V0M-34 7L0 -2L34 7M0 -2V9" />
         </svg>
       </div>
+      {/* Every fin's label shares one cell, so turning moves nothing below. */}
       <figcaption id={labelId} className="eq-stabile-label">
-        <span className="label figures">
-          Fin {pad2(index + 1)} of {pad2(count)} &middot;{" "}
-          {plural(fin.items.length, "skill")}
-        </span>
-        <span className="mt-1 block text-lead font-semibold tracking-[-0.015em]">
-          {fin.title}
-        </span>
-        <span className="mt-1 block text-sm leading-relaxed text-soft">
-          {fin.items.join(", ")}
-        </span>
+        {fins.map((f, i) => (
+          <div key={f.id} className={i === index ? "is-on" : undefined}>
+            <span className="label figures">
+              Fin {pad2(i + 1)} of {pad2(count)} &middot;{" "}
+              {plural(f.items.length, "skill")}
+            </span>
+            <span className="mt-1 block text-lead font-semibold tracking-[-0.015em]">
+              {f.title}
+            </span>
+            <span className="mt-1 block text-sm leading-relaxed text-soft">
+              {f.items.join(", ")}
+            </span>
+          </div>
+        ))}
       </figcaption>
     </figure>
   );

@@ -72,7 +72,7 @@ export default async function AboutPage() {
             id="bio"
             as="section"
             aria-labelledby="bio-heading"
-            className="eq-paper p-[clamp(1.5rem,1rem+2vw,3rem)] lg:col-span-7 lg:col-start-6"
+            className="eq-paper p-[clamp(1.5rem,1rem+2vw,3rem)] lg:col-span-7 lg:col-start-6 lg:self-start"
           >
             <h2 id="bio-heading" className="label">
               In brief

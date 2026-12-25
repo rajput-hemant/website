@@ -64,6 +64,8 @@ describe("the stabile", () => {
     expect(finKey("ArrowLeft", 0, 5)).toBe(0);
     expect(finKey("Home", 3, 5)).toBe(0);
     expect(finKey("End", 0, 5)).toBe(4);
+    expect(finKey("PageUp", 0, 5)).toBe(1);
+    expect(finKey("PageDown", 1, 5)).toBe(0);
     expect(finKey("Enter", 0, 5)).toBeNull();
     expect(finKey("End", 0, 0)).toBeNull();
   });

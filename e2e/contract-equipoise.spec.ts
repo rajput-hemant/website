@@ -801,7 +801,7 @@ test.describe("equipoise: the stabile and the plumb line (about, resume)", () =>
     const stabile = page.getByRole("slider", {
       name: "Turn the stabile of materials",
     });
-    const label = page.locator(".eq-stabile-label");
+    const label = page.locator(".eq-stabile-label > .is-on");
     await stabile.scrollIntoViewIfNeeded();
     await expect(stabile).toHaveAttribute(
       "aria-valuemax",
@@ -860,13 +860,69 @@ test.describe("equipoise: the stabile and the plumb line (about, resume)", () =>
     const off = (((settled + facing * step) % 360) + 360) % 360;
     expect(Math.min(off, 360 - off)).toBeLessThan(0.01);
     expect(settled).not.toBeCloseTo(before);
-    // A press on a fin brings it round.
-    await page.keyboard.press("Home");
-    const fin = page.locator('.eq-fin-plate[data-fin="1"]');
-    if (hasTouch) await fin.tap({ force: true });
-    else await fin.click({ force: true });
-    await expect(stabile).toHaveAttribute("aria-valuenow", "2");
-    await atRest(page);
+  });
+
+  test("every fin of the stabile takes a press at every turn", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.slow();
+    // Motion off, each turn is at once, so there is nothing to wait out.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/about");
+    const stabile = page.getByRole("slider", {
+      name: "Turn the stabile of materials",
+    });
+    await stabile.scrollIntoViewIfNeeded();
+    const count = skills.length;
+    for (let turn = 0; turn < count; turn++) {
+      for (let fin = 0; fin < count; fin++) {
+        await stabile.focus();
+        await page.keyboard.press("Home");
+        for (let k = 0; k < turn; k++) await page.keyboard.press("ArrowRight");
+        // A point well inside what shows of this fin (a tap near its edge
+        // may be taken by the fin beside it).
+        const point = await stabile.evaluate((host, n) => {
+          const plate = host.querySelector(`.eq-fin-plate[data-fin="${n}"]`);
+          if (!plate) return null;
+          const box = plate.getBoundingClientRect();
+          const mine = (x: number, y: number) =>
+            document.elementFromPoint(x, y)?.closest(".eq-fin-plate") === plate;
+          const clear = (x: number, y: number) => {
+            let r = 0;
+            while (
+              r < 12 &&
+              mine(x + r + 1, y) &&
+              mine(x - r - 1, y) &&
+              mine(x, y + r + 1) &&
+              mine(x, y - r - 1)
+            )
+              r++;
+            return r;
+          };
+          let best: { x: number; y: number } | null = null;
+          let room = -1;
+          for (let j = 1; j < 24; j++) {
+            for (let i = 1; i < 24; i++) {
+              const x = box.left + (box.width * i) / 24;
+              const y = box.top + (box.height * j) / 24;
+              if (!mine(x, y)) continue;
+              const r = clear(x, y);
+              if (r > room) {
+                room = r;
+                best = { x, y };
+              }
+            }
+          }
+          return best;
+        }, fin);
+        expect(point, `fin ${fin} at turn ${turn}`).not.toBeNull();
+        if (!point) continue;
+        if (hasTouch) await page.touchscreen.tap(point.x, point.y);
+        else await page.mouse.click(point.x, point.y);
+        await expect(stabile).toHaveAttribute("aria-valuenow", String(fin + 1));
+      }
+    }
   });
 
   test("the plumb line falls through the roles of its month by key and drag, swings, then rests", async ({

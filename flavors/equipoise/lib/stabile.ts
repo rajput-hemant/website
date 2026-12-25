@@ -64,9 +64,11 @@ export function finKey(
   switch (key) {
     case "ArrowRight":
     case "ArrowUp":
+    case "PageUp":
       return Math.min(last, index + 1);
     case "ArrowLeft":
     case "ArrowDown":
+    case "PageDown":
       return Math.max(0, index - 1);
     case "Home":
       return 0;
