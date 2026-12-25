@@ -26,8 +26,8 @@ const code = (i: number) =>
 
 /**
  * Now playing, as a jukebox: what is on now is the selection, one title
- * strip each with its button code, and pressing a code plays that strip
- * on the crown's turntable; below the glass, the play log, every dated
+ * strip each with its button code, and pressing a code takes that 45
+ * from the magazine, drops it on the deck and brings the arm over; below the glass, the play log, every dated
  * entry by year, as the machine's ledger.
  */
 export default async function NowPage() {
@@ -47,14 +47,34 @@ export default async function NowPage() {
               Now playing
             </h1>
             <p className="max-w-[40ch] text-soft">{page.description}</p>
-            <div aria-hidden className="jukebox-45">
-              <Disc
-                id="now"
-                from={0}
-                to={Math.max(0, now.items.length - 1)}
-                current
-                className="size-full"
-              />
+            {/*
+             * The mechanism behind the glass: the selection stands in the
+             * magazine as 45s seen edge on, one a strip, its code under it;
+             * the deck beside it is empty until a code is pressed.
+             */}
+            <div aria-hidden className="jukebox-mech" data-print="hide">
+              <div className="mech-magazine">
+                {now.items.map((item, i) => (
+                  <span key={item.text} className="mech-slot" data-slot={i}>
+                    <span className="mech-edge" />
+                    <span className="mech-code mono">{code(i)}</span>
+                  </span>
+                ))}
+              </div>
+              <div className="mech-deck">
+                <span className="mech-platter" />
+                <div className="jukebox-45">
+                  <Disc
+                    id="now"
+                    from={0}
+                    to={Math.max(0, now.items.length - 1)}
+                    current
+                    className="size-full"
+                  />
+                </div>
+                <span className="mech-spindle" />
+                <span className="mech-arm" />
+              </div>
             </div>
             <p
               data-display

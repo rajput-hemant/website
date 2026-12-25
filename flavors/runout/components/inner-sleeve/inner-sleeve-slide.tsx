@@ -8,6 +8,11 @@ import {
 } from "@/flavors/runout/lib/inner-sleeve";
 import { cssVars } from "@/flavors/runout/lib/utils";
 
+import {
+  useRangeScrub,
+  valueAt,
+} from "@/components/semantic/showcase/use-range-scrub";
+
 export type SlideLine = { key: string; code?: string; text: string };
 
 /**
@@ -41,6 +46,11 @@ export function InnerSleeveSlide({
     outRef.current = out;
   }, [out]);
   const shown = mouthKey(mouthAt(out / 100, bands));
+  // A finger on the range acts only on a tap or a sideways drag; a swipe
+  // up or down that starts on it scrolls the page.
+  const scrub = useRangeScrub({
+    onScrub: (share) => setOut(valueAt(share, 0, 100)),
+  });
 
   React.useEffect(() => {
     const el = stage.current;
@@ -162,16 +172,18 @@ export function InnerSleeveSlide({
       </div>
       <label className="inner-range">
         <span className="mono">Slide it out</span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          value={out}
-          aria-valuetext={
-            lines.find((line) => line.key === shown)?.text ?? `${out}%`
-          }
-          onChange={(event) => setOut(Number(event.currentTarget.value))}
-        />
+        <span className="inner-track" {...scrub}>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={out}
+            aria-valuetext={
+              lines.find((line) => line.key === shown)?.text ?? `${out}%`
+            }
+            onChange={(event) => setOut(Number(event.currentTarget.value))}
+          />
+        </span>
       </label>
     </div>
   );

@@ -19,6 +19,10 @@ import {
 } from "@/flavors/runout/lib/needle";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
+import {
+  useRangeScrub,
+  valueAt,
+} from "@/components/semantic/showcase/use-range-scrub";
 import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
 
 /** After the notes are moved for the needle, the scroll they make is ignored for this long (ms). */
@@ -159,6 +163,12 @@ export function NeedleDrive({
     onChange: setBy,
   });
 
+  // A finger on the range acts only on a tap or a sideways drag, so a
+  // swipe up or down that starts on it scrolls the notes instead.
+  const scrub = useRangeScrub({
+    onScrub: (share) => setBy(valueAt(share, 0, NEEDLE_STEPS)),
+  });
+
   // The tonearm drives the same travel by drag: swinging it inwards, to
   // the left over the record, plays on. The whole swing is a little more
   // than the grip is wide, so a short pull moves a sentence or two.
@@ -289,13 +299,15 @@ export function NeedleDrive({
   return (
     <label className="needle-range">
       <span className="mono">Needle</span>
-      <input
-        {...needle.inputProps}
-        onKeyDown={onKeyDown}
-        type="range"
-        aria-label="Needle"
-        aria-valuetext={valueText}
-      />
+      <span className="needle-track" {...scrub}>
+        <input
+          {...needle.inputProps}
+          onKeyDown={onKeyDown}
+          type="range"
+          aria-label="Needle"
+          aria-valuetext={valueText}
+        />
+      </span>
       <span aria-hidden className="mono text-ink">
         {cut?.code}
       </span>

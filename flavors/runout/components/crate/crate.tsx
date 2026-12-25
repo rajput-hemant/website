@@ -13,6 +13,7 @@ import { projectSections } from "@/lib/data/sections";
 import type { Project } from "@/lib/data/types";
 import { ProjectList } from "@/components/semantic/showcase/project-list";
 
+import { CrateRange } from "./crate-range";
 import { LazyCrateDig } from "./lazy-crate-dig";
 
 export const CRATE_ID = "crate";
@@ -146,17 +147,10 @@ export function Crate({
           <button type="button" className="crate-step" data-step="-1">
             <span aria-hidden>↑</span> Back a sleeve
           </button>
-          <label className="crate-dig">
-            <span className="sr-only">Dig through the crate</span>
-            <input
-              type="range"
-              min={1}
-              max={Math.max(1, count)}
-              step={1}
-              defaultValue={1}
-              aria-valuetext={`1 of ${count}, ${releases[0]?.title ?? ""}`}
-            />
-          </label>
+          <CrateRange
+            count={count}
+            valueText={`1 of ${count}, ${releases[0]?.title ?? ""}`}
+          />
           <button type="button" className="crate-step" data-step="1">
             Forward a sleeve <span aria-hidden>↓</span>
           </button>

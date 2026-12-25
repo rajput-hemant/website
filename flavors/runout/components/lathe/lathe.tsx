@@ -1,7 +1,6 @@
-import { LATHE, latheTake } from "@/flavors/runout/lib/lathe";
-import { cssVars } from "@/flavors/runout/lib/utils";
+import { LATHE, latheLines, latheTake } from "@/flavors/runout/lib/lathe";
 
-import { LatheCut } from "./lathe-cut";
+import { LatheDesk } from "./lathe-desk";
 
 /** The disc's centre in the drawing. */
 const CX = 320;
@@ -20,21 +19,18 @@ const SHEEN = [-38, 142]
   })
   .join(" ");
 
-/** What the readout says once a take is cut. */
-export function cutLine(take: string, title: string, bands: readonly string[]) {
-  return `${take}, ${title}: cut in ${bands.length} ${bands.length === 1 ? "band" : "bands"}, ${bands.join(", ")}`;
-}
-
 /**
  * The cutting room: a lathe seen from above, a blank lacquer on its
- * platter and the cutting head on its carriage. The server draws the first
- * take already cut (the poster: grooves in, the head parked), so the page
- * reads with no script. "Cut take 01" puts that take's lacquer on and cuts
- * it: the head rides in from the edge while the groove spreads behind it
- * and the white label turns, one CSS animation from one `data-cutting`
- * mark (`lathe-cut.tsx`), so nothing runs at rest. With motion off the cut
- * is done at once. The drawing is decorative: the buttons, the readout
- * and the take sheets below carry everything it shows.
+ * platter and the cutting head parked on its carriage. The visitor cuts
+ * the take: drag the carriage in over the disc (or use the "Cutting head"
+ * range, or "Cut take 01" to let the lathe run it), and the uncut gloss
+ * shrinks behind the stylus, so each band's grooves appear as the head
+ * crosses it while the readout names the band. A groove once cut stays
+ * cut; moving the head back out lifts it. The server draws the blank and
+ * every take's grooves under it; the desk (`lathe-desk.tsx`) only writes
+ * custom properties, so nothing runs at rest. On paper the take prints
+ * cut. The drawing is decorative: the readout, the cutting log and the
+ * take sheets below carry everything it shows.
  */
 export function Lathe({
   experiments,
@@ -46,18 +42,17 @@ export function Lathe({
   }[];
 }) {
   const takes = experiments.map((experiment, i) => latheTake(experiment, i));
-  const first = takes[0];
-  if (!first) return null;
+  if (takes.length === 0) return null;
   const blank = LATHE.outer + 3;
-  const scaleOf = (end: number) => String(round(end / blank));
   return (
-    <figure
-      className="lathe"
-      data-take="0"
-      style={cssVars({
-        "--lathe-end": scaleOf(first.end),
-        "--lathe-run": `${round(first.end - LATHE.outer)}px`,
-      })}
+    <LatheDesk
+      takes={takes.map((take) => ({
+        take: take.take,
+        title: take.title,
+        end: take.end,
+        bands: take.bands,
+        lines: latheLines(take),
+      }))}
     >
       <svg
         aria-hidden
@@ -90,8 +85,6 @@ export function Lathe({
             className="lathe-take"
             data-take={i}
             data-current={i === 0 ? "" : undefined}
-            data-end={scaleOf(take.end)}
-            data-run={round(take.end - LATHE.outer)}
           >
             {take.grooves.map((r) => (
               <circle key={r} cx={CX} cy={CY} r={r} className="lathe-groove" />
@@ -108,6 +101,8 @@ export function Lathe({
           fill="url(#lathe-gloss)"
           className="lathe-blank"
         />
+        {/* The groove the stylus is cutting now, at the edge of the gloss. */}
+        <circle cx={CX} cy={CY} r={blank} className="lathe-blank lathe-edge" />
         {takes.map((take, i) => (
           <g
             key={take.take}
@@ -130,7 +125,7 @@ export function Lathe({
           </g>
         ))}
         <circle cx={CX} cy={CY} r="5" className="lathe-spindle" />
-        {/* The carriage, drawn with its stylus at the start of the cut. */}
+        {/* The carriage, drawn with its stylus at the edge of the lacquer. */}
         <g className="lathe-carriage">
           <rect
             x={CX + LATHE.outer + 30}
@@ -172,54 +167,6 @@ export function Lathe({
           />
         </g>
       </svg>
-      <figcaption className="lathe-caption">
-        {/*
-         * Every take's two lines sit in one cell, only the current one
-         * shown, so the readout never changes height mid-cut.
-         */}
-        <p className="lathe-readout mono">
-          {takes.map((take, i) => (
-            <span
-              key={take.take}
-              className="lathe-line"
-              data-take={i}
-              data-current={i === 0 ? "" : undefined}
-            >
-              <span className="lathe-line-cut">
-                {cutLine(
-                  take.take,
-                  take.title,
-                  take.bands.map((b) => b.name)
-                )}
-              </span>
-              <span className="lathe-line-cutting">
-                Cutting {take.take}, {take.title}
-              </span>
-            </span>
-          ))}
-        </p>
-        <p role="status" className="sr-only" data-lathe-status />
-        <div className="lathe-takes" data-print="hide">
-          {takes.map((take, i) => (
-            <button
-              key={take.take}
-              type="button"
-              className="lathe-cut mono"
-              data-cut={i}
-              data-line={cutLine(
-                take.take,
-                take.title,
-                take.bands.map((b) => b.name)
-              )}
-              data-cutting-line={`Cutting ${take.take}, ${take.title}`}
-            >
-              <span aria-hidden className="lathe-cut-mark" />
-              Cut {take.take.toLowerCase()}
-            </button>
-          ))}
-        </div>
-      </figcaption>
-      <LatheCut />
-    </figure>
+    </LatheDesk>
   );
 }

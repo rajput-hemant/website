@@ -17,11 +17,10 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Outtakes, as test pressings: the cutting room first, a lathe that cuts
- * each take into a lacquer (its tags as the bands), then each experiment
- * as a white-label record with its take number written on the label,
- * beside a still of the take and its sheet. The index shows stills only;
- * each take runs on its own page.
+ * Outtakes, as test pressings: the cutting room first, a lathe on which
+ * the visitor cuts each take into a blank lacquer (its tags as the
+ * bands), then each experiment as a still of the take beside its sheet.
+ * The index shows stills only; each take runs on its own page.
  */
 export default function LabPage() {
   return (
@@ -49,15 +48,6 @@ export default function LabPage() {
                   href={`/lab/${experiment.slug}`}
                   className="pressing-link"
                 >
-                  <span aria-hidden className="white-label">
-                    <span className="white-label-paper">
-                      <span className="white-label-stamp">Test pressing</span>
-                      <span className="white-label-hand">{take(i)}</span>
-                      <span className="white-label-hand">
-                        {experiment.title}
-                      </span>
-                    </span>
-                  </span>
                   <span className="pressing-still">
                     <Poster />
                   </span>

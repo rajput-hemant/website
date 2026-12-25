@@ -777,7 +777,17 @@
     align-items: center;
   }
 
+  /* The track takes the pointer (useRangeScrub); the input keeps the keys and assistive tech. */
+  .crate-track {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-height: 2.75rem;
+    touch-action: pan-y;
+  }
+
   .crate-dig input {
+    pointer-events: none;
     width: 100%;
     /* A full-size touch target, like the buttons beside it. */
     height: 2.75rem;
@@ -1211,9 +1221,19 @@
     min-height: 2.75rem;
   }
 
+  /* The track takes the pointer (useRangeScrub); the input keeps the keys and assistive tech. */
+  .needle-track {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-height: 2.75rem;
+    touch-action: pan-y;
+  }
+
   .needle-range input {
     flex: 1;
     min-height: 2.75rem;
+    pointer-events: none;
     accent-color: var(--color-accent);
   }
 
@@ -1670,9 +1690,19 @@
     min-height: 2.75rem;
   }
 
+  /* The track takes the pointer (useRangeScrub); the input keeps the keys and assistive tech. */
+  .inner-track {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-height: 2.75rem;
+    touch-action: pan-y;
+  }
+
   .inner-range input {
     flex: 1;
     min-height: 2.75rem;
+    pointer-events: none;
     accent-color: var(--color-accent);
   }
 
@@ -2403,17 +2433,178 @@
       0 0 0 5px #0e6b58;
   }
 
-  .jukebox-45 {
-    --turns: 0;
-    width: clamp(4.5rem, 3.5rem + 4vw, 7rem);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    box-shadow: 0 0.75rem 1.5rem -0.75rem rgb(0 0 0 / 0.45);
-    rotate: calc(var(--turns) * 720deg);
-    transition: rotate 1.6s cubic-bezier(0.3, 0.1, 0.2, 1);
+  /*
+   * The mechanism (jukebox-select.tsx): the magazine of 45s seen edge on,
+   * and the deck. Playing a code drops its 45 from where it stood (`--from-x`,
+   * `--from-y`, turned edge on as it was), then the arm swings over and the
+   * record turns twice and stops. Every step is a transition or a one-shot
+   * keyframe run, so nothing runs at rest; with motion off it is all at once.
+   */
+  .jukebox-mech {
+    --disc: clamp(5rem, 4rem + 4vw, 7.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+    height: calc(var(--disc) + 1.5rem);
   }
 
-  [data-motion="off"] .jukebox-45 {
+  .mech-magazine {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 100%;
+    padding: 0 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--color-ground);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .mech-slot {
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    width: 1.5rem;
+  }
+
+  /* A 45 standing in the rack, seen edge on: a narrow dark ellipse, its label a green fleck. */
+  .mech-edge {
+    position: relative;
+    width: 0.625rem;
+    height: calc(var(--disc) * 0.72);
+    border-radius: 50%;
+    background: #161616;
+    /* A hairline in the theme's line colour, so a record still reads on the vinyl ground. */
+    box-shadow:
+      inset -1px 0 0 rgb(255 255 255 / 0.18),
+      0 0 0 1px var(--color-line-strong);
+    transition: opacity var(--duration-ui);
+  }
+
+  .mech-edge::after {
+    content: "";
+    position: absolute;
+    inset: 36% 22%;
+    border-radius: 50%;
+    background: #0e6b58;
+  }
+
+  .mech-slot[data-out] .mech-edge {
+    opacity: 0.18;
+  }
+
+  .mech-code {
+    font-size: 0.6875rem;
+    line-height: 1;
+  }
+
+  .mech-slot[data-out] .mech-code {
+    color: var(--color-accent);
+  }
+
+  .mech-deck {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: calc(var(--disc) + 2.25rem);
+    height: 100%;
+  }
+
+  .mech-deck > * {
+    grid-area: 1 / 1;
+  }
+
+  .mech-platter {
+    width: calc(var(--disc) + 0.75rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #2a2a2a;
+    box-shadow:
+      inset 0 0 0 2px #3a3a3a,
+      0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.45);
+  }
+
+  .mech-spindle {
+    width: 0.375rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #9a978f;
+  }
+
+  .jukebox-45 {
+    --turns: 0;
+    width: var(--disc);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: 0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.5);
+    opacity: 0;
+    rotate: calc(var(--turns) * 720deg);
+    transition: opacity var(--duration-ui);
+  }
+
+  .jukebox-mech[data-playing] .jukebox-45 {
+    opacity: 1;
+    transition:
+      opacity var(--duration-ui),
+      rotate 1.6s cubic-bezier(0.3, 0.1, 0.2, 1) 1.05s;
+  }
+
+  /* The arm: pivoted at the deck's top right, out at rest, over the record when playing. */
+  .mech-arm {
+    position: relative;
+    justify-self: end;
+    align-self: start;
+    width: 0.25rem;
+    height: calc(var(--disc) * 0.62);
+    margin: 0.25rem 0.375rem 0 0;
+    border-radius: 0.25rem;
+    background: var(--color-ink);
+    transform-origin: 50% 0.125rem;
+    rotate: 8deg;
+    transition: rotate 450ms var(--ease-out);
+  }
+
+  .mech-arm::before {
+    content: "";
+    position: absolute;
+    top: -0.25rem;
+    left: -0.25rem;
+    width: 0.75rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--color-ink);
+  }
+
+  .jukebox-mech[data-playing] .mech-arm {
+    rotate: 34deg;
+    transition-delay: 0.7s;
+  }
+
+  [data-motion="on"] .jukebox-mech[data-playing] .jukebox-45 {
+    animation: mech-drop 0.8s var(--ease-out) both;
+  }
+
+  /* From where it stood, edge on, to flat on the deck. */
+  @keyframes mech-drop {
+    0% {
+      translate: var(--from-x, 0) var(--from-y, 0);
+      scale: 0.09 0.72;
+    }
+
+    55% {
+      translate: 0 -0.75rem;
+      scale: 0.6 1.04;
+    }
+
+    100% {
+      translate: 0 0;
+      scale: 1;
+    }
+  }
+
+  [data-motion="off"] .jukebox-45,
+  [data-motion="off"] .mech-arm,
+  [data-motion="off"] .mech-edge {
     transition: none;
   }
 
@@ -2534,16 +2725,35 @@
   }
 
   /*
-   * The lathe (lathe/lathe.tsx): drawn from above, the take already cut at
-   * rest. Cutting is one `data-cutting` mark: the head rides in from its
-   * rest to the end of the cut while the uncut lacquer shrinks behind it
-   * and the white label turns twice, then the head lifts back to its rest,
-   * all in one run of keyframes. Nothing runs at rest; with motion off
-   * there is no cut to watch, only its result.
+   * The lathe (lathe/lathe.tsx, lathe-desk.tsx): drawn from above, a blank
+   * lacquer at rest. Three custom properties carry the whole cut: the
+   * gloss's scale (`--lathe-edge`, shrinking behind the stylus to show the
+   * grooves), the carriage's place (`--lathe-head`) and the label's turn
+   * (`--lathe-turn`). A still lathe draws nothing; a jump eases over a
+   * moment with motion on, and follows the hand at once while dragged.
    */
   .lathe {
-    --lathe-cut: 3.2s;
     margin: 0;
+  }
+
+  .lathe-stage {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
+
+  /*
+   * The stage itself takes the pointer: a finger's implicit capture on the
+   * drawing would hand over to the stage mid-drag, and the lost capture that
+   * bubbles up from it would end the drag.
+   */
+  .lathe-stage > svg {
+    pointer-events: none;
+  }
+
+  .lathe[data-moving] .lathe-stage {
+    cursor: grabbing;
   }
 
   .lathe-art {
@@ -2593,7 +2803,24 @@
   }
 
   .lathe-blank {
-    transform: scale(var(--lathe-end));
+    transform: scale(var(--lathe-edge, 1));
+  }
+
+  /* The groove being cut: a lit ring at the gloss's edge, only while cutting. */
+  .lathe-edge {
+    fill: none;
+    stroke: var(--color-accent);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+    opacity: 0;
+  }
+
+  .lathe[data-cutting] .lathe-edge {
+    opacity: 0.9;
+  }
+
+  .lathe-label[data-current] {
+    transform: rotate(var(--lathe-turn, 0turn));
   }
 
   .lathe-paper {
@@ -2625,7 +2852,14 @@
   }
 
   .lathe-carriage {
-    transform: translateX(48px);
+    transform: translateX(var(--lathe-head, 48px));
+  }
+
+  /* A jump (a key, a step, the lathe lifting to rest) eases; a hand is followed at once. */
+  [data-motion="on"] .lathe:not([data-moving]) .lathe-carriage,
+  [data-motion="on"] .lathe:not([data-moving]) .lathe-blank,
+  [data-motion="on"] .lathe:not([data-moving]) .lathe-label[data-current] {
+    transition: transform 420ms var(--ease-out);
   }
 
   .lathe-body {
@@ -2644,6 +2878,11 @@
     fill: var(--color-ink);
   }
 
+  /* Over grooves already cut, the head rides lifted: its stylus fades. */
+  .lathe:not([data-cutting]):not([data-parked]) .lathe-stylus {
+    opacity: 0.35;
+  }
+
   .lathe-scope {
     fill: none;
     stroke: var(--color-ink);
@@ -2652,108 +2891,104 @@
 
   .lathe-lamp {
     fill: var(--color-line-strong);
-    transition: fill var(--duration-ui);
   }
 
   .lathe[data-cutting] .lathe-lamp {
     fill: var(--color-accent);
   }
 
-  [data-motion="on"] .lathe[data-cutting] .lathe-carriage {
-    animation: lathe-carriage var(--lathe-cut) linear both;
-  }
-
-  [data-motion="on"] .lathe[data-cutting] .lathe-blank {
-    animation: lathe-blank var(--lathe-cut) linear both;
-  }
-
-  [data-motion="on"] .lathe[data-cutting] .lathe-label[data-current] {
-    animation: lathe-spin var(--lathe-cut) linear both;
-  }
-
-  /* In from its rest, across the cut, then lifted back to rest. */
-  @keyframes lathe-carriage {
-    0% {
-      transform: translateX(48px);
-    }
-
-    8% {
-      transform: translateX(0);
-    }
-
-    84% {
-      transform: translateX(var(--lathe-run));
-      animation-timing-function: var(--ease-out);
-    }
-
-    100% {
-      transform: translateX(48px);
-    }
-  }
-
-  @keyframes lathe-blank {
-    0%,
-    8% {
-      transform: scale(1);
-    }
-
-    84%,
-    100% {
-      transform: scale(var(--lathe-end));
-    }
-  }
-
-  /* Two whole turns, so the label ends where it started. */
-  @keyframes lathe-spin {
-    to {
-      transform: rotate(2turn);
-    }
-  }
-
   .lathe-caption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 1.5rem;
+    display: grid;
+    gap: 0.5rem 1.5rem;
     margin-top: 0.75rem;
     border-top: 1px solid var(--color-line-strong);
     padding-top: 0.25rem;
   }
 
+  /* Every line in one cell, only the current one shown: the readout never changes height. */
   .lathe-readout {
     display: grid;
-    flex: 1 1 18rem;
     min-height: 2.75rem;
     align-items: center;
   }
 
   .lathe-line {
-    display: contents;
-  }
-
-  .lathe-line > span {
     grid-area: 1 / 1;
     visibility: hidden;
   }
 
-  .lathe:not([data-cutting]) .lathe-line[data-current] > .lathe-line-cut,
-  .lathe[data-cutting] .lathe-line[data-current] > .lathe-line-cutting {
+  .lathe-line[data-shown] {
     visibility: visible;
   }
 
-  .lathe-line-cutting {
+  .lathe[data-cutting] .lathe-line[data-shown] {
     color: var(--color-accent);
+  }
+
+  /* The cutting log: one chip a band, filled once the band is cut whole. */
+  .lathe-log {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .lathe-log li {
+    border: 1px solid var(--color-line-strong);
+    border-radius: 999px;
+    padding: 0.125rem 0.625rem;
+    color: var(--color-soft);
+  }
+
+  .lathe-log li[data-cut] {
+    border-color: var(--color-ink);
+    background: var(--color-ink);
+    color: var(--color-ground);
+  }
+
+  .lathe-log li[data-under] {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .lathe-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+  }
+
+  .lathe:not([data-ready]) .lathe-controls {
+    visibility: hidden;
+  }
+
+  .lathe-range {
+    display: flex;
+    flex: 1 1 16rem;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+  }
+
+  .lathe-track {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-height: 2.75rem;
+    touch-action: pan-y;
+  }
+
+  .lathe-track input {
+    flex: 1;
+    min-height: 2.75rem;
+    pointer-events: none;
+    accent-color: var(--color-accent);
   }
 
   .lathe-takes {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem 1rem;
-  }
-
-  .lathe:not([data-ready]) .lathe-takes {
-    visibility: hidden;
   }
 
   .lathe-cut {
@@ -2766,8 +3001,13 @@
     transition: color var(--duration-ui);
   }
 
-  .lathe-cut:hover {
+  .lathe-cut:hover:not(:disabled) {
     color: var(--color-accent);
+  }
+
+  .lathe-cut:disabled {
+    color: var(--color-soft);
+    cursor: default;
   }
 
   .lathe-cut-mark {
@@ -2781,6 +3021,36 @@
     background: currentColor;
   }
 
+  /* On paper the take is shown cut, its head at rest. */
+  @media print {
+    .lathe-blank {
+      transform: scale(var(--lathe-end));
+    }
+
+    .lathe-edge {
+      display: none;
+    }
+
+    .lathe-carriage {
+      transform: translateX(48px);
+    }
+
+    .lathe-line {
+      visibility: hidden;
+    }
+
+    .lathe-line[data-print-line] {
+      visibility: visible;
+      color: #000;
+    }
+
+    .lathe-log li {
+      border-color: #000;
+      background: none;
+      color: #000;
+    }
+  }
+
   .pressings {
     display: grid;
     gap: 3rem;
@@ -2791,50 +3061,6 @@
     display: grid;
     gap: 1.5rem 3rem;
     align-items: center;
-  }
-
-  .white-label {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: min(100%, 26rem);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: repeating-radial-gradient(
-      circle at 50% 50%,
-      #161616 0 1px,
-      #1d1d1d 1px 3px
-    );
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.4),
-      0 24px 40px -24px rgb(0 0 0 / 0.6);
-    transition: rotate 900ms var(--ease-out);
-  }
-
-  .white-label-paper {
-    display: grid;
-    place-content: center;
-    gap: 0.25rem;
-    width: 38%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #f4f2ec;
-    color: #161616;
-    text-align: center;
-  }
-
-  .white-label-stamp {
-    font-family: var(--font-mono);
-    font-size: 0.625rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: #0e6b58;
-  }
-
-  .white-label-hand {
-    font-size: var(--text-sm);
-    line-height: 1.15;
-    rotate: -3deg;
   }
 
   .pressing-still {
@@ -2863,10 +3089,6 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    [data-motion="on"] .pressing-link:hover .white-label {
-      rotate: 120deg;
-    }
-
     .pressing-link:hover .pressing-title {
       color: var(--color-accent);
     }
@@ -2874,7 +3096,7 @@
 
   @media (width >= 64rem) {
     .pressing-link {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr);
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     }
   }
 
@@ -2889,7 +3111,7 @@
     }
 
     .pressing-link {
-      grid-template-columns: 40mm minmax(0, 4fr) minmax(0, 5fr);
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
       gap: 1rem;
     }
   }

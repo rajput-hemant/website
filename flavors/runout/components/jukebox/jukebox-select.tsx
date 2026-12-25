@@ -7,18 +7,27 @@ import { isSoundOn, playVoice } from "@/lib/sound";
 
 /**
  * The jukebox's buttons. Each title strip's code is a button: pressing it
- * makes that strip the selection, lights it, and drops the house record
- * on the crown's turntable, which turns twice and stops (a CSS transition,
- * so nothing runs at rest). The display above names what is playing;
- * pressing the playing code again stops it. Before this loads the codes
- * are plain labels and the display keeps its place, empty.
+ * makes that strip the selection and lights it, and the mechanism plays
+ * it: its 45 leaves the magazine, drops from where it stood onto the
+ * deck, the arm swings over and the record turns twice and stops. All of
+ * that is CSS keyed to marks set here (`data-playing`, the slot that is
+ * out, where it stood as `--from-x` and `--from-y`), so nothing runs at
+ * rest, and with motion off the record is simply on the deck. The display
+ * above names what is playing; pressing the playing code again lifts the
+ * arm and puts the record back. Before this loads the codes are plain
+ * labels and the display keeps its place, empty.
  */
 export function JukeboxSelect() {
   React.useEffect(() => {
     const box = document.querySelector<HTMLElement>(".jukebox");
     const strips = box?.querySelector<HTMLElement>(".strips");
     const display = box?.querySelector<HTMLElement>("[data-display]");
+    const mech = box?.querySelector<HTMLElement>(".jukebox-mech");
     const deck = box?.querySelector<HTMLElement>(".jukebox-45");
+    const platter = box?.querySelector<HTMLElement>(".mech-platter");
+    const slots = Array.from(
+      box?.querySelectorAll<HTMLElement>(".mech-slot") ?? []
+    );
     if (!box || !strips || !display) return;
     const idle = display.textContent ?? "";
     let turns = 0;
@@ -34,8 +43,10 @@ export function JukeboxSelect() {
           .querySelector("[data-cue]")
           ?.setAttribute("aria-pressed", "false");
       }
+      for (const slot of slots) slot.removeAttribute("data-out");
       if (playing) {
         box.removeAttribute("data-playing");
+        mech?.removeAttribute("data-playing");
         display.textContent = idle;
         return;
       }
@@ -51,6 +62,28 @@ export function JukeboxSelect() {
         said.className = "sr-only";
         said.textContent = `: ${title}`;
         display.append(said);
+      }
+      // The 45 drops from where it stood in the magazine.
+      const index = Array.from(
+        strips.querySelectorAll<HTMLElement>(".strip")
+      ).indexOf(strip);
+      const slot = slots[index];
+      if (mech && platter && slot) {
+        const from = slot.getBoundingClientRect();
+        const to = platter.getBoundingClientRect();
+        mech.style.setProperty(
+          "--from-x",
+          `${Math.round(from.left + from.width / 2 - (to.left + to.width / 2))}px`
+        );
+        mech.style.setProperty(
+          "--from-y",
+          `${Math.round(from.top + from.height / 2 - (to.top + to.height / 2))}px`
+        );
+        slot.setAttribute("data-out", "");
+        // A new selection drops anew, even over one still settling.
+        mech.removeAttribute("data-playing");
+        void mech.offsetWidth;
+        mech.setAttribute("data-playing", "");
       }
       turns += 1;
       deck?.style.setProperty("--turns", String(turns));

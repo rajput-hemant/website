@@ -1,6 +1,6 @@
 import { bandsOf, cutsOf, notesOf } from "@/flavors/runout/lib/needle";
 import { cleanStack, tracksOf } from "@/flavors/runout/lib/release";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { projects as fallbackProjects } from "@/content/fallback";
 import { projectSections } from "@/lib/data/sections";
@@ -441,11 +441,12 @@ test.describe("runout: the still is a deck too", () => {
     await gotoSettled(page, "/lab");
     await page.locator(".lathe[data-ready]").waitFor({ state: "attached" });
     await page.getByRole("button", { name: /^Cut take 01$/ }).click();
+    await expect(page.locator("[data-lathe-status]")).toContainText("cut in");
+    await expect(page.locator(".lathe-log li:not([data-cut])")).toHaveCount(0);
     await expect(page.locator(".lathe")).not.toHaveAttribute(
       "data-cutting",
       /.*/
     );
-    await expect(page.locator("[data-lathe-status]")).toContainText("Take 01");
   });
 });
 
@@ -621,21 +622,39 @@ test.describe("runout: the cutting room and the inner sleeve", () => {
     test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
   });
 
-  test("the lathe cuts a take and comes to rest", async ({ page }) => {
+  test("the lathe starts blank and cuts a take, band by band, then rests", async ({
+    page,
+  }) => {
     await gotoSettled(page, "/lab");
     const lathe = page.locator(".lathe");
+    const line = lathe.locator(".lathe-line[data-shown]");
     await page.locator(".lathe[data-ready]").waitFor({ state: "attached" });
-    // The poster: the first take already cut, its bands named.
-    await expect(lathe.locator(".lathe-line[data-current]")).toContainText(
-      "Take 01"
-    );
+    // The poster: a blank lacquer, every band still to cut.
+    await expect(line).toContainText("a blank lacquer");
+    await expect(lathe.locator(".lathe-log li[data-cut]")).toHaveCount(0);
+    // The head by keys: in a step it cuts the first band.
+    const head = page.getByRole("slider", { name: "Cutting head" });
+    await head.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(line).toContainText("Cutting band 1 of");
+    await expect(head).toHaveAttribute("aria-valuetext", /Cutting band 1 of/);
+    // Back out, the head rides lifted over what it cut: part cut.
+    await page.keyboard.press("Home");
+    await expect(line).toContainText("part cut");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Home");
+    await expect(line).toContainText("cut in");
+    await expect(lathe.locator(".lathe-log li:not([data-cut])")).toHaveCount(0);
+    // A new lacquer, then the lathe runs the whole cut and lifts to rest.
+    await page.getByRole("button", { name: "New lacquer" }).click();
+    await expect(line).toContainText("a blank lacquer");
     await page.getByRole("button", { name: /^Cut take 01$/ }).click();
-    await expect(lathe).toHaveAttribute("data-cutting", "");
     await expect(page.locator("[data-lathe-status]")).toContainText("Cutting");
-    await expect(lathe).not.toHaveAttribute("data-cutting", /.*/, {
+    await expect(page.locator("[data-lathe-status]")).toContainText("cut in", {
       timeout: 15_000,
     });
-    await expect(page.locator("[data-lathe-status]")).toContainText("cut in");
+    await expect(head).toHaveValue("0");
+    await expect(lathe).not.toHaveAttribute("data-cutting", /.*/);
     // At rest nothing runs.
     await expect
       .poll(
@@ -648,6 +667,74 @@ test.describe("runout: the cutting room and the inner sleeve", () => {
         { timeout: 5000 }
       )
       .toBe(0);
+  });
+
+  test("a drag on the carriage cuts in, and a release off the page ends it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse drag; the finger is in the swipe test");
+    await gotoSettled(page, "/lab");
+    await page.locator(".lathe[data-ready]").waitFor({ state: "attached" });
+    const stage = page.locator(".lathe-stage");
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    if (!box) throw new Error("no stage");
+    const head = page.getByRole("slider", { name: "Cutting head" });
+    const y = box.y + box.height / 2;
+    // The press does not jump the head; the pull leftwards cuts.
+    await page.mouse.move(box.x + box.width * 0.8, y);
+    await page.mouse.down();
+    await expect(head).toHaveValue("0");
+    await page.mouse.move(box.x + box.width * 0.7, y, { steps: 8 });
+    const cut = Number(await head.inputValue());
+    expect(cut).toBeGreaterThan(10);
+    await expect(page.locator(".lathe")).toHaveAttribute("data-cutting", "");
+    await page.mouse.up();
+    await expect(page.locator(".lathe")).not.toHaveAttribute(
+      "data-moving",
+      /.*/
+    );
+    // Moving over it with no button held drags nothing.
+    await page.mouse.move(box.x + box.width * 0.3, y, { steps: 6 });
+    expect(Number(await head.inputValue())).toBe(cut);
+  });
+
+  test("a finger cuts by a sideways pull on the carriage, and a tap cuts nothing", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a finger");
+    await gotoSettled(page, "/lab");
+    await page.locator(".lathe[data-ready]").waitFor({ state: "attached" });
+    const stage = page.locator(".lathe-stage");
+    await stage.scrollIntoViewIfNeeded();
+    const box = await stage.boundingBox();
+    if (!box) throw new Error("no stage");
+    const head = page.getByRole("slider", { name: "Cutting head" });
+    const y = box.y + box.height / 2;
+    await page.touchscreen.tap(box.x + box.width * 0.3, y);
+    await expect(head).toHaveValue("0");
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width * 0.8;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x - i * 12, y: y + 1 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+    await expect
+      .poll(async () => Number(await head.inputValue()))
+      .toBeGreaterThan(20);
   });
 
   test("the record slides out of its inner sleeve by range and by tap", async ({
@@ -820,4 +907,68 @@ test.describe("runout: the pigeonholes", () => {
     await expect(note("answered")).toBeVisible();
     await page.emulateMedia({ media: "screen" });
   });
+});
+
+test.describe("runout: a swipe that starts on a range scrolls", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
+  });
+
+  /** A finger drawn up the screen from the middle of `box`, then lifted. */
+  const swipeUp = async (
+    page: Page,
+    box: { x: number; y: number; width: number; height: number }
+  ) => {
+    const cdp = await page.context().newCDPSession(page);
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y }],
+    });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + i, y: y - i * 20 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await cdp.detach();
+  };
+
+  for (const { path, name, ready } of [
+    { path: "/lab", name: "Cutting head", ready: ".lathe[data-ready]" },
+    { path: "/about", name: "Slide it out", ready: ".inner-stage[data-ready]" },
+    {
+      path: "/projects",
+      name: "Dig through the crate",
+      ready: "#crate[data-dug]",
+    },
+    { path: "/projects/lipi", name: "Needle", ready: "[data-armed]" },
+  ]) {
+    test(`on ${path}, the ${name} range keeps its value under an upright swipe`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "a finger");
+      await gotoSettled(page, path);
+      await page.locator(ready).first().waitFor({ state: "attached" });
+      const range = page.getByRole("slider", { name });
+      await range.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy(0, -120));
+      const before = await range.inputValue();
+      const box = await range.boundingBox();
+      if (!box) throw new Error("the range has no box");
+      // Press near the far end, where a native range would jump to.
+      const start = await page.evaluate(() => window.scrollY);
+      await swipeUp(page, { ...box, x: box.x + box.width * 0.4 });
+      await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(start + 40);
+      expect(await range.inputValue()).toBe(before);
+    });
+  }
 });
