@@ -113,7 +113,9 @@ Measured with `next build` and `bun run budget` (fallback content):
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
 | Home and text pages    |        158.9 KB |  180 KB |
-| `/about`               |        161.4 KB |  180 KB |
+| `/about`               |        161.6 KB |  180 KB |
+| `/lab`                 |        162.5 KB |  180 KB |
+| `/now`                 |        162.7 KB |  180 KB |
 | `/resume`              |        162.5 KB |  180 KB |
 | `/projects`            |        159.4 KB |  180 KB |
 | `/projects/<slug>`     |        166.8 KB |  180 KB |
