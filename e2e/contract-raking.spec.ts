@@ -868,6 +868,8 @@ test.describe("Raking Light: the alcove post and the incense clock", () => {
       await page.keyboard.press("Home");
       await expect(ember).toHaveAttribute("aria-valuenow", "0");
       await expect(shown).toContainText("Started a B.Tech");
+      // A month-only entry is read by its month, with no day made up.
+      await expect(ember).toHaveAttribute("aria-valuetext", /^Aug 2020, /);
       await page.keyboard.press("ArrowRight");
       await expect(ember).toHaveAttribute("aria-valuenow", "1");
       await page.keyboard.press("End");

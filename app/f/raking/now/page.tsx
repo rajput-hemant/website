@@ -10,7 +10,12 @@ import { sitePage } from "@/content/site";
 import { getChangelog, getNow } from "@/lib/data";
 import { groupByYear } from "@/lib/data/group-by-year";
 import { updateCategoryLabels } from "@/lib/data/labels";
-import { formatDate, formatShortDate } from "@/lib/format";
+import {
+  formatDate,
+  formatMonthYear,
+  formatShortDate,
+  isMonthPrecision,
+} from "@/lib/format";
 import { pageMetadata } from "@/lib/metadata";
 import { hrefProps } from "@/lib/safe-href";
 
@@ -37,7 +42,9 @@ export default async function NowPage() {
     .map((entry) => ({
       id: entry.id,
       date: entry.date,
-      when: formatDate(entry.date),
+      when: isMonthPrecision(entry.date)
+        ? formatMonthYear(entry.date)
+        : formatDate(entry.date),
       kind: updateCategoryLabels[entry.category],
       text: entry.text,
       link: entry.link,

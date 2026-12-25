@@ -3279,15 +3279,16 @@
     overflow: visible;
   }
 
+  /* The bamboo and spout keep a lighter olive at night, to stay in view. */
   .rl-clock-kakei {
-    stroke: var(--color-moss-deep);
+    stroke: light-dark(#5b6344, #9aa67a);
     stroke-width: 12;
     stroke-linecap: round;
   }
 
   .rl-clock-kakei-lip {
     fill: none;
-    stroke: var(--color-moss-deep);
+    stroke: light-dark(#5b6344, #9aa67a);
     stroke-width: 4;
   }
 
@@ -3495,8 +3496,8 @@
   }
 
   .rl-clock-bamboo {
-    fill: var(--color-moss);
-    stroke: var(--color-moss-deep);
+    fill: light-dark(#7d8460, #7d8a5e);
+    stroke: light-dark(#5b6344, #9aa67a);
     stroke-width: 1.5;
   }
 

@@ -167,3 +167,32 @@ export function stopAt(stops: readonly number[], t: number): number {
   });
   return found;
 }
+
+/**
+ * The stop whose tag foot is within `reach` screen pixels of a press at
+ * (x, y) in the drawing's units, the nearest first (a later stop on a tie),
+ * or undefined. `sx` and `sy` are screen pixels per drawing unit. The trail
+ * doubles back, so the trail's nearest point under a tag can belong to an
+ * earlier stretch; the tag is what was pressed.
+ */
+export function footAt(
+  trail: Trail,
+  stops: readonly number[],
+  x: number,
+  y: number,
+  sx: number,
+  sy: number,
+  reach = 14
+): number | undefined {
+  let best = reach;
+  let found: number | undefined;
+  for (const share of stops) {
+    const p = pointAt(trail, share);
+    const d = Math.hypot((p.x - x) * sx, (p.y - y) * sy);
+    if (d <= best) {
+      best = d;
+      found = share;
+    }
+  }
+  return found;
+}

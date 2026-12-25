@@ -2,6 +2,7 @@ import {
   ASH_H,
   ASH_W,
   dayOf,
+  footAt,
   meander,
   nearestShare,
   pointAt,
@@ -83,5 +84,22 @@ describe("the incense clock", () => {
       x: 0,
       y: 0,
     });
+  });
+});
+
+describe("footAt", () => {
+  const trail = meander(4, 640, 260, 40, 66);
+
+  test("takes the tag pressed under, though an earlier run passes nearer", () => {
+    const stops = [0, 0.5, 1];
+    const foot = pointAt(trail, 0.5);
+    expect(footAt(trail, stops, foot.x, foot.y + 12, 1, 1)).toBe(0.5);
+  });
+
+  test("answers nothing further than its reach, and a tie with the later", () => {
+    const foot = pointAt(trail, 0);
+    expect(footAt(trail, [0], foot.x, foot.y + 20, 1, 1)).toBeUndefined();
+    expect(footAt(trail, [0], foot.x, foot.y + 20, 1, 0.5)).toBe(0);
+    expect(footAt(trail, [1, 1], 0, 0, 0, 0)).toBe(1);
   });
 });

@@ -8,6 +8,7 @@ import {
   ASH_TALL_H,
   ASH_TOP,
   ASH_W,
+  footAt,
   meander,
   nearestShare,
   pointAt,
@@ -90,9 +91,13 @@ export function IncenseClock({
     // The box is drawn tall on a narrow screen: read the trail it shows.
     const box = host.getBoundingClientRect();
     const isTall = box.height / Math.max(1, box.width) > 0.6;
-    const t = isTall
-      ? nearestShare(tall, fx * ASH_W, fy * ASH_TALL_H)
-      : nearestShare(wide, fx * ASH_W, fy * ASH_H);
+    const trail = isTall ? tall : wide;
+    const h = isTall ? ASH_TALL_H : ASH_H;
+    const x = fx * ASH_W;
+    const y = fy * h;
+    const sx = box.width / ASH_W;
+    const sy = box.height / h;
+    const t = footAt(trail, stops, x, y, sx, sy) ?? nearestShare(trail, x, y);
     setState({ t, stop: stopAt(stops, t) });
   });
   if (!first) return null;
