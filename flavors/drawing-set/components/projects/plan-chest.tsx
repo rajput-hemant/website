@@ -69,7 +69,7 @@ function ChestSheet({
             name={transitionName("sheet", project.slug)}
             share="sheet-morph"
           >
-            <span className="relative block aspect-[16/10] border border-line bg-sheet-deep">
+            <span className="elevation-box relative block aspect-[16/10] border border-line bg-sheet-deep">
               <Elevation project={project} className="absolute inset-0 p-2" />
               <span
                 aria-hidden

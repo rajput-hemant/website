@@ -1116,6 +1116,11 @@
   line-height: 1.35;
   transform: rotate(-0.6deg);
 }
+@media (width < 40rem) {
+  .redline-note {
+    font-size: 1.0625rem;
+  }
+}
 /* Off: kept for screen readers, out of the picture and the layout. */
 .sheet-set:not([data-redline-on]) .redline-note {
   position: absolute !important;
@@ -1167,6 +1172,11 @@
     outline: 0.2mm solid black;
     outline-offset: 1.2mm;
     animation: none !important;
+  }
+  /* A forced break keeps its margin, so a sheet's ruled top and its outer
+     line print on its own page, not at the foot of the one before. */
+  .sheet-panel:not([data-first]) {
+    margin-top: 3mm;
   }
   .sheet-panel[data-first] {
     break-before: auto;
@@ -1855,4 +1865,34 @@ li:nth-child(even) > .issue-stamp {
 .detail-schedule tbody th {
   padding-block: 0.625rem;
   vertical-align: top;
+}
+
+/*
+ * A generated elevation's lettering is drawn in the drawing's own units (320
+ * wide), so below about 29rem it would render under 8px: it drops out, and
+ * the schedules beside the drawing carry the marks. Paper drops it too.
+ */
+.elevation-box {
+  container-type: inline-size;
+}
+@container (width < 29rem) {
+  [data-elevation] text {
+    display: none;
+  }
+}
+
+/* Nothing on paper under 8pt: the small mono labels floor there. */
+@media print {
+  [data-elevation] text {
+    display: none;
+  }
+
+  [data-site-shell]
+    :is(.text-\[0\.5625rem\], .text-\[0\.625rem\], .drawing-list-status),
+  .finish-schedule thead th,
+  .roles-bar-title,
+  .roles-dim,
+  .roles-dim > span {
+    font-size: max(8pt, 0.6875rem) !important;
+  }
 }

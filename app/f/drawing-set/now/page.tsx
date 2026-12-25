@@ -83,7 +83,7 @@ export default async function NowPage() {
                   </span>
                   <span>
                     <span className={label}>{formatRevision(entry.date)}</span>
-                    <span className="mt-1 line-clamp-2 block text-sm text-ink">
+                    <span className="mt-1 line-clamp-2 block min-h-[2lh] text-sm text-ink">
                       {entry.text}
                     </span>
                   </span>
@@ -93,7 +93,7 @@ export default async function NowPage() {
             <p className="px-5 py-4 sm:px-8">
               <a
                 href="#log"
-                className="inline-flex min-h-11 items-center font-mono text-mono-xs tracking-[0.08em] text-ink-soft uppercase fine:hover:text-accent"
+                className="inline-flex min-h-11 items-center font-mono text-mono-xs tracking-[0.08em] whitespace-nowrap text-ink-soft uppercase fine:hover:text-accent"
               >
                 Full revision history ↓
               </a>

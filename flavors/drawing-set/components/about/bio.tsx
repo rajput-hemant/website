@@ -15,7 +15,7 @@ import { pad2 } from "@/lib/pad2";
 export function GeneralNotes({ profile }: { profile: Profile }) {
   return (
     <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-start">
-      <div className="max-w-[64ch]">
+      <div className="flex max-w-[64ch] flex-col">
         <div className="relative md:pl-16">
           {/* Dividers that step off the notes in the gutter; a floor height keeps them for a one-note bio. */}
           <SceneView
@@ -29,13 +29,16 @@ export function GeneralNotes({ profile }: { profile: Profile }) {
                 <span className="pt-[0.35em] font-mono text-mono-xs text-accent tabular-nums">
                   <span className="sr-only">Note </span>N.{pad2(index + 1)}
                 </span>
-                <RichText value={[block]} className="max-w-none" />
+                <RichText
+                  value={[block]}
+                  className="max-w-none lg:[&_p]:text-[1.5rem] lg:[&_p]:leading-snug"
+                />
               </li>
             ))}
           </ol>
         </div>
         <MetaList
-          className="mt-8 md:ml-16"
+          className="mt-auto pt-8 md:ml-16"
           items={[
             ...(profile.location
               ? [{ label: "Location", value: profile.location }]

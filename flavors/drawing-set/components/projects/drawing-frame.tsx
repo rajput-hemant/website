@@ -33,7 +33,7 @@ export function DrawingFrame({
 }: DrawingFrameProps) {
   return (
     <figure className={className}>
-      <div className="relative aspect-[16/10] overflow-hidden border border-line-strong bg-sheet-deep">
+      <div className="elevation-box relative aspect-[16/10] overflow-hidden border border-line-strong bg-sheet-deep">
         {image ? (
           <Image
             src={image.url}

@@ -40,7 +40,7 @@ export function SkillsSchedule({
               role="region"
               aria-label={`${group.title} schedule`}
               tabIndex={0}
-              className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent"
+              className="relative overflow-x-auto focus-visible:outline-2 focus-visible:outline-accent max-sm:mask-r-from-[calc(100%-2.5rem)] max-sm:mask-r-to-100%"
             >
               <table className="finish-schedule">
                 <caption>

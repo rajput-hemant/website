@@ -77,7 +77,7 @@ function ContinuityLink({
   return (
     <Link
       href={`#${target.id}`}
-      className="group/continuity inline-flex items-baseline gap-1.5 active:text-ink fine:hover:text-ink"
+      className="group/continuity inline-flex min-h-6 items-baseline gap-1.5 active:text-ink fine:hover:text-ink"
     >
       <Arrow
         aria-hidden

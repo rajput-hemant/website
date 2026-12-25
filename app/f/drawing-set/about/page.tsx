@@ -53,12 +53,12 @@ export default async function AboutPage() {
         <div className="mt-14 grid grid-cols-1 border border-line-strong md:mt-20 lg:grid-cols-12">
           <section
             aria-labelledby="general-notes"
-            className="p-5 sm:p-8 lg:col-span-7 lg:p-10"
+            className="flex flex-col p-5 sm:p-8 lg:col-span-7 lg:p-10"
           >
             <h2 id="general-notes" className={heading}>
               <span className="text-accent">01</span> General notes
             </h2>
-            <div className="mt-8">
+            <div className="mt-8 grid flex-1">
               <GeneralNotes profile={profile} />
             </div>
           </section>

@@ -128,7 +128,10 @@ function GeneralArrangement({
             name={transitionName("sheet", project.slug)}
             share="sheet-morph"
           >
-            <div data-redline-target className="relative aspect-[16/10]">
+            <div
+              data-redline-target
+              className="elevation-box relative aspect-[16/10]"
+            >
               <PanZoomView
                 label="View A"
                 model={
@@ -310,7 +313,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   return (
     <Page>
-      <Container className="pb-section">
+      <Container className="pb-12">
         <SheetHead
           sheet={sheetOf("/projects")}
           kind={`${dwg} · ${sheets.length} sheets`}
@@ -361,7 +364,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </section>
           <nav
             aria-label="Drawings either side"
-            className="grid content-end font-mono text-mono-xs tracking-[0.07em] uppercase sm:grid-cols-[auto_auto_auto_auto] lg:border-l lg:border-line-strong"
+            className="grid font-mono text-mono-xs tracking-[0.07em] uppercase sm:grid-cols-[auto_auto_auto_auto] lg:border-l lg:border-line-strong"
           >
             <p className="grid content-center gap-0.5 border-b border-line-strong px-3 py-2 sm:border-r sm:border-b-0">
               <span className="text-ink-faint">Drawing</span>
