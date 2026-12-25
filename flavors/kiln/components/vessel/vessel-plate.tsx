@@ -264,7 +264,7 @@ export function VesselPlate({
             />
             <ellipse
               cx="0"
-              cy={plate.mouth.cy}
+              cy={plate.mouth.openCy}
               rx={plate.mouth.rx}
               ry={plate.mouth.ry}
               fill={url("well")}

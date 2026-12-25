@@ -130,6 +130,29 @@ test.describe("kiln: the studio shelf", () => {
     await expect(page).toHaveURL(/\/projects$/);
   });
 
+  test("a mouse dragged down over the pot looks into it, and the view eases back", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a finger's upright move scrolls");
+    await gotoSettled(page, "/");
+    const stage = page.locator("[data-scene-slot]").first();
+    await stage.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(2500);
+    const box = await stage.boundingBox();
+    if (!box) throw new Error("no stage");
+    const x = box.x + box.width / 2;
+    const y0 = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(x, box.y + box.height * 0.35);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + box.height * 0.7, { steps: 6 });
+    await expect(page.locator("[data-tilting]")).toHaveCount(1);
+    // The page does not scroll under a mouse.
+    expect(await page.evaluate(() => window.scrollY)).toBe(y0);
+    await page.mouse.up();
+    await expect(page.locator("[data-tilting]")).toHaveCount(0);
+  });
+
   test("on paper the shelf drops its controls", async ({ page }) => {
     await gotoSettled(page, "/projects");
     await page.emulateMedia({ media: "print" });
@@ -678,6 +701,47 @@ test.describe("kiln: the spy hole and the glaze chart", () => {
     ).toBeFocused();
     await expect(reading).toContainText("the sheet is unmarked");
     expect(await framesAtRest(page)).toBe(0);
+  });
+
+  test("a picked glaze can be found on the sheet, and the way back to the chart", async ({
+    page,
+    isMobile,
+  }) => {
+    await gotoSettled(page, "/resume");
+    const chipLabel = page.locator("label.glaze-chip", {
+      hasText: /^TypeScript$/,
+    });
+    await chipLabel.scrollIntoViewIfNeeded();
+    if (isMobile) await chipLabel.tap();
+    else await chipLabel.click();
+    await page.getByRole("button", { name: "Find it on the sheet" }).click();
+    // The current mark is in the window once the scroll settles.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const here = CSS.highlights.get("kiln-glaze-here");
+            if (!here) return false;
+            for (const range of here) {
+              if (!(range instanceof Range)) continue;
+              const r = range.getBoundingClientRect();
+              if (r.bottom > 0 && r.top < window.innerHeight) return true;
+            }
+            return false;
+          }),
+        { timeout: 5_000 }
+      )
+      .toBe(true);
+    if (isMobile) {
+      // Away from the chart a bar keeps the pick in hand.
+      const bar = page.getByRole("group", { name: "The glaze picked" });
+      await expect(bar).toBeVisible();
+      await bar.getByRole("button", { name: "The chart" }).click();
+      await expect(
+        page.getByRole("radio", { name: "TypeScript" })
+      ).toBeFocused();
+      await expect(bar).toBeHidden();
+    }
   });
 
   test("a marked sheet still prints on one page", async ({

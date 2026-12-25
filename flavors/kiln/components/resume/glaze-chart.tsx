@@ -8,6 +8,8 @@ import { cssVars } from "@/flavors/kiln/lib/utils";
 import { glazes } from "@/flavors/kiln/lib/vessel/glaze";
 
 const HIGHLIGHT = "kiln-glaze";
+/** The one mark the reader was last taken to. */
+const HERE = "kiln-glaze-here";
 
 /** Whether this browser paints CSS custom highlights. */
 const canMark = () =>
@@ -48,6 +50,12 @@ export function GlazeChart({
 }) {
   const [picked, setPicked] = React.useState<string | null>(null);
   const [marks, setMarks] = React.useState<number | null>(null);
+  // The marks themselves, and the one the reader was last taken to.
+  const ranges = React.useRef<Range[]>([]);
+  const [at, setAt] = React.useState(-1);
+  // Whether the chart is out of view (a phone, reading the sheet above it).
+  const [away, setAway] = React.useState(false);
+  const sectionRef = React.useRef<HTMLElement>(null);
   const id = React.useId();
   const chip = picked
     ? rows.flatMap((row) => row.chips).find((c) => c.name === picked)
@@ -56,24 +64,73 @@ export function GlazeChart({
   // The marks go with the chart: leaving the page clears them.
   React.useEffect(
     () => () => {
-      if (canMark()) CSS.highlights.delete(HIGHLIGHT);
+      if (!canMark()) return;
+      CSS.highlights.delete(HIGHLIGHT);
+      CSS.highlights.delete(HERE);
     },
     []
   );
 
+  // Below the two-column layout the chart follows the sheet, so a pick
+  // marks words a screen or more above it: a bar at the foot of the screen
+  // keeps the chip, the way to each mark and the way back while the chart
+  // is out of view.
+  React.useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setAway(entry ? !entry.isIntersecting : false)
+    );
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
+  /** Takes the reader to the next mark on the sheet, and rings it. */
+  const findNext = () => {
+    const all = ranges.current;
+    if (all.length === 0) return;
+    const next = (at + 1) % all.length;
+    const range = all[next];
+    if (!range) return;
+    setAt(next);
+    if (canMark()) CSS.highlights.set(HERE, new Highlight(range));
+    const box = range.getBoundingClientRect();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: Math.max(0, scrollY + box.top - innerHeight * 0.35),
+      behavior: reduce ? "auto" : "smooth",
+    });
+  };
+
+  /** Back to the chart, on the chip that was picked. */
+  const backToChart = () => {
+    const chip =
+      sectionRef.current?.querySelector<HTMLInputElement>("input:checked");
+    sectionRef.current?.scrollIntoView({ block: "start" });
+    chip?.focus({ preventScroll: true });
+  };
+
   /** Picks a chip (or none) and marks the sheet where it is named. */
   const pick = (name: string | null) => {
     setPicked(name);
+    setAt(-1);
+    ranges.current = [];
     if (!canMark()) return setMarks(null);
+    CSS.highlights.delete(HERE);
     const sheet = document.querySelector(sheetSelector);
     if (!name || !sheet) {
       CSS.highlights.delete(HIGHLIGHT);
       return setMarks(null);
     }
-    const ranges = rangesFor(sheet, name);
-    CSS.highlights.set(HIGHLIGHT, new Highlight(...ranges));
-    setMarks(ranges.length);
+    const found = rangesFor(sheet, name);
+    ranges.current = found;
+    CSS.highlights.set(HIGHLIGHT, new Highlight(...found));
+    setMarks(found.length);
   };
+  const findLabel =
+    at < 0 || !marks
+      ? "Find it on the sheet"
+      : `Next mark, ${((at + 1) % marks) + 1} of ${marks}`;
 
   const most = Math.max(
     1,
@@ -81,7 +138,11 @@ export function GlazeChart({
   );
 
   return (
-    <section aria-labelledby={`${id}-h`} className="glaze-chart">
+    <section
+      ref={sectionRef}
+      aria-labelledby={`${id}-h`}
+      className="glaze-chart scroll-mt-4"
+    >
       <h2 id={`${id}-h`} className="label text-ink">
         The glaze chart
       </h2>
@@ -168,6 +229,15 @@ export function GlazeChart({
                 No piece on the shelf lists it in its stack.
               </p>
             )}
+            {marks ? (
+              <button
+                type="button"
+                onClick={findNext}
+                className={`mt-1 mr-4 min-h-11 ${linkClass}`}
+              >
+                {findLabel}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={(event) => {
@@ -188,6 +258,35 @@ export function GlazeChart({
           <p className="text-soft">No chip picked; the sheet is unmarked.</p>
         )}
       </div>
+      {/* Phones and narrow screens only: the chart is under the sheet. */}
+      {chip && marks && away ? (
+        <div
+          role="group"
+          aria-label="The glaze picked"
+          className="glaze-bar fixed inset-x-3 bottom-3 z-40 flex items-center gap-3 rounded-[0.3rem] px-3 py-1 xl:hidden"
+        >
+          <span className="min-w-0 flex-1 truncate text-sm">
+            <span className="font-semibold">{chip.name}</span>
+            <span className="ml-2 label figures">
+              {at < 0 ? `${marks} on the sheet` : `${at + 1} of ${marks}`}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={findNext}
+            className={`min-h-11 text-sm ${linkClass}`}
+          >
+            {at < 0 ? "Find" : "Next"}
+          </button>
+          <button
+            type="button"
+            onClick={backToChart}
+            className={`min-h-11 text-sm ${linkClass}`}
+          >
+            The chart
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -147,7 +147,9 @@ function windowAt(base: string, nr: number, ny: number, gloss: number) {
   const t = Math.min(1, Math.max(0, (ry + 0.2) / 0.65));
   const fresnel = 0.04 + 0.96 * (1 - Math.max(0, nv)) ** 5;
   // Brighter than the bare sum: the shader's speculars and waver add to it.
-  const add = t * t * (3 - 2 * t) * gloss * (0.1 + 0.3 * fresnel);
+  // The live pot's window reads about twice as bright as this sum on a
+  // real screen (its tone mapping lifts the highlight), so the plate's does.
+  const add = t * t * (3 - 2 * t) * gloss * (0.1 + 0.3 * fresnel) * 2;
   const before = toLinear(base);
   let alpha = 0;
   before.forEach((c, i) => {
@@ -175,6 +177,8 @@ export type Plate = {
     rx: number;
     ry: number;
     cy: number;
+    /** The opening's centre, set back from the lip's (`cy`). */
+    openCy: number;
     lip: { rx: number; ry: number };
   };
   shadow: { rx: number; ry: number };
@@ -375,9 +379,11 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
   const seen = (2 * innerRim * SIN) / COS;
   const well = [0, 0.35, 1].map((offset) => {
     const d = offset * seen;
-    const thick =
-      d < 6 ? 0.1 + (0.35 * d) / 6 : Math.min(0.75, 0.45 + (d - 6) / 30);
-    const shade = 0.85 - (0.25 + 0.15 * depth) * Math.min(1, d / 50);
+    // The glaze thins over the lip and thickens slowly down the wall: the
+    // few mm a narrow neck shows stay rust, as on the live pot.
+    const thick = Math.min(0.75, 0.1 + d / 40);
+    // The far wall faces the window: lit as the lip at its top.
+    const shade = 1 - (0.25 + 0.15 * depth) * Math.min(1, d / 50);
     return {
       offset,
       color: lit(glazeTone(params, thick), 0.6, 0.3, 10, shade),
@@ -401,9 +407,12 @@ export function drawPlate(params: VesselParams, detail = 48): Plate {
     body,
     glazed,
     mouth: {
-      rx: f(innerRim),
-      ry: f(innerRim * SIN),
+      // The rolled lip is broad seen from just above: the opening shows
+      // as a narrower ellipse set toward its back, as on the live pot.
+      rx: f(innerRim * 0.94),
+      ry: f(innerRim * SIN * 0.62),
       cy: f(rimY),
+      openCy: f(rimY - innerRim * SIN * 0.3),
       lip: { rx: f(rim), ry: f(rim * SIN) },
     },
     shadow: {

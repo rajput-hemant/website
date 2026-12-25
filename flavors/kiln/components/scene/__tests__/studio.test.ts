@@ -110,6 +110,26 @@ describe("the studio", () => {
     studio.dispose();
   });
 
+  it("tilts the view up while a hand lifts it, and eases back to rest", () => {
+    const studio = new Studio(1);
+    const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);
+    studio.show(board("one"), "instant");
+    run(studio, camera);
+    const restY = camera.position.y;
+    const lifted = { delta: 0, dragging: false, fling: 0, lift: 0.6 };
+    let frames = 0;
+    while (studio.frame(1 / 60, camera, 0.8, lifted) && frames < 600) frames++;
+    expect(frames).toBeLessThan(120);
+    // Higher, and still looking at the pot.
+    expect(camera.position.y).toBeGreaterThan(restY + 0.5);
+    expect(studio.frame(1 / 60, camera, 0.8, lifted)).toBe(false);
+    lifted.lift = 0;
+    run(studio, camera);
+    expect(camera.position.y).toBeCloseTo(restY, 6);
+    expect(studio.frame(1 / 60, camera, 0.8, still())).toBe(false);
+    studio.dispose();
+  });
+
   it("pulls the wall up only while a hand holds the throw, and rests it between", () => {
     const studio = new Studio(1);
     const camera = new PerspectiveCamera(10, 0.8, 0.1, 80);

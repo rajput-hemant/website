@@ -3,7 +3,10 @@ import { kick } from "@/lib/scene/clock";
 import type { Turn } from "./studio";
 
 /** The pointer's turn of the pot, written by `bindTurn` and read each frame. */
-export const turn: Turn = { delta: 0, dragging: false, fling: 0 };
+export const turn: Turn = { delta: 0, dragging: false, fling: 0, lift: 0 };
+
+/** The most a hand tilts the view above the catalogue's angle, radians (about 40 degrees). */
+export const MAX_LIFT = 0.7;
 
 /** How fast a coasting pot slows, per second (the studio's drag). */
 export const COAST_DRAG = 3.2;
@@ -41,8 +44,10 @@ const HELD_MS = 80;
 const MAX_FLING = 14;
 
 /**
- * Drag sideways over the stage to turn the pot on the shelf. A vertical
- * move is left to the page (the host is `touch-action: pan-y`), and there
+ * Drag sideways over the stage to turn the pot on the shelf. A mouse or
+ * pen dragged down tilts the view to look down into the pot, easing back
+ * to the catalogue's angle when it lets go. A finger's vertical move is
+ * left to the page (the host is `touch-action: pan-y`), and there
  * is no wheel handler, so the stage never traps a scroll. Holding still
  * lets the clock sleep; letting go mid-move flings the pot, which slows
  * to a stop.
@@ -54,9 +59,15 @@ export function bindTurn(host: HTMLElement) {
   /** The pointer's smoothed speed, radians a second. */
   let speed = 0;
 
+  /** A mouse or pen dragging up or down tilts the view; a finger scrolls. */
+  let tilting = false;
+  let fine = false;
+
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || start) return;
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    fine = e.pointerType !== "touch";
+    tilting = false;
     lastX = e.clientX;
     lastT = e.timeStamp;
     speed = 0;
@@ -71,9 +82,22 @@ export function bindTurn(host: HTMLElement) {
     }
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
+    if (tilting) {
+      // Down looks down into the pot; the view eases back on release.
+      const height = host.clientHeight || 1;
+      turn.lift = Math.max(0, Math.min(MAX_LIFT, (dy / height) * 1.6));
+      kick();
+      return;
+    }
     if (!turn.dragging) {
       if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-        start = null;
+        if (!fine) {
+          start = null;
+          return;
+        }
+        tilting = true;
+        host.setPointerCapture(e.pointerId);
+        host.dataset.tilting = "";
         return;
       }
       if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
@@ -94,6 +118,12 @@ export function bindTurn(host: HTMLElement) {
   function up(e: PointerEvent) {
     if (start && e.pointerId !== start.id) return;
     start = null;
+    if (tilting) {
+      tilting = false;
+      turn.lift = 0;
+      delete host.dataset.tilting;
+      kick();
+    }
     if (turn.dragging) {
       const held = e.type !== "pointerup" || e.timeStamp - lastT > HELD_MS;
       turn.fling = held ? 0 : Math.max(-MAX_FLING, Math.min(MAX_FLING, speed));
@@ -128,6 +158,8 @@ export function bindTurn(host: HTMLElement) {
     turn.dragging = false;
     turn.delta = 0;
     turn.fling = 0;
+    turn.lift = 0;
     delete host.dataset.turning;
+    delete host.dataset.tilting;
   };
 }

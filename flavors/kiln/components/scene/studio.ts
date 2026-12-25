@@ -122,7 +122,16 @@ export type Turn = {
    * held still first, so a pot only coasts when it is flung.
    */
   fling: number;
+  /**
+   * How far a mouse or pen drag up or down tilts the view, radians above
+   * the catalogue's own angle (to look down into the pot); 0 at rest, and
+   * the view eases back to it when the hand lets go.
+   */
+  lift?: number;
 };
+
+/** How fast the view eases to the hand's tilt, and back, per second. */
+const LIFT_RATE = 10;
 
 const shadowVertex = /* glsl */ `
 varying vec2 vUv;
@@ -199,6 +208,9 @@ export class Studio {
   private span = 300;
   private framedSpan = -1;
   private framedAspect = -1;
+  private framedLift = -1;
+  /** The view's tilt above the catalogue's angle now, radians. */
+  private lift = 0;
   /** Where a presented pot is coming round to, or null. */
   private aim: number | null = null;
   private lastAngle = REST;
@@ -433,6 +445,14 @@ export class Studio {
       this.dipK = Math.min(1, this.dipK + step / DIP);
       this.dipAt(this.dipK);
       moving = true;
+    }
+
+    const lift = turn.lift ?? 0;
+    if (Math.abs(lift - this.lift) > 0.0008) {
+      this.lift += (lift - this.lift) * (1 - Math.exp(-step * LIFT_RATE));
+      moving = true;
+    } else {
+      this.lift = lift;
     }
 
     const target = this.shown?.span ?? this.span;
@@ -708,9 +728,16 @@ export class Studio {
 
   private frameCamera(camera: PerspectiveCamera, aspect: number) {
     if (!(aspect > 0)) return;
-    if (this.span === this.framedSpan && aspect === this.framedAspect) return;
+    if (
+      this.span === this.framedSpan &&
+      aspect === this.framedAspect &&
+      this.lift === this.framedLift
+    )
+      return;
     this.framedSpan = this.span;
     this.framedAspect = aspect;
+    this.framedLift = this.lift;
+    const elevation = ELEVATION + this.lift;
     const span = this.span * MM;
     const visible =
       aspect < STAGE_ASPECT ? (span * STAGE_ASPECT) / aspect : span;
@@ -718,8 +745,8 @@ export class Studio {
     const lookY = (span * (SHELF_LINE - 0.5)) / Math.cos(ELEVATION);
     camera.position.set(
       0,
-      lookY + distance * Math.sin(ELEVATION),
-      distance * Math.cos(ELEVATION)
+      lookY + distance * Math.sin(elevation),
+      distance * Math.cos(elevation)
     );
     camera.near = Math.max(0.05, distance - 6);
     camera.far = distance + 6;
