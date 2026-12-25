@@ -36,9 +36,12 @@ import {
   PLAN_SIZE,
   planEye,
   planFrame,
+  planLight,
   planReach,
+  planSources,
   planStones,
 } from "@/flavors/raking/lib/garden/plan";
+import { planDrawing } from "@/flavors/raking/lib/garden/plan-drawing";
 import {
   createRakeField,
   KEEP,
@@ -526,5 +529,45 @@ describe("the stone plan in the garden", () => {
     const front = planEye(0, planReach(), [0, 0, 0]);
     expect(front[2]).toBeGreaterThan(0);
     expect(front[1]).toBeGreaterThan(0);
+  });
+
+  it("turns the light with the eye, so every side keeps its lit faces", () => {
+    const sun = lightAt(15.5, false).dir;
+    const moon = lightAt(22, true).dir;
+    for (const dir of [sun, moon]) {
+      const same = planLight(dir, 0, [0, 0, 0]);
+      same.forEach((v, i) => expect(v).toBeCloseTo(dir[i] ?? 0, 9));
+      for (const turn of [90, 165, 210]) {
+        const lit = planLight(dir, turn, [0, 0, 0]);
+        const eye = planEye(turn, planReach(), [0, 0, 0]);
+        const front = planEye(0, planReach(), [0, 0, 0]);
+        // The light stands at the same angle to the eye as it does at 0.
+        const at = (l: readonly number[], e: readonly number[]) =>
+          (l[0] ?? 0) * (e[0] ?? 0) + (l[2] ?? 0) * (e[2] ?? 0);
+        expect(at(lit, eye)).toBeCloseTo(at(dir, front), 6);
+        expect(lit[1]).toBeCloseTo(dir[1], 9);
+      }
+    }
+  });
+
+  it("draws the live plan's own picture, from any turn", () => {
+    const sources = planSources([
+      { id: "languages", items: ["a", "b", "c", "d"] },
+      { id: "frontend", items: Array.from({ length: 20 }, (_, i) => `f${i}`) },
+    ]);
+    expect(sources.map((s) => s.stack)).toEqual([4, 20]);
+    for (const turn of [0, 180]) {
+      const drawn = planDrawing(sources, turn);
+      expect(drawn.turn).toBe(turn);
+      expect(drawn.drawing.width).toBe(drawn.drawing.height);
+      expect(drawn.drawing.stones).toHaveLength(2);
+      expect(drawn.drawing.horizon).toBe(0);
+      expect(drawn.rings).toHaveLength(2);
+      expect(drawn.drawing.focus).toBeNull();
+    }
+    // The far side is a different picture, not the near side turned over.
+    expect(planDrawing(sources, 180).drawing.stones[0]?.outline).not.toBe(
+      planDrawing(sources, 0).drawing.stones[0]?.outline
+    );
   });
 });

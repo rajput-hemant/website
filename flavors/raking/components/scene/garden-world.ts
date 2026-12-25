@@ -21,6 +21,7 @@ import {
   PLAN_SIZE,
   planEye,
   planFrame,
+  planLight,
   planReach,
 } from "@/flavors/raking/lib/garden/plan";
 import {
@@ -437,6 +438,9 @@ export function createGardenWorld() {
   /** performance.now() of the last frame of a turn, 0 at rest. */
   let planAt = 0;
   const eye: [number, number, number] = [0, 0, 0];
+  /** The hour's light, and where it falls once the plan's turn is applied. */
+  const hourLight: [number, number, number] = [0, 1, 0];
+  const turnedLight: [number, number, number] = [0, 1, 0];
   let lastU = 0;
   let lastV = 0;
   let hasLast = false;
@@ -465,10 +469,27 @@ export function createGardenWorld() {
    */
   function relight() {
     const light = lightAt(currentHour(), dark);
-    uniforms.uLightDir.value.set(...light.dir);
+    hourLight[0] = light.dir[0];
+    hourLight[1] = light.dir[1];
+    hourLight[2] = light.dir[2];
+    aimLight();
     uniforms.uLightColor.value.setRGB(...light.color);
     uniforms.uAmbient.value = light.ambient;
     uniforms.uIntensity.value = light.intensity;
+  }
+
+  /**
+   * The light on the gravel and stones: the hour's own, except on the plan,
+   * which is turned like a model on a table, so the light turns with the
+   * eye and the stones keep their lit faces from every side (the drawn plan
+   * is lit the same way).
+   */
+  function aimLight() {
+    const at =
+      board.view === "plan"
+        ? planLight(hourLight, shownTurn, turnedLight)
+        : hourLight;
+    uniforms.uLightDir.value.set(at[0], at[1], at[2]);
   }
 
   function free() {
@@ -593,6 +614,7 @@ export function createGardenWorld() {
     }
     uniforms.uFog.value.set(frame.fogNear, frame.fogFar);
     if (isPlan) shownTurn = plan.turn;
+    aimLight();
     built = {
       board: boardKey,
       shape,
@@ -747,6 +769,7 @@ export function createGardenWorld() {
     const f = b.frame;
     if (camera.fov !== f.fov) camera.fov = f.fov;
     if (board.view === "plan") {
+      aimLight();
       planEye(shownTurn, b.planReach, eye);
       camera.position.set(eye[0], eye[1], eye[2]);
     } else camera.position.set(f.eye[0], f.eye[1], f.eye[2]);

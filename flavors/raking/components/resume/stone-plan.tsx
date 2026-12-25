@@ -1,12 +1,18 @@
 "use client";
 
 import * as React from "react";
+import { PlateDrawing } from "@/flavors/raking/components/garden/plate-drawing";
 import { LazySceneLoader } from "@/flavors/raking/components/scene/lazy-scene-loader";
 import { setPlan } from "@/flavors/raking/components/scene/plan-turn";
 import { pad2 } from "@/flavors/raking/lib/collection";
 import { project } from "@/flavors/raking/lib/garden/frame";
 import { encodeBoard } from "@/flavors/raking/lib/garden/model";
-import { planFrame, planStones } from "@/flavors/raking/lib/garden/plan";
+import {
+  planFrame,
+  planSources,
+  planStones,
+} from "@/flavors/raking/lib/garden/plan";
+import type { PlanDrawing } from "@/flavors/raking/lib/garden/plan-drawing";
 import { cn, cssVars } from "@/flavors/raking/lib/utils";
 import { facing, planStone } from "@/flavors/raking/lib/water-clock";
 
@@ -43,12 +49,42 @@ const INSET = (1 - SHEET) / 2;
  */
 export function StonePlan({
   groups,
+  poster,
   className,
 }: {
   groups: readonly PlanGroup[];
+  /** The plan drawn from the veranda, on the server: the first poster. */
+  poster: PlanDrawing;
   className?: string;
 }) {
   const [turn, setTurn] = React.useState(0);
+  /** The turn a drag started from, while one is under way; null at rest. */
+  const [dragFrom, setDragFrom] = React.useState<number | null>(null);
+  const [draw, setDraw] = React.useState<DrawPlan | null>(null);
+  const [drawn, setDrawn] = React.useState<ReadonlyMap<number, PlanDrawing>>(
+    () => new Map([[0, poster]])
+  );
+  const [near, setNear] = React.useState(false);
+  // The turn the plan rests at, or, mid-drag, the one the drag left.
+  const rest = wrap(Math.round((dragFrom ?? turn) / STEP) * STEP);
+  // The drawing code is fetched once it is wanted: as the visitor comes
+  // near the plan, or on the first turn.
+  const wanted = near || rest !== 0;
+  React.useEffect(() => {
+    if (!wanted) return;
+    let gone = false;
+    import("@/flavors/raking/lib/garden/plan-drawing")
+      .then((m) => {
+        if (!gone) setDraw(() => m.planDrawing);
+      })
+      .catch(() => {
+        // Offline: the nearest drawing stands in, turned.
+      });
+    return () => {
+      gone = true;
+    };
+  }, [wanted]);
+  const want = () => setNear(true);
   const [picked, setPicked] = React.useState(0);
   const live = useSceneStore((s) => s.live && s.route === "resume");
   React.useEffect(() => {
@@ -82,22 +118,35 @@ export function StonePlan({
   const endDrag = React.useRef<(() => void) | null>(null);
   React.useEffect(() => () => endDrag.current?.(), []);
 
-  const sources = groups.map((g) => ({
-    slug: g.id,
-    name: "",
-    status: "",
-    year: null,
-    stack: g.items.length,
-    featured: false,
-  }));
+  const sources = React.useMemo(() => planSources(groups), [groups]);
   const board = encodeBoard(sources, -1, "plan");
   const stones = groups.map((g, i) => ({
     ...g,
     ...planStone(g.id, g.items.length, i),
   }));
   const n = stones.length;
-  // Live, each name sits over its stone as the eye sees it at rest.
-  const seen = live ? seenFrom(sources, turn) : null;
+  // Drawn, the plan is the live plan's own picture from the turn it rests
+  // at, drawn once per turn and only while the drawing shows; until it is
+  // drawn (and while a drag is under way) the nearest picture stands in,
+  // turned by the difference.
+  React.useEffect(() => {
+    if (live || !draw || drawn.has(rest)) return;
+    // After the paint, so the turn itself shows at once.
+    const timer = window.setTimeout(() => {
+      const next = draw(sources, rest);
+      setDrawn((m) => new Map(m).set(rest, next));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [rest, live, draw, drawn, sources]);
+  const shown = drawn.get(rest) ?? nearest(drawn, rest) ?? poster;
+  const left = turn - shown.turn;
+  const spin = live ? 0 : left - Math.round(left / 360) * 360;
+  // Each name sits over its stone as it is seen: live, from the turn the
+  // eye comes to rest at; drawn, from the picture's turn, turned with it.
+  const seen = seenFrom(
+    sources,
+    live ? Math.round(turn / STEP) * STEP : shown.turn
+  );
   const pick = (i: number, focus = false) => {
     const next = Math.max(0, Math.min(n - 1, i));
     setPicked(next);
@@ -114,6 +163,7 @@ export function StonePlan({
     if (d.pointer === -1) return;
     d.pointer = -1;
     sheet.current?.toggleAttribute("data-turning", false);
+    setDragFrom(null);
     if (d.moved) {
       if (up && !d.touch) swallow.current = true;
       setTurn((t) => Math.round(t / STEP) * STEP);
@@ -141,7 +191,11 @@ export function StonePlan({
         </p>
       </div>
 
-      <div className="rl-plan-body">
+      <div
+        className="rl-plan-body"
+        onPointerEnter={want}
+        onFocusCapture={want}
+      >
         <div
           ref={sheet}
           className="rl-plan-stage"
@@ -152,9 +206,9 @@ export function StonePlan({
           data-live={live ? "" : undefined}
           style={cssVars({
             "--turn": `${turn}deg`,
-            // The names' layer turns with the drawn sheet; live, the eye
-            // turns instead and the layer stays square to the page.
-            "--spin": live ? "0deg" : `${turn}deg`,
+            // Drawn, a drag turns the picture and the names with it until
+            // it comes to rest; live, the eye turns instead.
+            "--spin": `${spin.toFixed(2)}deg`,
           })}
           onPointerDown={(event) => {
             if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -204,6 +258,7 @@ export function StonePlan({
                 // The pointer is already gone.
               }
               event.currentTarget.toggleAttribute("data-turning", true);
+              setDragFrom(d.from);
             }
             setTurn(d.from + dx * PER_PX);
           }}
@@ -216,58 +271,14 @@ export function StonePlan({
           }}
         >
           <div data-scene-poster aria-hidden className="rl-plan-poster">
-            <div className="rl-plan-sheet">
-              <svg
-                aria-hidden
-                focusable="false"
-                viewBox="0 0 100 100"
-                className="rl-plan-art"
-              >
-                <defs>
-                  <clipPath id="rl-plan-clip">
-                    <rect x="0" y="0" width="100" height="100" />
-                  </clipPath>
-                </defs>
-                <g clipPath="url(#rl-plan-clip)">
-                  {Array.from({ length: 33 }, (_, k) => (
-                    <path
-                      key={k}
-                      d={`M0 ${k * 3 + 1.5} H100`}
-                      className="rl-plan-row"
-                    />
-                  ))}
-                  {stones.map((s) => (
-                    <g key={s.id}>
-                      {[2.1, 1.75, 1.4].map((f) => (
-                        <ellipse
-                          key={f}
-                          cx={s.x}
-                          cy={s.y}
-                          rx={s.r * f * 0.92}
-                          ry={s.r * f * 0.78}
-                          className="rl-plan-ring"
-                        />
-                      ))}
-                    </g>
-                  ))}
-                  {stones.map((s, i) => (
-                    <path
-                      key={s.id}
-                      d={s.d}
-                      className="rl-plan-stone"
-                      data-picked={i === picked ? "" : undefined}
-                    />
-                  ))}
-                </g>
-                <rect
-                  x="0.5"
-                  y="0.5"
-                  width="99"
-                  height="99"
-                  className="rl-plan-edge"
-                />
-              </svg>
-            </div>
+            <PlateDrawing
+              drawing={{
+                ...shown.drawing,
+                focus: shown.rings[picked] ?? null,
+              }}
+              id="rl-plan-drawn"
+              className="rl-plan-still"
+            />
           </div>
           <LazySceneLoader
             route="resume"
@@ -305,13 +316,13 @@ export function StonePlan({
                   aria-pressed={i === picked}
                   className="rl-plan-stone-hit"
                   style={cssVars({
-                    "--x": (seen?.[i]?.x ?? s.x).toFixed(2),
-                    "--y": (seen?.[i]?.y ?? s.y).toFixed(2),
+                    "--x": (seen[i]?.x ?? s.x).toFixed(2),
+                    "--y": (seen[i]?.y ?? s.y).toFixed(2),
                     // The hit keeps the drawn size, so nothing reflows when
                     // the live plan takes over; the name sits off the stone
                     // as it is seen.
                     "--r": `${(s.r * 2).toFixed(1)}cqw`,
-                    "--lift": `${(seen?.[i]?.r ?? s.r * 2).toFixed(1)}cqw`,
+                    "--lift": `${(seen[i]?.r ?? s.r * 2).toFixed(1)}cqw`,
                   })}
                   onClick={() => pick(i)}
                 >
@@ -369,6 +380,31 @@ export function StonePlan({
       </div>
     </section>
   );
+}
+
+type DrawPlan = (
+  sources: ReturnType<typeof planSources>,
+  turn: number
+) => PlanDrawing;
+
+/** A turn in degrees as 0 to 359. */
+const wrap = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
+
+/** The drawn picture whose turn is nearest `turn`. */
+function nearest(
+  drawn: ReadonlyMap<number, PlanDrawing>,
+  turn: number
+): PlanDrawing | undefined {
+  let best: PlanDrawing | undefined;
+  let gap = Infinity;
+  for (const d of drawn.values()) {
+    const g = Math.abs(((turn - d.turn + 540) % 360) - 180);
+    if (g < gap) {
+      gap = g;
+      best = d;
+    }
+  }
+  return best;
 }
 
 /**

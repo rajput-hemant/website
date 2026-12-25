@@ -122,3 +122,40 @@ export function planFrame(turn = 0): Frame {
     fogFar: reach * 1.7,
   };
 }
+
+/**
+ * A light turned with the plan: the plan is turned like a model on a table,
+ * so the light keeps its side to the eye and the stones keep the same lit
+ * faces and shadows, by day and by moonlight, whichever side they are seen
+ * from. Turned about the vertical by `turn` degrees, as `planEye` turns the
+ * eye. Writes into `out`, so the scene can call it on every frame of a turn.
+ */
+export function planLight(
+  dir: Vec3,
+  turn: number,
+  out: [number, number, number]
+): [number, number, number] {
+  const a = (turn * Math.PI) / 180;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const x = dir[0];
+  const z = dir[2];
+  out[0] = x * c + z * s;
+  out[1] = dir[1];
+  out[2] = z * c - x * s;
+  return out;
+}
+
+/** A skill group as a plan stone's source: its id, and its count of skills. */
+export function planSources(
+  groups: readonly { id: string; items: readonly string[] }[]
+): StoneSource[] {
+  return groups.map((g) => ({
+    slug: g.id,
+    name: "",
+    status: "",
+    year: null,
+    stack: g.items.length,
+    featured: false,
+  }));
+}

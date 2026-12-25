@@ -1,4 +1,4 @@
-import { frameFor, FRAMES, type Frame, type Shape } from "./frame";
+import { frameFor, FRAMES, type Frame, type Shape, type Vec3 } from "./frame";
 import { placeStones, type Placed } from "./layout";
 import { planFrame, planStones } from "./plan";
 import { gardenStones, plausibleYear, type StoneSource } from "./stones";
@@ -18,6 +18,8 @@ export type GardenModel = {
   pattern?: Pattern;
   /** Rings round each group; RINGS when unset. */
   rings?: number;
+  /** Where the drawing's light comes from; the poster's afternoon when unset. */
+  light?: Vec3;
 };
 
 /** How each view rakes the open gravel: waves seen from the upper window. */

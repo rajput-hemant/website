@@ -548,7 +548,8 @@ function stoneShape(
   stone: Placed,
   frame: Frame,
   width: number,
-  height: number
+  height: number,
+  light: Vec3 = POSTER_LIGHT
 ): Silhouette {
   const p: [number, number, number] = [0, 0, 0];
   const grid: Vec3[] = [];
@@ -580,7 +581,6 @@ function stoneShape(
   const outline = hull(pts);
 
   // Light on the faces the eye can see: sky from above, the sun direct.
-  const light = POSTER_LIGHT;
   const at = (la: number, lo: number) =>
     grid[Math.min(LAT, Math.max(0, la)) * LON + (((lo % LON) + LON) % LON)];
   const shade: { pt: Pt; b: number }[] = [];
@@ -652,7 +652,7 @@ function stoneShape(
 }
 
 /** The first crest round one stone alone: the focus mark, traced by bisection. */
-function focusRing(stone: Placed, frame: Frame, width: number, height: number) {
+export function focusRing(stone: Placed, frame: Frame, width: number, height: number) {
   const target = COLLAR + PITCH * 0.5;
   const pts: Pt[] = [];
   for (let k = 0; k < 72; k++) {
@@ -892,7 +892,9 @@ export function drawGarden(
   const band = COLLAR + ringCount * PITCH;
   const width = DRAWING_WIDTH;
   const height = Math.round(DRAWING_WIDTH / frame.aspect);
-  const silhouettes = stones.map((s) => stoneShape(s, frame, width, height));
+  const silhouettes = stones.map((s) =>
+    stoneShape(s, frame, width, height, model.light)
+  );
   // Far stones first, so nearer ones overlap them.
   const byDepth = stones
     .map((s, i) => ({ z: s.z, shape: silhouettes[i] }))

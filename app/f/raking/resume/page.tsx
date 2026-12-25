@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { ResumeDocument } from "@/flavors/raking/components/resume/resume-document";
 import { StonePlan } from "@/flavors/raking/components/resume/stone-plan";
 import { Page } from "@/flavors/raking/components/site/page";
+import { planSources } from "@/flavors/raking/lib/garden/plan";
+import { planDrawing } from "@/flavors/raking/lib/garden/plan-drawing";
 
 import { sitePage } from "@/content/site";
 import { pageMetadata } from "@/lib/metadata";
@@ -29,7 +31,10 @@ export default async function ResumePage() {
         </p>
       </header>
       <ResumeDocument {...resume} />
-      <StonePlan groups={resume.skills} />
+      <StonePlan
+        groups={resume.skills}
+        poster={planDrawing(planSources(resume.skills), 0)}
+      />
     </Page>
   );
 }

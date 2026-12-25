@@ -3631,9 +3631,10 @@
 }
 
 /*
- * Resume: the stone plan. The sheet turns by a custom property (eased
- * after a drag or a button, followed directly while dragging); the
- * stones' names turn back by the same angle, so they stay upright.
+ * Resume: the stone plan. Live, the eye walks round it; drawn, a drag
+ * turns the picture by a custom property until it comes to rest and the
+ * picture from that side is drawn; the stones' names turn back by the
+ * same angle, so they stay upright.
  */
 @layer components {
   .rl-plan {
@@ -3670,25 +3671,33 @@
     cursor: grabbing;
   }
 
-  /* The drawn plan: the scene's poster, and its still. */
+  /*
+   * The drawn plan: the scene's poster, and its still. It is the live
+   * plan's own picture (the same stones, rows, rings and eye, drawn), seen
+   * through the same round opening, so the hand-over changes texture only.
+   */
   .rl-plan-poster {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
   }
 
   /*
    * The live plan: the garden itself, seen through a round opening that
    * fades into the page, so the turning gravel has no hard edge.
    */
-  .rl-plan-live {
+  .rl-plan-live,
+  .rl-plan-still {
     position: absolute;
     inset: 0;
     mask-image: radial-gradient(closest-side, #000 74%, transparent 100%);
   }
 
-  /* The names' layer keeps the drawn sheet's box, and turns as it does. */
+  /* Drawn, a drag turns the picture until it comes to rest. */
+  .rl-plan-still {
+    rotate: var(--spin);
+  }
+
+  /* The names' layer keeps the stage's middle 70.5%, and turns with the picture. */
   .rl-plan-layer {
     position: absolute;
     top: 14.75%;
@@ -3697,23 +3706,6 @@
     width: 70.5%;
     aspect-ratio: 1;
     rotate: var(--spin);
-    transition: rotate 600ms var(--ease-out);
-  }
-
-  .rl-plan-sheet {
-    position: relative;
-    width: 70.5%;
-    aspect-ratio: 1;
-    background: var(--color-gravel);
-    box-shadow: 0 20px 40px -24px rgb(0 0 0 / 0.5);
-    rotate: var(--turn);
-    transition: rotate 600ms var(--ease-out);
-  }
-
-  .rl-plan-stage[data-turning] .rl-plan-sheet,
-  .rl-plan-stage[data-turning] .rl-plan-layer,
-  .rl-plan-stage[data-turning] .rl-plan-name {
-    transition: none;
   }
 
   /*
@@ -3727,41 +3719,6 @@
   .rl-plan-stage[data-live]:is([data-turning], [data-moving]) .rl-plan-name {
     opacity: 0;
     transition-duration: 120ms;
-  }
-
-  .rl-plan-art {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-
-  .rl-plan-row {
-    stroke: color-mix(in srgb, var(--color-crest) 22%, transparent);
-    stroke-width: 0.35;
-  }
-
-  .rl-plan-ring {
-    fill: color-mix(in srgb, var(--color-gravel) 70%, transparent);
-    stroke: color-mix(in srgb, var(--color-crest) 30%, transparent);
-    stroke-width: 0.35;
-  }
-
-  .rl-plan-stone {
-    fill: var(--color-stone);
-    stroke: var(--color-stone-lit);
-    stroke-width: 0.5;
-    transition: fill var(--duration-ui) var(--ease-out);
-  }
-
-  .rl-plan-stone[data-picked] {
-    stroke: var(--color-accent);
-    stroke-width: 1;
-  }
-
-  .rl-plan-edge {
-    fill: none;
-    stroke: var(--color-wood);
-    stroke-width: 1;
   }
 
   .rl-plan-stones {
@@ -3810,7 +3767,6 @@
     transform: rotate(calc(var(--spin) * -1))
       translate(-50%, calc(max(2.75rem, var(--lift, var(--r))) / 2 + 0.2rem));
     transform-origin: 0 0;
-    transition: transform 600ms var(--ease-out);
   }
 
   .rl-plan-stone-hit[aria-pressed="true"] .rl-plan-name {
@@ -3858,15 +3814,11 @@
   }
 }
 
-[data-motion="off"] .rl-plan-sheet,
-[data-motion="off"] .rl-plan-layer,
 [data-motion="off"] .rl-plan-name {
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rl-plan-sheet,
-  .rl-plan-layer,
   .rl-plan-name {
     transition: none;
   }

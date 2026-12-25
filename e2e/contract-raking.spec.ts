@@ -691,7 +691,7 @@ test.describe("Raking Light: the water clock and the stone plan", () => {
       .getByRole("toolbar", { name: /Stones on the plan/ })
       .getByRole("button");
     await expect(stones).toHaveCount(
-      await page.locator(".rl-plan-stone").count()
+      await page.locator(".rl-plan-poster .rl-stone").count()
     );
     const second = stones.nth(1);
     if (isMobile) await second.tap();
