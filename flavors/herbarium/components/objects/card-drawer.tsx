@@ -16,16 +16,22 @@ import { useSideDrag } from "./use-side-drag";
 
 /** Pixels of sideways drag that flick one card. */
 const FLICK_PX = 34;
+/** Seconds a flick carries on for, as the disc's does, before it settles. */
+const THROW_S = 0.12;
 
 /**
  * The drawer of index cards. One card stands pulled up to be read; those
  * flicked past lean forward against the drawer's front, those still to come
- * stand behind it, each section's first card with its tab. One tab stop (a
- * slider: arrows a card, Page Up and Down three, Home and End the first and
- * the last); a sideways drag flicks through them, a card a step, and a tap
- * on a card or a tab pulls that one up. Every move is a CSS transition with
- * motion on (at once without), so nothing runs at rest. The card pulled up
- * is read out below with the way to its line in the vitae.
+ * stand behind it, each section's first card notched where its section's
+ * tab is. At the back a guide card per section stands and never leans, its
+ * tab always in reach, so any section can be pulled up from anywhere. One
+ * tab stop (a slider: arrows a card, Page Up and Down three, Home and End
+ * the first and the last); a sideways drag flicks through them, a card a
+ * step, a quick flick carrying on a few cards before it settles, and a tap
+ * on a card or a guide's tab pulls that one up. Every move is a CSS
+ * transition with motion on (at once without), so nothing runs at rest.
+ * The card pulled up is read out below with the way to its line in the
+ * vitae.
  */
 export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
   const count = cards.length;
@@ -48,20 +54,24 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
     drag(dx) {
       go(from.current - Math.round(dx / FLICK_PX));
     },
-    end({ dragged, target }) {
+    end({ dragged, dx, vx, target }) {
       if (!dragged) {
         const hit = target?.closest("[data-pick]");
         const n = hit instanceof HTMLElement ? Number(hit.dataset.pick) : NaN;
         from.current = Number.isInteger(n) ? go(n) : from.current;
         return;
       }
-      from.current = at.current;
+      // A flick carries on a little way, as the disc's does, then settles.
+      from.current = go(
+        from.current - Math.round((dx + vx * THROW_S) / FLICK_PX)
+      );
     },
   });
 
   const card = cards[front];
   if (!card) return null;
   const section = SECTION_OF[card.kind];
+  const sectionStart = starts.findLast((st) => st.index <= front)?.index ?? 0;
   const valueText = `Card ${front + 1} of ${count}, ${section}: ${card.title}, ${card.line}, ${card.meta}`;
 
   return (
@@ -97,6 +107,18 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
         }}
       >
         <div aria-hidden className="cards__well">
+          {starts.map((st) => (
+            <div
+              key={st.kind}
+              className="icard-guide"
+              data-current={st.index === sectionStart ? "" : undefined}
+              style={cssVars({ "--tab": String(TAB_OF[st.kind]) })}
+            >
+              <span className="icard-guide__tab" data-pick={st.index}>
+                {TAB_LABEL[st.kind]}
+              </span>
+            </div>
+          ))}
           {cards.map((c, i) => {
             const pose = cardPose(i, front);
             return (
@@ -113,9 +135,7 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
                 })}
               >
                 {firstOf.has(i) ? (
-                  <span className="icard__tab" data-pick={i}>
-                    {TAB_LABEL[c.kind]}
-                  </span>
+                  <span className="icard__tab" data-pick={i} />
                 ) : null}
                 <span className="icard__face">
                   <span className="icard__kind">
@@ -148,11 +168,12 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
         </p>
         <p className="text-sm text-soft">
           <span className="cards__hint-fine">
-            Drag sideways to flick through, press a card or a tab, or use the
-            arrow keys.
+            Drag sideways to flick through, press a card or a guide&rsquo;s tab,
+            or use the arrow keys.
           </span>
           <span className="cards__hint-touch">
-            Swipe sideways to flick through, or tap a card or a tab.
+            Swipe sideways to flick through, or tap a card or a guide&rsquo;s
+            tab.
           </span>
         </p>
       </div>

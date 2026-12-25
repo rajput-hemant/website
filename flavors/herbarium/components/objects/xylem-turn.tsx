@@ -107,6 +107,17 @@ export function XylemTurn({
     }
   }, [index]);
 
+  // The station under the needle answers on the stem below: its leaf takes
+  // the wedge's colour, so the slide and the record read as one specimen.
+  const readId = wedges[index]?.id;
+  React.useEffect(() => {
+    if (!readId) return;
+    const entry = document.getElementById(readId);
+    if (!entry?.classList.contains("stem-entry")) return;
+    entry.setAttribute("data-read", "");
+    return () => entry.removeAttribute("data-read");
+  }, [readId]);
+
   const wedge = wedges[index];
   if (!wedge) return null;
   const valueText = `Station ${two(wedge.n)}, ${wedge.company}, ${wedge.title}, ${wedge.dates}, ${plural(wedge.rings, "ring", "rings")}`;

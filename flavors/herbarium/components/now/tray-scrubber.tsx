@@ -4,13 +4,20 @@ import * as React from "react";
 import { monthLabel, stageAt, yearTicks } from "@/flavors/herbarium/lib/tray";
 import { cssVars } from "@/flavors/herbarium/lib/utils";
 
+import {
+  useRangeScrub,
+  valueAt,
+} from "@/components/semantic/showcase/use-range-scrub";
+
 /**
  * The tray's season scrubber: a native range of months from the first
  * sowing to this season. Moving it sets each cell's stage (`data-stage` and
  * `--s`, read by the tray's CSS, which eases the parts in and out), and
  * says how many were sown by then. Arrows step a month, Home and End go to
- * the first sowing and back to now; a finger slides it sideways, and a
- * vertical swipe over it scrolls the page.
+ * the first sowing and back to now. The range takes no pointer itself:
+ * useRangeScrub reads the press on its wrap, so a mouse drags it from the
+ * press on, a finger only on a tap or a sideways slide past 8px, and a
+ * vertical swipe that starts on it scrolls the page and leaves the season.
  */
 export function TrayScrubber({
   from,
@@ -43,6 +50,13 @@ export function TrayScrubber({
     setSown(count);
   };
 
+  const scrub = useRangeScrub({
+    onScrub: (share) => {
+      const month = valueAt(share, from, to, 1);
+      if (month !== asOf) turn(month);
+    },
+  });
+
   // Paper shows the tray as it stands this season, wherever it was turned to.
   const turnNow = React.useEffectEvent(() => turn(to));
   React.useEffect(() => {
@@ -64,18 +78,20 @@ export function TrayScrubber({
               {monthLabel(asOf)} &middot; {sown} of {total} sown
             </output>
           </div>
-          <input
-            id={id}
-            type="range"
-            min={from}
-            max={to}
-            step={1}
-            value={asOf}
-            aria-valuetext={monthLabel(asOf)}
-            data-voice="none"
-            onChange={(event) => turn(Number(event.currentTarget.value))}
-            className="tray-scrub__range"
-          />
+          <div {...scrub} className="tray-scrub__track">
+            <input
+              id={id}
+              type="range"
+              min={from}
+              max={to}
+              step={1}
+              value={asOf}
+              aria-valuetext={monthLabel(asOf)}
+              data-voice="none"
+              onChange={(event) => turn(Number(event.currentTarget.value))}
+              className="tray-scrub__range"
+            />
+          </div>
           <ol aria-hidden className="tray-scrub__years">
             {yearTicks(from, to).map((month) => (
               <li

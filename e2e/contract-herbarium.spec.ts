@@ -857,7 +857,7 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     // Every tab's label fits its tab.
     expect(
       await page
-        .locator(".icard__tab")
+        .locator(".icard-guide__tab")
         .evaluateAll(
           (tabs) => tabs.filter((t) => t.scrollWidth > t.clientWidth).length
         )
@@ -868,11 +868,19 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
       "background-color",
       "rgba(0, 0, 0, 0)"
     );
-    // A tab pulls up its section's first card.
-    await page.keyboard.press("Home");
-    const tab = page.locator(".icard__tab", { hasText: "Specimens" });
-    if (hasTouch) await tab.tap();
-    else await tab.click();
+    // A guide's tab pulls up its section's first card, from behind or
+    // from ahead: the guides never lean away with the cards flicked past.
+    await drawer.focus();
+    await page.keyboard.press("End");
+    const press = async (name: string) => {
+      const tab = page.locator(".icard-guide__tab", { hasText: name });
+      await expect(tab).toBeVisible();
+      if (hasTouch) await tab.tap();
+      else await tab.click();
+    };
+    await press("Stations");
+    await expect(drawer).toHaveAttribute("aria-valuenow", "1");
+    await press("Specimens");
     await expect(drawer).toHaveAttribute(
       "aria-valuenow",
       String(experience.length + 1)

@@ -1493,6 +1493,22 @@
     scale: 1;
   }
 
+  /* The station the xylarium slide is reading: its leaf takes the wedge's mark. */
+  .stem-entry[data-read] .stem-entry__leaf {
+    fill: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    stroke-width: 1.4;
+  }
+
+  .stem-entry[data-read] .stem-entry__node {
+    box-shadow:
+      0 0 0 3px var(--color-ground),
+      0 0 0 4.5px var(--color-accent);
+  }
+
+  [data-motion="on"] .stem-entry__leaf {
+    transition: fill 0.4s ease;
+  }
+
   .stem-entry__facts,
   .stem-entry__notes {
     padding: 2rem 0 2.5rem;
@@ -2628,13 +2644,21 @@
     gap: 0.35rem;
   }
 
+  /* The wrap takes the pointer (useRangeScrub); the range only keys. */
+  .tray-scrub__track {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: ew-resize;
+  }
+
   .tray-scrub__range {
+    display: block;
     width: 100%;
     height: 2.75rem;
     margin: 0;
     accent-color: var(--color-accent);
-    touch-action: pan-y;
-    cursor: ew-resize;
+    pointer-events: none;
   }
 
   .tray-scrub__years {
@@ -2773,21 +2797,98 @@
     perspective-origin: 50% 0;
   }
 
+  /* Dark enamel inside, the lid's shadow falling across its top. */
   .vasculum__inside {
     min-height: 10rem;
-    padding: 1.1rem clamp(1rem, 0.5rem + 3vw, 2.75rem) 1.3rem;
+    padding: 1.1rem clamp(0.6rem, 0.2rem + 2vw, 1.75rem) 1.6rem;
     border-radius: 4px 4px 999px 999px / 4px 4px 3.5rem 3.5rem;
     background:
-      linear-gradient(to bottom, rgb(0 0 0 / 0.28), transparent 1.25rem),
-      color-mix(in srgb, var(--color-shade) 45%, var(--color-sheet));
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+      linear-gradient(to bottom, rgb(0 0 0 / 0.55), transparent 2.25rem),
+      radial-gradient(
+        ellipse at 50% 120%,
+        rgb(255 255 255 / 0.07),
+        transparent 60%
+      ),
+      var(--enamel);
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--brass) 45%, transparent),
+      inset 0 10px 18px -8px rgb(0 0 0 / 0.6);
   }
 
+  /* The cuttings lie on a sheet of damp blotting paper, darker where wet. */
   .vasculum__contents {
     display: grid;
     gap: 1rem;
+    padding: 0.9rem clamp(0.6rem, 0.3rem + 1.5vw, 1.25rem);
     list-style: none;
     visibility: hidden;
+    border-radius: 3px 3px 40% 40% / 3px 3px 2.25rem 2.25rem;
+    background:
+      radial-gradient(
+        ellipse 38% 30% at 22% 34%,
+        color-mix(in srgb, var(--damp) 70%, var(--color-leaf)),
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 30% 26% at 78% 72%,
+        color-mix(in srgb, var(--damp) 78%, var(--color-leaf)),
+        transparent 70%
+      ),
+      var(--damp);
+    box-shadow:
+      0 1px 0 rgb(255 255 255 / 0.08),
+      0 6px 12px -6px rgb(0 0 0 / 0.7);
+  }
+
+  /*
+   * The door once dropped: it lies forward on its hinge under the tin, seen
+   * nearly edge on, its green inner face catching the light at the far rim.
+   * Its room is kept shut or open, so nothing below moves.
+   */
+  .vasculum__tin {
+    padding-bottom: 2.1rem;
+  }
+
+  .vasculum__flap {
+    position: absolute;
+    left: 9%;
+    right: 9%;
+    bottom: 0;
+    /* A hair over the tin's lower rim, where the hinge is. */
+    height: 2.45rem;
+    border-radius: 2px 2px 50% 50% / 2px 2px 100% 100%;
+    background:
+      linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.45),
+        transparent 35%,
+        rgb(255 255 255 / 0.12) 85%,
+        transparent
+      ),
+      var(--tin);
+    box-shadow:
+      inset 0 -2px 0 color-mix(in srgb, var(--brass) 70%, transparent),
+      0 10px 14px -10px rgb(0 0 0 / 0.7);
+    transform-origin: 50% 0;
+    scale: 1 0;
+    visibility: hidden;
+  }
+
+  .vasculum[data-open] .vasculum__flap {
+    scale: 1 1;
+    visibility: visible;
+  }
+
+  [data-motion="on"] .vasculum__flap {
+    transition:
+      scale 200ms ease-in,
+      visibility 0s 200ms;
+  }
+
+  [data-motion="on"] .vasculum[data-open] .vasculum__flap {
+    transition:
+      scale 260ms var(--ease-out) 420ms,
+      visibility 0s 420ms;
   }
 
   .vasculum[data-open] .vasculum__contents {
@@ -2847,7 +2948,7 @@
 
   .vasculum__door {
     position: absolute;
-    inset: 0;
+    inset: 0 0 2.1rem;
     display: grid;
     place-items: center;
     border-radius: 4px 4px 999px 999px / 4px 4px 3.5rem 3.5rem;
@@ -2905,6 +3006,8 @@
 
   .vasculum-wrap {
     --tin: light-dark(#2f3d2a, #26321f);
+    --enamel: light-dark(#1c2419, #121810);
+    --damp: light-dark(#d9d6c4, #3b3d33);
     --brass: light-dark(#b8954a, #a88a45);
     --travel: 3.5rem;
   }
@@ -2912,6 +3015,7 @@
 
 @media print {
   .vasculum__rim,
+  .vasculum__flap,
   .vasculum__door {
     display: none !important;
   }
@@ -2920,12 +3024,17 @@
     visibility: visible !important;
   }
 
-  .vasculum__inside {
+  .vasculum__inside,
+  .vasculum__contents {
     min-height: 0;
     padding: 0;
     border-radius: 0;
     background: none;
     box-shadow: none;
+  }
+
+  .vasculum__tin {
+    padding-bottom: 0;
   }
 
   .vasculum-wrap {
@@ -3314,7 +3423,37 @@
     color: var(--color-soft);
   }
 
+  /* A section's first card is notched where its guide's tab stands. */
   .icard__tab {
+    position: absolute;
+    bottom: 100%;
+    left: calc(var(--tab) * 24% + 1%);
+    width: 24%;
+    height: 0.45rem;
+    background: color-mix(in srgb, var(--color-dried) 30%, var(--color-sheet));
+    border: 1px solid var(--color-line-strong);
+    border-bottom: 0;
+    border-radius: 3px 3px 0 0;
+  }
+
+  /*
+   * The guide cards stand at the drawer's back and never lean: a manila
+   * card per section, its tab always above the stack, so a section passed
+   * is as near to hand as one to come.
+   */
+  .icard-guide {
+    position: absolute;
+    top: 1.2rem;
+    left: 1rem;
+    right: 1rem;
+    bottom: 2rem;
+    z-index: 0;
+    background: color-mix(in srgb, var(--color-dried) 38%, var(--color-sheet));
+    border: 1px solid var(--color-line-strong);
+    border-radius: 3px;
+  }
+
+  .icard-guide__tab {
     position: absolute;
     bottom: 100%;
     left: calc(var(--tab) * 24% + 1%);
@@ -3329,10 +3468,16 @@
     text-transform: uppercase;
     white-space: nowrap;
     color: var(--color-ink);
-    background: color-mix(in srgb, var(--color-dried) 30%, var(--color-sheet));
+    background: inherit;
     border: 1px solid var(--color-line-strong);
     border-bottom: 0;
     border-radius: 4px 4px 0 0;
+    cursor: pointer;
+  }
+
+  /* The section the card pulled up belongs to. */
+  .icard-guide[data-current] .icard-guide__tab {
+    box-shadow: inset 0 2px 0 var(--color-accent);
   }
 
   .cards__front {

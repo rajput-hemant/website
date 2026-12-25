@@ -11,8 +11,9 @@ import { VasculumBolt } from "./vasculum-bolt";
  * The vasculum: the collector's tin that carries cuttings back from the
  * field, here holding every experiment in the glasshouse as a cutting grown
  * from its own data (`cuttingOf`). Shut, its brass plate says how many it
- * holds and from which seasons; slide its bolt and the door drops open
- * on the cuttings, each with a tie-on tag: its title, year and condition,
+ * holds and from which seasons; slide its bolt and the door drops forward
+ * (and stays in view, foreshortened under the tin) on a dark enamelled
+ * inside where the cuttings lie on damp paper, each with a tie-on tag: its title, year and condition,
  * the tags it was raised with, and the way to its frame. Server drawn; the
  * bolt is the only script.
  */
@@ -59,6 +60,8 @@ export function Vasculum({
               })}
             </ul>
           </div>
+          {/* The door, dropped open on its hinge, lies forward under the tin. */}
+          <span aria-hidden className="vasculum__flap" />
           <div className="vasculum__door">
             <span className="vasculum__plate">
               <span>Glasshouse</span>

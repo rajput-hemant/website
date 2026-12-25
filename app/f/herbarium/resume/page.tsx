@@ -42,6 +42,14 @@ export default async function ResumePage() {
             <p className="mt-2 max-w-[40ch] text-sm text-soft">
               {page.description}
             </p>
+            <p className="mt-1">
+              <a
+                href="#vitae"
+                className="inline-flex min-h-11 items-center text-sm underline decoration-accent underline-offset-[0.2em]"
+              >
+                The vitae itself, below the card index
+              </a>
+            </p>
           </div>
           {newest ? (
             <Sprig
@@ -53,7 +61,7 @@ export default async function ResumePage() {
         </div>
         <CardIndex {...resume} />
       </div>
-      <div className="vitae-board">
+      <div id="vitae" className="vitae-board scroll-mt-8">
         <ResumeDocument {...resume} />
       </div>
     </Page>
