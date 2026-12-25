@@ -8,6 +8,22 @@ import { Rocker } from "../rocker";
 import { Scale } from "../scale";
 import { createRunner } from "../settle";
 
+const played = vi.hoisted(() => ({ calls: [] as unknown[] }));
+vi.mock("@/lib/sound", () => ({
+  playVoice: (...args: unknown[]) => {
+    played.calls.push(args);
+  },
+}));
+
+/** Lets the chime's lazy sound imports settle: both loaded, then a beat. */
+const imports = async () => {
+  await Promise.all([
+    import("@/lib/sound"),
+    import("@/flavors/equipoise/lib/sound/voices"),
+  ]);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+};
+
 /** A frame clock the test drives: each `frame()` runs the callbacks queued so far. */
 function frames() {
   let queue = new Map<number, FrameRequestCallback>();
@@ -237,5 +253,35 @@ describe("the objects", () => {
     expect(clock.drain()).toBeGreaterThan(30);
     expect(clock.pending()).toBe(0);
     expect(tubes.every((t) => t.style.transform === "")).toBe(true);
+  });
+
+  it("the chime is heard for a press, never for a mouse passing over it", async () => {
+    const clock = frames();
+    document.documentElement.dataset.sound = "on";
+    played.calls = [];
+    const { container } = render(
+      <Chime lines={["One two", "One two three four five six"]} />
+    );
+    const host = container.querySelector(".eq-chime");
+    if (!host) throw new Error("no chime");
+    const tubes = screen.getAllByRole("button", { name: /^Ring 0\d:/ });
+    // A hover across the first tube's line: struck (it glints), in silence.
+    host.dispatchEvent(
+      pointer("pointermove", { clientX: 10, clientY: 80, buttons: 0 })
+    );
+    host.dispatchEvent(
+      pointer("pointermove", { clientX: 40, clientY: 80, buttons: 0 })
+    );
+    expect(tubes[0]?.hasAttribute("data-rung")).toBe(true);
+    clock.drain();
+    await imports();
+    expect(played.calls).toHaveLength(0);
+    // A press is heard.
+    fireEvent.click(tubes[1] ?? document.body, { detail: 0 });
+    clock.drain();
+    await vi.waitFor(() => expect(played.calls.length).toBeGreaterThan(0), {
+      timeout: 5000,
+    });
+    delete document.documentElement.dataset.sound;
   });
 });

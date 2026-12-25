@@ -5,9 +5,12 @@ import { makeSwing, settle, stepSwing, type Swing } from "./swing";
  * hand, hung in a row from a bar, each cut to the length of its line (more
  * words, a longer tube). A longer tube swings slower and sounds lower, as
  * a real one does: its pendulum frequency goes as one over the root of its
- * length, its note as one over its length squared. Struck, a tube swings
- * into its neighbour, which rings and swings in turn, until the row comes
- * to rest.
+ * length, its note as one over its length squared. And as a real chime is,
+ * each tube is cut to a note of one pentatonic scale (the nearest to its
+ * line's length, never the same note as its neighbour), so no two tubes
+ * beat and any run across the row is a chord. Struck, a tube swings into
+ * its neighbour, which rings and swings in turn, until the row comes to
+ * rest.
  */
 
 /** Tube lengths in px: the shortest line and the longest. */
@@ -36,7 +39,7 @@ export type Tube = {
   length: number;
   /** Centre of its hanging point, in px from the first tube's. */
   x: number;
-  /** Detune of its note in cents from the shortest tube's (always <= 0): about two and a half octaves at most. */
+  /** Its note in cents from the shortest tube's (always <= 0, two octaves at most), on the scale. */
   detune: number;
   /** The same as a frequency ratio to the shortest tube's note, (shortest / length) squared: what the sound engine takes. */
   ratio: number;
@@ -44,21 +47,50 @@ export type Tube = {
 
 const words = (text: string) => text.trim().split(/\s+/).filter(Boolean).length;
 
+/** A major pentatonic scale's steps in cents above its root. */
+const PENTATONIC = [0, 200, 400, 700, 900];
+
+/**
+ * Every note the tubes can be cut to, in cents from the shortest tube's
+ * (the scale's root, high), highest first: two octaves down, as far as the
+ * lengths reach.
+ */
+export const NOTES: readonly number[] = [0, -1, -2, -3]
+  .flatMap((octave) => PENTATONIC.map((step) => step + 1200 * octave))
+  .filter((cents) => cents <= 0 && cents >= -2400)
+  .sort((a, b) => b - a);
+
+/** The step of `NOTES` nearest `cents`, other than `not` (a neighbour's). */
+function nearestNote(cents: number, not: number): number {
+  let best = -1;
+  for (let i = 0; i < NOTES.length; i += 1) {
+    if (i === not) continue;
+    const d = Math.abs((NOTES[i] ?? 0) - cents);
+    if (best < 0 || d < Math.abs((NOTES[best] ?? 0) - cents)) best = i;
+  }
+  return best;
+}
+
 /** The tubes for these lines, in their order. */
 export function tubes(lines: readonly string[]): Tube[] {
   const counts = lines.map(words);
   const most = Math.max(1, ...counts);
   const least = Math.min(most, ...counts);
+  let before = -1;
   return lines.map((text, i) => {
     const count = counts[i] ?? 0;
     const share = most === least ? 1 : (count - least) / (most - least);
-    const length = SHORTEST + (LONGEST - SHORTEST) * share;
+    // The length the line asks for, then cut to the nearest note.
+    const asked = SHORTEST + (LONGEST - SHORTEST) * share;
+    const step = nearestNote(2400 * Math.log2(SHORTEST / asked), before);
+    before = step;
+    const detune = NOTES[step] ?? 0;
     return {
       text,
-      length,
+      length: SHORTEST * 2 ** (-detune / 2400),
       x: i * PITCH,
-      detune: 2400 * Math.log2(SHORTEST / length),
-      ratio: (SHORTEST / length) ** 2,
+      detune,
+      ratio: 2 ** (detune / 1200),
     };
   });
 }

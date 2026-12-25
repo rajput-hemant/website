@@ -30,8 +30,9 @@ export function generateMetadata(): Promise<Metadata> {
 /**
  * Studies, hung from the picture rail: each study's still on two cords to
  * a hook on the rail, with its wall label beneath, and beside it on a
- * shelf hung from the same rail its balance toy. Each study runs on its
- * own page; here they are stills only, and they swing when touched.
+ * shelf hung from the same rail its balance toy, and under the first toy
+ * what the shelf is. Each study runs on its own page; here they are stills
+ * only, and they swing when touched.
  */
 export default function LabPage() {
   return (
@@ -116,35 +117,45 @@ export default function LabPage() {
                     </span>
                   </figcaption>
                 </figure>
+                {/*
+                  What the shelf is, under the first toy: from 64rem it
+                  stands in the toy's column, under its caption.
+                */}
+                {i === 0 ? (
+                  <section
+                    aria-labelledby="bench-heading"
+                    className="eq-shelf-note"
+                  >
+                    <h2 id="bench-heading" className="label">
+                      The shelf · balanced on a point
+                    </h2>
+                    <p className="mt-3 max-w-[60ch] text-sm text-soft">
+                      Beside each study stands its balance toy: its sheet cut
+                      from its slug the way the mobile&apos;s are, painted by
+                      its status, and its tags hung as weights where they
+                      balance.{" "}
+                      <span data-print="hide">
+                        <span className="hidden motion:inline">
+                          <span className="hidden fine:inline">
+                            Press one, or drag it sideways, and it rocks back
+                            upright; with it focused, the arrow keys push it.
+                          </span>
+                          <span className="fine:hidden">
+                            Tap one, or drag it sideways, and it rocks back
+                            upright.
+                          </span>
+                        </span>
+                        <span className="motion:hidden">
+                          It stands still, level.
+                        </span>
+                      </span>
+                    </p>
+                  </section>
+                ) : null}
               </li>
             );
           })}
         </ul>
-        <section
-          aria-labelledby="bench-heading"
-          className="mt-14 max-w-[56rem] px-gutter"
-        >
-          <h2 id="bench-heading" className="label">
-            The shelf · balanced on a point
-          </h2>
-          <p className="mt-3 max-w-[60ch] text-sm text-soft">
-            Beside each study stands its balance toy: its sheet cut from its
-            slug the way the mobile&apos;s are, painted by its status, and its
-            tags hung as weights where they balance.{" "}
-            <span data-print="hide">
-              <span className="hidden motion:inline">
-                <span className="hidden fine:inline">
-                  Press one, or drag it sideways, and it rocks back upright;
-                  with it focused, the arrow keys push it.
-                </span>
-                <span className="fine:hidden">
-                  Tap one, or drag it sideways, and it rocks back upright.
-                </span>
-              </span>
-              <span className="motion:hidden">It stands still, level.</span>
-            </span>
-          </p>
-        </section>
       </div>
     </Page>
   );

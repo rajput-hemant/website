@@ -1752,6 +1752,18 @@
       grid-template-columns: minmax(0, 32rem) minmax(0, 22rem);
       align-items: start;
     }
+
+    /* The still keeps its column; the shelf's note stands under the toy. */
+    .eq-rail-pair > .eq-rail-picture {
+      grid-row: span 2;
+    }
+
+    .eq-rail-pair > .eq-shelf-note {
+      grid-column: 2;
+      margin-top: -1rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--color-line);
+    }
   }
 
   .eq-rail-picture,
@@ -2211,9 +2223,16 @@
     align-items: center;
   }
 
+  /*
+   * Side by side from 64rem: the stabile in a column the width of its
+   * turntable (every fin turns inside it), at the wall's left edge under
+   * the heading, and the groups right beside it, so no empty wall stands
+   * between the object and its list.
+   */
   @media (width >= 64rem) {
     .eq-stabile-figure {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+      column-gap: 4rem;
     }
   }
 
@@ -2260,6 +2279,23 @@
     scale: var(--k);
     /* The planes, spine and arms never take a press off a fin behind them. */
     pointer-events: none;
+  }
+
+  /* On a wide wall it stands larger, level with the list beside it. */
+  @media (width >= 80rem) {
+    .eq-stabile-figure {
+      grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+    }
+
+    .eq-stabile {
+      --k: 1.25;
+    }
+
+    /* Scaled up whole, its box still the column's width. */
+    .eq-stabile-scale {
+      width: calc(100% / var(--k));
+      margin-left: calc(-50% / var(--k));
+    }
   }
 
   .eq-stabile-stage {

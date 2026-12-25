@@ -35,12 +35,15 @@ const GLINT = 520;
 
 /**
  * The wind chime on Now (`lib/chime.ts`): one tube per thing in hand, cut
- * to the length of its line. Run the pointer or a finger across the tubes
- * and each one crossed is struck the way you moved; tap one, or press it
- * from the keyboard, to strike it. A struck tube swings into its
- * neighbours, and every tube that rings sounds its own note (if sound is
- * on) and sets its sheet on the drying line swinging. Pointing at a sheet
- * on the line strikes its tube. With motion off the tubes hang still and
+ * to the length of its line and to a note of one pentatonic scale. Run the
+ * pointer or a finger across the tubes and each one crossed is struck the
+ * way you moved; tap one, or press it from the keyboard, to strike it. A
+ * struck tube swings into its neighbours, and every tube that rings
+ * glints and sets its sheet on the drying line swinging. It is heard (if
+ * sound is on) only for a deliberate strike: a press, a tap, a finger or
+ * a held button drawn across, a key, and the knocks that strike sets off.
+ * A mouse merely passing over the tubes, or pointing at a sheet on the
+ * line, swings them in silence. With motion off the tubes hang still and
  * a strike only rings.
  */
 export function Chime({ lines }: { lines: readonly string[] }) {
@@ -48,6 +51,8 @@ export function Chime({ lines }: { lines: readonly string[] }) {
   const stateRef = React.useRef(chimeState(list));
   const host = React.useRef<HTMLDivElement>(null);
   const turn = React.useRef(1);
+  // Heard: the row was set going by a deliberate strike, until it rests.
+  const heard = React.useRef(false);
 
   const width = (list.length - 1) * PITCH + 2 * SIDE;
   const height = TOP + LONGEST + 18;
@@ -58,7 +63,7 @@ export function Chime({ lines }: { lines: readonly string[] }) {
       const el =
         host.current?.querySelectorAll<HTMLElement>("[data-tube]")[index];
       if (!tube || !el) return;
-      if (soundOn()) {
+      if (heard.current && soundOn()) {
         // The engine takes a frequency ratio, not cents.
         void sound().then(({ playVoice, tube: voice }) =>
           playVoice(voice, {
@@ -100,12 +105,14 @@ export function Chime({ lines }: { lines: readonly string[] }) {
     }
     if (steps === 0) moving = true;
     draw();
+    if (!moving) heard.current = false;
     return moving;
   });
 
   const hit = React.useCallback(
-    (index: number, dir: number, strength: number) => {
+    (index: number, dir: number, strength: number, deliberate: boolean) => {
       const state = stateRef.current;
+      if (deliberate) heard.current = true;
       const rang = strike(state, index, dir, strength);
       if (rang) ring(rang);
       if (motionOn()) wake();
@@ -138,7 +145,8 @@ export function Chime({ lines }: { lines: readonly string[] }) {
         if (hitAt) {
           const dt = Math.max(1, event.timeStamp - last.t) / 1000;
           const speed = Math.abs(p.x - last.x) / dt;
-          hit(hitAt.index, hitAt.dir, speed / 900);
+          // Heard only with a button or a finger down: a hover is silent.
+          hit(hitAt.index, hitAt.dir, speed / 900, event.buttons !== 0);
         }
       }
       last = { x: p.x, t: event.timeStamp };
@@ -158,7 +166,8 @@ export function Chime({ lines }: { lines: readonly string[] }) {
     };
   }, [hit, width]);
 
-  // Pointing at a sheet on the drying line strikes its tube, gently.
+  // Pointing at a sheet on the drying line swings its tube, gently and
+  // in silence.
   React.useEffect(() => {
     const over = (event: Event) => {
       if (!(event.target instanceof Element)) return;
@@ -173,7 +182,7 @@ export function Chime({ lines }: { lines: readonly string[] }) {
         item.parentElement?.children ?? [],
         item
       );
-      if (index >= 0) hit(index, (turn.current = -turn.current), 0.45);
+      if (index >= 0) hit(index, (turn.current = -turn.current), 0.45, false);
     };
     document.addEventListener("pointerover", over);
     return () => document.removeEventListener("pointerover", over);
@@ -215,7 +224,7 @@ export function Chime({ lines }: { lines: readonly string[] }) {
                     : event.clientX < box.left + box.width / 2
                       ? 1
                       : -1;
-                hit(i, dir, 0.8);
+                hit(i, dir, 0.8, true);
               }}
             >
               <span aria-hidden className="eq-chime-mark figures">
