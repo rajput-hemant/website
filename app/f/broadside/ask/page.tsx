@@ -80,6 +80,8 @@ export default async function AskPage() {
           <section
             id="letters"
             aria-labelledby="requests-heading"
+            // With no letters there is only the invitation: not for paper.
+            data-print={total === 0 ? "hide" : undefined}
             className="mt-[clamp(3rem,2rem+4vw,6rem)] scroll-mt-8"
           >
             <h2

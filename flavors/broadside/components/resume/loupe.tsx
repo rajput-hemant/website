@@ -74,11 +74,25 @@ export function Loupe() {
     let frac = { x: 0.3, y: 0 };
     let spot: Spot = { x: 0, y: 0 };
     const radius = () => glass.offsetWidth / 2;
-    // The type under the glass's centre, as the page sets it.
+    // The type under the glass's centre, as the page sets it: the element
+    // whose text stands there (by its line boxes, so the sheet need not be
+    // scrolled into view), none on blank paper.
+    const textAt = (x: number, y: number) => {
+      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || root.contains(el) || !node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        for (const r of range.getClientRects())
+          if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)
+            return el;
+      }
+      return null;
+    };
     const typeAt = (s: Spot) => {
       const box = sheet.getBoundingClientRect();
-      const hits = document.elementsFromPoint(box.left + s.x, box.top + s.y);
-      const hit = hits.find((el) => !root.contains(el) && sheet.contains(el));
+      const hit = textAt(box.left + s.x, box.top + s.y);
       if (!hit) return { family: "", px: 0, weight: "", stretch: "" };
       const style = getComputedStyle(hit);
       return {
@@ -216,12 +230,20 @@ export function Loupe() {
         true
       );
     });
-    // Parked at the right of the Experience heading, clear of the name.
-    const rest = sheet.querySelector<HTMLElement>(".rs-experience");
-    const startAt = (): Spot => ({
-      x: sheet.clientWidth,
-      y: rest ? rest.offsetTop + radius() : 0,
-    });
+    // Resting on the first role's title, so there is type under the glass
+    // and the name stays clear; with no experience, the sheet's right.
+    const title = sheet.querySelector(".rs-experience h3");
+    const startAt = (): Spot => {
+      if (!title) return { x: sheet.clientWidth, y: 0 };
+      const box = sheet.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const line = range.getClientRects()[0] ?? title.getBoundingClientRect();
+      return {
+        x: line.left - box.left + line.width * 0.4,
+        y: line.top - box.top + line.height / 2,
+      };
+    };
     root.setAttribute("data-bound", "");
     place(startAt(), true);
     sized.observe(sheet);

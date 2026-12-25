@@ -64,7 +64,7 @@ export function SheetNav() {
     <nav
       aria-label="Primary"
       data-print="hide"
-      className="relative z-30 overflow-x-auto border-b border-line px-gutter lg:h-0 lg:overflow-visible lg:border-0 lg:p-0"
+      className="relative z-30 overflow-x-auto border-b border-line px-gutter max-lg:bg-ground lg:h-0 lg:overflow-visible lg:border-0 lg:p-0"
     >
       <NavLinks />
     </nav>

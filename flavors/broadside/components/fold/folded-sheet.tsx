@@ -347,7 +347,7 @@ function PanelBody({
       return (
         <div>
           {kicker}
-          <ol className="mt-5 gap-x-6 sm:columns-2">
+          <ol className="mt-5 gap-x-6 sm:columns-2 print:columns-1">
             {project.stack.map((item, i) => (
               <li
                 key={item}
@@ -356,7 +356,7 @@ function PanelBody({
                 <span aria-hidden className="w-6 shrink-0 meta">
                   {pad2(i + 1)}
                 </span>
-                <span className="font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-none font-extrabold tracking-[-0.03em] [overflow-wrap:break-word]">
+                <span className="min-w-0 font-display text-[clamp(1.25rem,1rem+0.8vw,1.75rem)] leading-none font-extrabold tracking-[-0.03em] [overflow-wrap:break-word] print:text-[1rem]">
                   {item}
                 </span>
               </li>

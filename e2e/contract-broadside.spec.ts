@@ -937,6 +937,16 @@ test.describe("broadside showcase", () => {
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeGreaterThan(before + 40);
       expect(await value()).toBe(max);
+      // The swipe may still be flinging; a tap on a moving page only stops it.
+      let last = -1;
+      await expect
+        .poll(async () => {
+          const at = await page.evaluate(() => window.scrollY);
+          const still = at === last;
+          last = at;
+          return still;
+        })
+        .toBe(true);
       await strip.scrollIntoViewIfNeeded();
       const again = await strip.boundingBox();
       if (!again) throw new Error("the strip has no box");
@@ -983,6 +993,8 @@ test.describe("broadside showcase", () => {
     );
     await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
     const now = async () => Number(await glass.getAttribute("aria-valuenow"));
+    // At rest there is type under the glass, whether or not it is in view.
+    await expect(loupe.locator("[data-loupe-rim]")).toHaveText(/ pt · \d+/);
     if (!isMobile) {
       await glass.focus();
       await page.keyboard.press("End");
