@@ -202,7 +202,12 @@ export function Turret({ className }: { className?: string }) {
                   <Link
                     href={page.href}
                     aria-current={i === found ? "page" : undefined}
-                    onFocus={() => aim(i)}
+                    // Keyboard focus only: a mouse press focuses too, and
+                    // with motion off the instant swing would carry the
+                    // link out from under the pointer before the click.
+                    onFocus={(event) => {
+                      if (event.currentTarget.matches(":focus-visible")) aim(i);
+                    }}
                     onBlur={(event) => {
                       // Moving on round the ring: the next focus aims; only
                       // leaving the turret swings it back to the page.

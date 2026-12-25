@@ -427,6 +427,12 @@
  * whole, and the lens data wraps to the sheet.
  */
 @media print {
+  /* The trace's controls are for the screen. */
+  .trace-field,
+  .trace-reset {
+    display: none;
+  }
+
   .rings {
     display: block;
     background: none;
@@ -493,9 +499,50 @@
     white-space: normal;
   }
 
-  /* A role's head and facts stay whole, and with its notes. */
+  /* On paper the head sits beside its notes, set close, so the first role
+     starts under the chart on sheet 1. A head stays whole. */
+  .surface-note {
+    grid-template-columns: 13rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+    padding-block: 0.75rem;
+  }
+
   .surface-head {
     break-inside: avoid;
+  }
+
+  .surface-head :is(h3, h3 + p) {
+    margin-top: 0.25rem;
+  }
+
+  .surface-head dl {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    row-gap: 0;
+    margin-top: 0.5rem;
+  }
+
+  .lens-data :is(th, td) {
+    padding-block: 0.25rem;
+  }
+
+  main header:has(+ section[aria-labelledby="data-heading"]) {
+    padding-top: 0;
+  }
+
+  section[aria-labelledby="data-heading"] {
+    margin-top: 1.25rem;
+  }
+
+  section[aria-labelledby="data-heading"] > :nth-last-child(2) {
+    margin-top: 1rem;
+  }
+
+  /* The surface notes start under the chart, their heading with them. */
+  section[aria-labelledby="entries-heading"] {
+    margin-top: 1.25rem;
+  }
+
+  #entries-heading {
     break-after: avoid;
   }
 }

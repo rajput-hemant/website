@@ -125,8 +125,8 @@ export default async function AboutPage() {
               The <em>barrel</em>
             </h2>
             <p className="max-w-[46ch] text-sm text-soft">
-              {total} tools engraved on {skills.length} rings. Turn a ring to
-              read round it.
+              {total} tools engraved on {skills.length} rings.
+              <span data-print="hide"> Turn a ring to read round it.</span>
             </p>
           </div>
           <FocusRings groups={skills} />
@@ -178,6 +178,7 @@ export default async function AboutPage() {
             </a>
             <CopyEmail
               email={profile.email}
+              data-print="hide"
               className="ml-1 inline-flex min-h-11 items-center micro fine:hover:text-ink"
             />
             <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">

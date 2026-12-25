@@ -59,6 +59,24 @@ test.describe("lens showcase", () => {
     await expect(nav.locator('.turret-ring a[href="/lab"]')).toBeFocused();
   });
 
+  test("with motion off a click on an objective lands on its page", async ({
+    page,
+    isMobile,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    // Off centre, so a swing on the press would move it out from under
+    // the pointer. A phone shows one either side; a wide header two.
+    const href = isMobile ? "/projects" : "/work";
+    await nav.locator(`.turret-ring a[href="${href}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await expect(nav.locator("[aria-current=page]")).toHaveAttribute(
+      "href",
+      href
+    );
+  });
+
   test("a 404 puts no page in the beam and shows the empty rack", async ({
     page,
   }) => {

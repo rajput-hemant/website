@@ -6,9 +6,11 @@ import { useCopyEmail } from "@/components/semantic/copy-email/use-copy-email";
 export function CopyEmail({
   email,
   className,
+  "data-print": print,
 }: {
   email: string;
   className?: string;
+  "data-print"?: "hide";
 }) {
   const { copied, copy } = useCopyEmail(email, 1600);
   return (
@@ -17,6 +19,7 @@ export function CopyEmail({
       onClick={() => void copy()}
       title={email}
       data-voice="ring"
+      data-print={print}
       className={className}
     >
       Copy email
