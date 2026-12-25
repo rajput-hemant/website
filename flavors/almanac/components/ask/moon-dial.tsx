@@ -233,6 +233,7 @@ export function MoonDial({
     carryDate(yearOf(nightDate(at).getTime()), "moon dial", nightLabel(at));
   };
   const night = turned ?? tonight;
+  const rootRef = React.useRef<HTMLDivElement>(null);
   const clamp = (n: number) => Math.max(range.min, Math.min(range.max, n));
   const setValue = (n: number) => setNight(clamp(Math.round(n)));
   const { surfaceRef, dragging } = useRimTurn(night, (start, turned) =>
@@ -285,6 +286,7 @@ export function MoonDial({
 
   return (
     <div
+      ref={rootRef}
       className={cn(
         "grid gap-x-8 gap-y-3 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start",
         className
@@ -451,7 +453,14 @@ export function MoonDial({
           <button
             type="button"
             disabled={night === tonight}
-            onClick={() => setNight(null)}
+            onClick={() => {
+              // The button leaves once it is tonight again: hand focus to
+              // the range first, or it falls to the page.
+              rootRef.current
+                ?.querySelector<HTMLInputElement>('input[type="range"]')
+                ?.focus({ preventScroll: true });
+              setNight(null);
+            }}
             className="flex min-h-11 items-center px-3 italic-serif text-ink underline decoration-accent underline-offset-[0.2em] disabled:invisible"
           >
             Back to tonight

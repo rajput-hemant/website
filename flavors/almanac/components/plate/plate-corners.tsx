@@ -23,12 +23,15 @@ export function PlateCorners({
         {text.tr}
       </span>
       <span
-        data-plate-corner
+        data-plate-corner="foot"
         className={cn(corner, "bottom-2.5 left-3 max-sm:hidden")}
       >
         {text.bl}
       </span>
-      <span data-plate-corner className={cn(corner, "right-3 bottom-2.5")}>
+      <span
+        data-plate-corner="foot"
+        className={cn(corner, "right-3 bottom-2.5")}
+      >
         {text.br}
       </span>
     </div>

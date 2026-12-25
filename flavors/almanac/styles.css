@@ -1344,6 +1344,15 @@
 
   /* The abstract sets its print sizes in points: body 9.25pt, nothing under 8pt, one leaf. */
 
+  /* No row breaks over two leaves, and a table never leaves one row alone. */
+  main tr {
+    break-inside: avoid;
+  }
+
+  main tbody tr:last-child {
+    break-before: avoid;
+  }
+
   /* Heads stay with what follows them; short tables print whole. */
   main h2,
   main h3,
@@ -1497,6 +1506,15 @@
 }
 
 /*
+ * A press and drag across the plate turns or does nothing; it never
+ * selects the page's text, live sky or still engraving.
+ */
+.plate-figure [data-scene-slot] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/*
  * Stepping outside: on a wide screen the frontispiece's plate leaves its
  * column and opens across the page above the name, as large as the window
  * lets a 4:3 sky stand with its caption in view. Same drawing, same
@@ -1515,8 +1533,9 @@
   .frontispiece > .plate-figure[data-outside] {
     grid-column: 1 / -1;
     order: -1;
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
+    /* The layout width, without the scrollbar's gutter that 100vw counts. */
+    width: var(--page-w, 100vw);
+    margin-inline: calc(50% - var(--page-w, 100vw) / 2);
     scroll-margin-top: 0;
   }
 
@@ -1532,6 +1551,11 @@
 
   .plate-figure[data-outside] > :is(figcaption, fieldset) {
     padding-inline: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  /* The lower corner prints stand clear of the land, not in holes in it. */
+  .plate-figure[data-outside] [data-plate-corner="foot"] {
+    bottom: calc(clamp(4rem, 11svh, 6.5rem) + 0.5rem);
   }
 }
 

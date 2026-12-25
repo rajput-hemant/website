@@ -658,6 +658,38 @@ test.describe("almanac: the dial of the log and the moon on the desk", () => {
     ).toHaveAttribute("aria-valuetext", /10 May 2031, tonight/);
   });
 
+  test("Back to tonight hands focus to the dial's range", async ({ page }) => {
+    await gotoSettled(page, "/ask");
+    const dial = page.getByRole("slider", {
+      name: /Turn the dial a night at a time/,
+    });
+    await dial.focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.getByRole("button", { name: "Back to tonight" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(dial).toBeFocused();
+  });
+
+  test("a drag across the plate selects no text, live sky or not", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse drag");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    const box = await page.locator("[data-scene-slot]").first().boundingBox();
+    if (!box) throw new Error("no plate");
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.3);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.8, {
+      steps: 8,
+    });
+    await page.mouse.up();
+    expect(
+      await page.evaluate(() => window.getSelection()?.toString() ?? "")
+    ).toBe("");
+  });
+
   test("the moon dial turns night by night and steps the phases", async ({
     page,
   }) => {
@@ -1099,6 +1131,32 @@ test.describe("almanac: one date, a turned moon, a tilted orrery, the land outsi
     await expect
       .poll(async () => (await slot.boundingBox())?.width ?? 0)
       .toBeGreaterThan(1400);
+    // Edge to edge of the page, not of 100vw, and the lower corner prints
+    // above the land.
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const box = document
+            .querySelector("[data-scene-slot]")
+            ?.getBoundingClientRect();
+          return box
+            ? [
+                Math.round(box.x),
+                Math.round(box.width - document.body.clientWidth),
+              ]
+            : null;
+        })
+      )
+      .toEqual([0, 0]);
+    const land = await page.locator(".skyline").boundingBox();
+    for (const chip of await page
+      .locator('[data-plate-corner="foot"]:visible')
+      .all()) {
+      const box = await chip.boundingBox();
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(
+        land?.y ?? 0
+      );
+    }
     await expect(page.locator(".skyline")).toBeVisible();
     await expect(page.locator(".skyline-mark").first()).toBeAttached();
     // Nothing is left transitioning, and the page does not scroll sideways.

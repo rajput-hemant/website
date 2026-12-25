@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EphemerisTable } from "@/flavors/almanac/components/almanac/ephemeris-table";
 import { FigureCard } from "@/flavors/almanac/components/almanac/figure-card";
+import { PageWidth } from "@/flavors/almanac/components/plate/page-width";
 import { Plate } from "@/flavors/almanac/components/plate/plate";
 import { StateLegend } from "@/flavors/almanac/components/plate/state-mark";
 import { Page } from "@/flavors/almanac/components/site/page";
@@ -60,6 +61,7 @@ export default async function HomePage() {
 
   return (
     <Page>
+      <PageWidth />
       <Container className="frontispiece grid gap-x-14 gap-y-10 pt-[clamp(1.75rem,1rem+2.4vw,3.25rem)] lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <p className="caps">
