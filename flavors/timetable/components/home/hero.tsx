@@ -75,7 +75,9 @@ export function Hero({
         <figure className="mx-auto w-full max-w-lg lg:col-span-5 lg:max-w-none">
           <SceneSlot route="home" size="hero" board={board} />
           <figcaption className="mt-3 font-mono text-mono-xs leading-snug font-medium tracking-[0.05em] text-ink-faint uppercase lg:text-right">
-            Split-flap indicator: it turns to what you point at.
+            Split-flap indicator: it turns to what you{" "}
+            <span className="hidden fine:inline">point at.</span>
+            <span className="fine:hidden">touch.</span>
             <span className="hidden fine:inline"> Drag to swing it.</span>
           </figcaption>
         </figure>

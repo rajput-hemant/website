@@ -1348,6 +1348,24 @@
     padding: 0 !important;
   }
 
+  /* Paper drops backgrounds, so a filled button would print white on white. */
+  main a.press {
+    background: none !important;
+    color: black !important;
+    box-shadow: inset 0 0 0 1px currentcolor !important;
+  }
+
+  main a.press * {
+    color: inherit !important;
+  }
+
+  /* The service sheet reads in full: every bridge's section, seated or not. */
+  .bridge-panel {
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
+    transition: none;
+  }
+
   /* Paper is the dial side: every light-dark() token resolves to its light
      value, whichever side the reader was looking at. */
   :root,

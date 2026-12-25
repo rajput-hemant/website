@@ -133,3 +133,5 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+A project page prints every section, seated or not, with no screws, turn captions or other screen controls.

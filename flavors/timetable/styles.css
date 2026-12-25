@@ -131,48 +131,9 @@
  * choice or the OS), not prefers-color-scheme, so an explicit choice wins
  * either way. Without the script, the OS decides.
  */
-[data-theme="dark"] {
-  --color-ground: #0f1316;
-  --color-surface: #161b1f;
-  --color-ink: #eceff2;
-  --color-ink-soft: #a3adb6;
-  --color-ink-faint: #8e99a2;
-  --color-rule: rgb(236 239 242 / 0.14);
-  --color-rule-strong: #eceff2;
-  --color-sign: #070a0c;
-  --color-board: #080b0d;
-  --color-cell: #1c2227;
-  --color-cell-deep: #171c20;
-  --color-focus: #ffc20e;
-  --color-danger: #ff7b72;
-  --color-line-1: #ff5e52;
-  --color-line-2: #b67edb;
-  --color-line-3: #4c9bea;
-  --color-line-4: #2fb47a;
-  --color-line-5: #f59a3a;
-  --color-line-6: #c8925e;
-  --color-line-7: #3cc6cf;
-  --color-line-8: #f06aaf;
-  --color-badge-ink: #0f1316;
-  --color-housing: #2a3138;
-  --color-housing-side: #1c2227;
-  --color-housing-top: #3d464f;
-  --color-housing-edge: #6b7783;
-  --color-deck: #7a8692;
-  --color-bezel: #39424a;
-  --color-face-top: #232a30;
-  --color-face-bottom: #181d21;
-  --color-rim: #93a2ae;
-  --color-rail: #4a545d;
-  --color-stripe: #46505a;
-  --shadow-board:
-    0 1px 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
-  --shadow-lift:
-    0 18px 40px -18px rgb(0 0 0 / 0.7), 0 2px 8px -2px rgb(0 0 0 / 0.5);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
+/* Screen only: paper prints in the day ink whichever theme is on screen. */
+@media screen {
+  [data-theme="dark"] {
     --color-ground: #0f1316;
     --color-surface: #161b1f;
     --color-ink: #eceff2;
@@ -194,6 +155,46 @@
     --color-line-6: #c8925e;
     --color-line-7: #3cc6cf;
     --color-line-8: #f06aaf;
+    --color-badge-ink: #0f1316;
+    --color-housing: #2a3138;
+    --color-housing-side: #1c2227;
+    --color-housing-top: #3d464f;
+    --color-housing-edge: #6b7783;
+    --color-deck: #7a8692;
+    --color-bezel: #39424a;
+    --color-face-top: #232a30;
+    --color-face-bottom: #181d21;
+    --color-rim: #93a2ae;
+    --color-rail: #4a545d;
+    --color-stripe: #46505a;
+    --shadow-board:
+      0 1px 0 rgb(255 255 255 / 0.05) inset, 0 30px 60px -30px rgb(0 0 0 / 0.8);
+    --shadow-lift:
+      0 18px 40px -18px rgb(0 0 0 / 0.7), 0 2px 8px -2px rgb(0 0 0 / 0.5);
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-ground: #0f1316;
+    --color-surface: #161b1f;
+    --color-ink: #eceff2;
+    --color-ink-soft: #a3adb6;
+    --color-ink-faint: #8e99a2;
+    --color-rule: rgb(236 239 242 / 0.14);
+    --color-rule-strong: #eceff2;
+    --color-sign: #070a0c;
+    --color-board: #080b0d;
+    --color-cell: #1c2227;
+    --color-cell-deep: #171c20;
+    --color-focus: #ffc20e;
+    --color-danger: #ff7b72;
+    --color-line-1: #ff5e52;
+    --color-line-2: #b67edb;
+    --color-line-3: #4c9bea;
+    --color-line-4: #2fb47a;
+    --color-line-5: #f59a3a;
+    --color-line-6: #c8925e;
     --color-line-7: #3cc6cf;
     --color-line-8: #f06aaf;
     --color-badge-ink: #0f1316;
@@ -445,6 +446,29 @@
   body {
     background: white;
     color: black;
+  }
+
+  /* A link prints as its words and its address, not as a button. */
+  main a[data-print-url] {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: black;
+  }
+
+  main a[data-print-url]::after {
+    content: " " attr(href);
+    font-weight: 400;
+  }
+
+  /* Sign panels are white on dark; paper keeps the words, not the panel. */
+  main .bg-sign,
+  main .bg-sign * {
+    color: black !important;
   }
 }
 

@@ -632,7 +632,18 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
  * two-plate title the only colour, no captions for figures that do not
  * print, no buttons, the neighbours' nav dropped, tickets kept whole.
  */
+/* The title sheet's margins; the resume's own stylesheet sets the same. */
+@page {
+  margin: 12mm 14mm;
+}
+
 @media print {
+  /* Paper takes ink: a screen blend adds light and would blank the plates. */
+  :root,
+  :root[data-theme] {
+    --blend: multiply;
+  }
+
   main,
   main * {
     color: black !important;

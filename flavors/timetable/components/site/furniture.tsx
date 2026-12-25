@@ -178,7 +178,11 @@ function PlatformArrows({ platform }: { platform: string }) {
   const arrow =
     "grid size-11 place-items-center rounded-[4px] border-[2.5px] border-rule-strong text-lg font-extrabold transition-colors fine:hover:border-signal fine:hover:bg-signal fine:hover:text-signal-ink";
   return (
-    <nav aria-label="Neighbouring platforms" className="flex gap-2">
+    <nav
+      aria-label="Neighbouring platforms"
+      data-print="hide"
+      className="flex gap-2"
+    >
       {previous ? (
         <Link
           href={previous.href}

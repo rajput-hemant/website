@@ -316,7 +316,11 @@ export function NetworkExplorer({
           className="mt-3 font-mono text-mono-xs text-ink-soft"
         >
           Lines are shared technologies; a station on several lines is an
-          interchange. Point at or tab to a station for its card.
+          interchange.{" "}
+          <span className="hidden fine:inline">
+            Point at or tab to a station for its card.
+          </span>
+          <span className="fine:hidden">Tap a station for its card.</span>
         </p>
         <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[24rem_minmax(0,1fr)]">
           <div
