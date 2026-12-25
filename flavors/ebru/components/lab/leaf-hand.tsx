@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { turnForDrag } from "@/flavors/ebru/lib/leaf";
+import { shownTurn, turnForDrag } from "@/flavors/ebru/lib/leaf";
 import { cssVars } from "@/flavors/ebru/lib/utils";
 
 /** Pixels a press travels before it turns a leaf (a touch: sideways only). */
@@ -18,15 +18,18 @@ type Press = {
   turning: boolean;
   moved: boolean;
   turn: number;
+  /** Let go upright: the leaf is falling on its own, the hand still down. */
+  dropped: boolean;
 };
 
 /**
  * The pattern book's hand: the leaves bound at the left edge, one open,
  * those before it turned over (`data-state`), and the open one's controls.
- * A sideways drag on the open leaf takes its edge and turns it over
- * (leftward) or brings the last one back (rightward), following the hand,
- * and on letting go it falls the rest of the way or back (a CSS
- * transition, so it settles and stops). A vertical swipe scrolls the page.
+ * A sideways drag on the open leaf takes its edge and lifts it (leftward)
+ * or picks the last one up at the spine (rightward), following the hand
+ * as far as upright: there it is let go and falls the rest of the way,
+ * onto the turned leaves at the spine or back open (a CSS transition, so
+ * it settles and stops). Let go sooner, it falls whichever way it leans. A vertical swipe scrolls the page.
  * The buttons and the ribbons do the same from the keyboard; only the open
  * leaf can be reached, the rest are inert. With motion off a leaf turns at
  * once.
@@ -58,11 +61,7 @@ export function LeafHand({
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("pointermove", move);
       if (!p?.turning) return;
-      el.removeAttribute("data-turning");
-      leafEl(p.leaf)?.style.removeProperty("--turn");
-      if (commit && p.turn > 0.3) {
-        setAt(p.way === 1 ? p.leaf + 1 : p.leaf);
-      }
+      if (!p.dropped) settle(p, commit && p.turn > 0.3);
       // A mouse that dragged a leaf never also follows a link let go on.
       if (!p.touch && p.moved) {
         const swallow = (e: MouseEvent) => {
@@ -76,6 +75,12 @@ export function LeafHand({
         );
       }
     };
+    /** The leaf let go: it falls over (or back) by itself from where it is. */
+    function settle(p: Press, over: boolean) {
+      el.removeAttribute("data-turning");
+      leafEl(p.leaf)?.style.removeProperty("--turn");
+      if (over) setAt(p.way === 1 ? p.leaf + 1 : p.leaf);
+    }
     function up(e: PointerEvent) {
       if (press && e.pointerId === press.id) end(true);
     }
@@ -104,11 +109,19 @@ export function LeafHand({
         p.leaf = leaf;
         if (p.turning) el.setAttribute("data-turning", "");
       }
-      if (!p.turning) return;
+      if (!p.turning || p.dropped) return;
       p.turn = turnForDrag(dx, el.clientWidth, p.way);
-      // Over: 0 to 1; back: from 1 down to 0.
-      const shown = p.way === 1 ? p.turn : 1 - p.turn;
-      leafEl(p.leaf)?.style.setProperty("--turn", String(shown));
+      if (p.turn >= 1) {
+        // Upright: the hand lets it go, and it falls the rest of the way.
+        // The press stays, so a mouse let go later still clicks nothing.
+        p.dropped = true;
+        settle(p, true);
+        return;
+      }
+      leafEl(p.leaf)?.style.setProperty(
+        "--turn",
+        String(shownTurn(p.turn, p.way))
+      );
     }
     const down = (e: PointerEvent) => {
       if (press || e.button !== 0) return;
@@ -122,6 +135,7 @@ export function LeafHand({
         turning: false,
         moved: false,
         turn: 0,
+        dropped: false,
       };
       window.addEventListener("pointerup", up);
       window.addEventListener("pointercancel", cancel);
@@ -143,7 +157,10 @@ export function LeafHand({
       <div
         ref={book}
         className="eb-pbook"
-        style={cssVars({ "--under": String(Math.min(3, count - at - 1)) })}
+        style={cssVars({
+          "--under": String(Math.min(3, count - at - 1)),
+          "--over": String(Math.min(3, at)),
+        })}
       >
         {leaves.map((leaf, i) => (
           <div

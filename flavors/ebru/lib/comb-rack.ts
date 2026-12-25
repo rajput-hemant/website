@@ -54,13 +54,18 @@ export function combed(x0: number, combX: number, pull: number): number {
   return x0 + Math.min(Math.max(combX - x0, 0), pull);
 }
 
-/** The comb's x for a draw 0 (not yet in the strip) to 1 (passed through). */
+/**
+ * The comb's x for a draw 0 (waiting at the strip's left edge) to 1 (its
+ * tines at the right edge), so it travels with the range's thumb. The ink
+ * it carries the last stretch is gathered at the edge, as a comb drawn to
+ * a tray's wall gathers it.
+ */
 export const combAt = (draw: number) =>
-  -8 + Math.min(1, Math.max(0, draw)) * (STRIP_W + REACH + 16);
+  -8 + Math.min(1, Math.max(0, draw)) * (STRIP_W + 16);
 
 /** The draw (0 to 1) for a comb at x, the inverse of `combAt`. */
 export const drawFor = (x: number) =>
-  Math.min(1, Math.max(0, (x + 8) / (STRIP_W + REACH + 16)));
+  Math.min(1, Math.max(0, (x + 8) / (STRIP_W + 16)));
 
 /** Rows the stripes' edges are traced at: a few to every gap between tines. */
 export const rowsFor = (comb: CombShape) =>

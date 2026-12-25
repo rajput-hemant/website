@@ -1,4 +1,4 @@
-import { TURN_REACH, turnForDrag } from "@/flavors/ebru/lib/leaf";
+import { shownTurn, TURN_REACH, turnForDrag } from "@/flavors/ebru/lib/leaf";
 import { gestureOf } from "@/flavors/ebru/lib/marbling/hand";
 import { describe, expect, it } from "vitest";
 
@@ -13,6 +13,15 @@ describe("turning a leaf of the pattern book", () => {
     expect(turnForDrag(-80, 400, -1)).toBe(0);
     expect(turnForDrag(-2000, 400, 1)).toBe(1);
     expect(turnForDrag(-10, 0, 1)).toBeLessThanOrEqual(1);
+  });
+
+  it("holds a leaf no further than upright: over it rises, back it is laid down", () => {
+    expect(shownTurn(0, 1)).toBe(0);
+    expect(shownTurn(1, 1)).toBe(0.5);
+    expect(shownTurn(0, -1)).toBe(0.5);
+    expect(shownTurn(1, -1)).toBe(0);
+    expect(shownTurn(0.5, 1)).toBeCloseTo(0.25);
+    expect(shownTurn(3, 1)).toBe(0.5);
   });
 });
 

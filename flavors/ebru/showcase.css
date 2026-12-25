@@ -1993,7 +1993,7 @@
   .eb-rest-rail {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.35rem;
     width: 100%;
     padding: 0.4rem 0.5rem 0.9rem;
@@ -2051,6 +2051,7 @@
   }
 
   .eb-rest-name {
+    white-space: nowrap;
     font-family: var(--font-ui, inherit);
     font-size: 0.72rem;
     letter-spacing: 0.08em;
@@ -2121,9 +2122,106 @@
     text-align: center;
   }
 
-  @media (width >= 48rem) {
-    .eb-rest-wide .eb-rest-says {
-      min-height: 1.5em;
+  /*
+   * The tool in hand used once, from the keyboard: a word in what the rest
+   * says, beside the sentence (outside its live region).
+   */
+  .eb-rest-use {
+    display: inline-block;
+    padding: 0.15rem 0.1rem;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.25em;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .eb-rest-use:hover {
+      color: var(--color-accent);
+    }
+  }
+
+  /*
+   * A fresh sheet at the rail's end, set a little apart from the tools:
+   * not a tool to hold, a press that pulls the sheet again.
+   */
+  .eb-rest-paper::before {
+    content: "";
+    position: absolute;
+    inset: 0.4rem auto 0.6rem calc(-0.5 * var(--rest-gap, 0.35rem));
+    border-left: 1px dashed var(--color-line-strong);
+  }
+
+  .eb-rest-wide .eb-rest-rail {
+    --rest-gap: clamp(0.5rem, 3vw, 3rem);
+  }
+
+  .eb-rest-tool.eb-rest-paper:active .eb-rest-art {
+    translate: 0 -0.35rem;
+  }
+
+  .eb-sheet {
+    fill: color-mix(in srgb, var(--color-leaf) 88%, white);
+    stroke: var(--color-leaf-edge);
+    stroke-width: 1;
+  }
+
+  .eb-sheet-under {
+    fill: color-mix(in srgb, var(--color-leaf) 80%, var(--color-lift-tray));
+    stroke: var(--color-leaf-edge);
+    stroke-width: 1;
+  }
+
+  .eb-sheet-lift {
+    fill: color-mix(in srgb, var(--color-leaf-edge) 70%, var(--color-leaf));
+  }
+
+  /*
+   * The home bath on a wide screen: the bath and its rest in one column,
+   * sized so the rest lies at the foot of the first screen, and the
+   * caption beside the bath's near edge as a plate's caption is.
+   */
+  @media (width >= 64rem) {
+    .eb-bath-tools {
+      display: grid;
+      grid-template-columns:
+        minmax(
+          0,
+          min(calc(100% - 20rem), max(40rem, calc((100svh - 32rem) * 2)))
+        )
+        minmax(0, 1fr);
+      column-gap: clamp(2rem, 4vw, 4rem);
+    }
+
+    .eb-bath-tools > .eb-stage {
+      grid-area: 1 / 1;
+    }
+
+    /*
+     * The rest's rail lies under the bath, and what it says (how to work
+     * the size, the tool in hand) heads the column beside it.
+     */
+    .eb-bath-tools > .eb-rest {
+      display: contents;
+    }
+
+    .eb-bath-tools .eb-rest-rail {
+      grid-area: 2 / 1;
+      margin-top: 0.75rem;
+    }
+
+    .eb-bath-tools .eb-rest-says {
+      grid-area: 1 / 2;
+      align-self: start;
+      max-width: 34ch;
+      min-height: 0;
+      text-align: left;
+    }
+
+    .eb-bath-tools > figcaption {
+      grid-area: 1 / 2;
+      align-self: end;
     }
   }
 
@@ -2301,10 +2399,58 @@
 
     .eb-resume-top > .eb-combs {
       gap: 0.75rem;
-      margin: clamp(1.5rem, 0.5rem + 3vw, 3.5rem) 0 0;
+      margin: 1rem 0 0;
       max-width: none;
       padding-block: 1.25rem;
     }
+  }
+
+  /*
+   * The rack's body (rail, strip, range, readout) in the card's own grid;
+   * below lg it is folded away until the reader opens it.
+   */
+  .eb-combs-body {
+    display: grid;
+    gap: inherit;
+  }
+
+  @media (width < 64rem) {
+    .eb-combs-body:not([data-open]) {
+      display: none;
+    }
+  }
+
+  .eb-rack-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-accent);
+    text-underline-offset: 0.3em;
+  }
+
+  /* A comb, small, tines down: turned up once the rack is open. */
+  .eb-rack-open-mark {
+    width: 1.1rem;
+    height: 0.8rem;
+    background:
+      linear-gradient(var(--color-lift-tray), var(--color-lift-tray)) 0 0 / 100%
+        3px no-repeat,
+      repeating-linear-gradient(
+          90deg,
+          currentColor 0 1.5px,
+          transparent 1.5px 4px
+        )
+        0 3px / 100% calc(100% - 3px) no-repeat;
+    transition: rotate var(--duration-ui) var(--ease-out);
+  }
+
+  .eb-rack-open[aria-expanded="true"] .eb-rack-open-mark {
+    rotate: 180deg;
   }
 
   /* The rail, the combs hung from it on pegs. */
@@ -2517,6 +2663,7 @@
     overflow-x: clip;
     overflow-y: visible;
     padding-right: calc(var(--under, 0) * 4px);
+    padding-left: calc(var(--over, 0) * 4px);
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
@@ -2531,6 +2678,22 @@
       0 0 0 1px var(--color-leaf-edge),
       -4px 0 0 -1px var(--color-leaf),
       0 1.2rem 2rem -1.5rem rgb(20 14 4 / 0.5);
+  }
+
+  /* The leaves turned over, lying as edges at the spine. */
+  .eb-pbook::after {
+    content: "";
+    position: absolute;
+    inset: 2px auto 2px 0;
+    width: calc(var(--over, 0) * 4px);
+    background: repeating-linear-gradient(
+      90deg,
+      var(--color-leaf-edge) 0 1px,
+      var(--color-leaf) 1px 4px
+    );
+    box-shadow: 1px 0 2px rgb(20 14 4 / 0.25);
+    transition: width var(--duration-ui) var(--ease-out);
+    pointer-events: none;
   }
 
   .eb-pb-leaf {
@@ -2550,6 +2713,23 @@
       transform 640ms var(--ease-out),
       visibility 0s linear 0s;
     cursor: grab;
+  }
+
+  /*
+   * The light falls off a leaf as it rises toward upright, so the hand
+   * sees it lift; flat, open, it is unshaded.
+   */
+  .eb-pb-leaf::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgb(20 14 4 / 0.05),
+      rgb(20 14 4 / 0.32)
+    );
+    opacity: min(1, calc(var(--turn) * 2));
+    pointer-events: none;
   }
 
   .eb-pb-leaf[data-state="turned"] {
@@ -2785,7 +2965,9 @@
     perspective: none;
   }
 
-  .eb-pbook::before {
+  .eb-pbook::before,
+  .eb-pbook::after,
+  .eb-pb-leaf::after {
     display: none;
   }
 

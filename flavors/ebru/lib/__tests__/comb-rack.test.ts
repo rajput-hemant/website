@@ -54,7 +54,9 @@ describe("the comb rack", () => {
     for (const draw of [0, 0.25, 0.5, 1])
       expect(drawFor(combAt(draw))).toBeCloseTo(draw);
     expect(combAt(0)).toBeLessThan(0);
-    expect(combAt(1)).toBeGreaterThan(STRIP_W + REACH);
+    // Edge to edge, so the comb travels with the range's thumb.
+    expect(combAt(1)).toBe(STRIP_W + 8);
+    expect(combAt(0.5)).toBeCloseTo(STRIP_W / 2);
   });
 
   it("covers the strip with stripes of pots and paper in turn", () => {

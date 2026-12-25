@@ -36,6 +36,45 @@ function Part({
 }
 
 /**
+ * The sheet's own line: what it is, where else it is kept, and its print
+ * button. Over the sheet, or (the resume page) at the foot of its heading,
+ * so the sheet itself starts sooner.
+ */
+export function ResumeBar({
+  resumeUrl,
+  className,
+}: {
+  resumeUrl?: string | undefined;
+  className?: string;
+}) {
+  return (
+    <div
+      data-print="hide"
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-4",
+        className
+      )}
+    >
+      <p className="label">An A4 sheet, ready to print</p>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        {resumeUrl ? (
+          <a
+            href={safeHref(resumeUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center font-medium underline decoration-accent underline-offset-[0.2em]"
+          >
+            Also on {hostedResumeLabel(resumeUrl)}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : null}
+        <PrintButton />
+      </div>
+    </div>
+  );
+}
+
+/**
  * The curriculum vitae: the resume on one clean sheet of paper in both
  * themes, black on white on paper. The real name heads it, as a resume must.
  */
@@ -45,7 +84,11 @@ export function ResumeDocument({
   projects,
   skills,
   education,
-}: ResumeData) {
+  bar = true,
+}: ResumeData & {
+  /** The sheet's line over it; off where the page sets it elsewhere. */
+  bar?: boolean;
+}) {
   const contact = [
     profile.location,
     profile.email,
@@ -55,27 +98,12 @@ export function ResumeDocument({
   ];
   const host = publicHost(site.url);
   return (
-    <Container className="mt-12 print:mt-0 print:px-0">
-      <div
-        data-print="hide"
-        className="flex flex-wrap items-center justify-between gap-4 pb-6"
-      >
-        <p className="label">An A4 sheet, ready to print</p>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {profile.resumeUrl ? (
-            <a
-              href={safeHref(profile.resumeUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center font-medium underline decoration-accent underline-offset-[0.2em]"
-            >
-              Also on {hostedResumeLabel(profile.resumeUrl)}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          ) : null}
-          <PrintButton />
-        </div>
-      </div>
+    <Container
+      className={cn(bar ? "mt-12" : "mt-8 lg:mt-6", "print:mt-0 print:px-0")}
+    >
+      {bar ? (
+        <ResumeBar resumeUrl={profile.resumeUrl} className="pb-6" />
+      ) : null}
       <article
         style={{ colorScheme: "light" }}
         className={cn(

@@ -85,8 +85,12 @@ function RackComb({ tines, taken }: { tines: number; taken: boolean }) {
 export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
   const [chosen, setChosen] = React.useState(0);
   const [draw, setDraw] = React.useState(0);
+  // On a phone the rack folds to its heading until opened (CSS: from lg it
+  // is always open, and the button is gone), so the sheet comes soon.
+  const [open, setOpen] = React.useState(false);
   const strip = React.useRef<SVGSVGElement>(null);
   const clip = `eb-strip-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const body = `${clip}-body`;
   const group = groups[chosen];
   const comb = React.useMemo(() => combOf(group?.items.length ?? 1), [group]);
   const paths = React.useMemo(() => stripePaths(comb, draw), [comb, draw]);
@@ -171,8 +175,8 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
   }, []);
 
   if (!group) return null;
-  // The stripes follow `combAt` past the strip; the drawn comb parks on it.
-  const combX = Math.min(combAt(draw), STRIP_W + 8);
+  // The comb and the range's thumb travel together, edge to edge.
+  const combX = combAt(draw);
   const percent = Math.round(draw * 100);
   return (
     <section aria-labelledby="combs-heading" className="eb-combs">
@@ -186,123 +190,143 @@ export function CombRack({ groups }: { groups: readonly SkillGroup[] }) {
           {groups.length} combs, a tine for each skill. Take one down and draw
           it through the stripes: the more tines, the finer it combs.
         </p>
-      </div>
-      <div role="group" aria-label="Combs" className="eb-rack-rail">
-        {groups.map((g, i) => (
-          <button
-            key={g.id}
-            type="button"
-            aria-pressed={i === chosen}
-            onClick={() => setChosen(i)}
-            className="eb-rack-hook press"
-            style={cssVars({ "--pot": potOf(i) })}
-          >
-            <RackComb
-              tines={Math.max(1, g.items.length)}
-              taken={i === chosen}
-            />
-            <span className="eb-rack-tag">
-              <span className="eb-rack-name">{g.title}</span>
-              <span className="eb-rack-count">
-                {g.items.length} {g.items.length === 1 ? "tine" : "tines"}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-      <div className="eb-strip-wrap">
-        <svg
-          ref={strip}
-          aria-hidden
-          viewBox={`0 0 ${STRIP_W} ${STRIP_H}`}
-          preserveAspectRatio="none"
-          className="eb-strip"
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={body}
+          onClick={() => setOpen((o) => !o)}
+          className="eb-rack-open press lg:hidden"
         >
-          <defs>
-            <clipPath id={clip}>
-              <rect width={STRIP_W} height={STRIP_H} />
-            </clipPath>
-          </defs>
-          <g clipPath={`url(#${clip})`}>
-            {paths.map((d, k) => (
-              <path key={edges[k] ?? k} d={d} fill={ink(stripeInk(k, pots))} />
-            ))}
-          </g>
-          {/*
+          <span aria-hidden className="eb-rack-open-mark" />
+          {open ? "Hang the combs back up" : "Take a comb down"}
+        </button>
+      </div>
+      <div
+        id={body}
+        data-open={open ? "" : undefined}
+        className="eb-combs-body"
+      >
+        <div role="group" aria-label="Combs" className="eb-rack-rail">
+          {groups.map((g, i) => (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={i === chosen}
+              onClick={() => setChosen(i)}
+              className="eb-rack-hook press"
+              style={cssVars({ "--pot": potOf(i) })}
+            >
+              <RackComb
+                tines={Math.max(1, g.items.length)}
+                taken={i === chosen}
+              />
+              <span className="eb-rack-tag">
+                <span className="eb-rack-name">{g.title}</span>
+                <span className="eb-rack-count">
+                  {g.items.length} {g.items.length === 1 ? "tine" : "tines"}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="eb-strip-wrap">
+          <svg
+            ref={strip}
+            aria-hidden
+            viewBox={`0 0 ${STRIP_W} ${STRIP_H}`}
+            preserveAspectRatio="none"
+            className="eb-strip"
+          >
+            <defs>
+              <clipPath id={clip}>
+                <rect width={STRIP_W} height={STRIP_H} />
+              </clipPath>
+            </defs>
+            <g clipPath={`url(#${clip})`}>
+              {paths.map((d, k) => (
+                <path
+                  key={edges[k] ?? k}
+                  d={d}
+                  fill={ink(stripeInk(k, pots))}
+                />
+              ))}
+            </g>
+            {/*
             The comb in the hand, seen from above: its wooden back trailing
             the stroke, a steel tine for each skill reaching into the size,
             and its shadow on the stripes.
           */}
-          <g
-            className="eb-strip-comb"
-            transform={`translate(${Math.round(combX * 10) / 10} 0)`}
-          >
-            <rect
-              className="eb-strip-comb-shadow"
-              x="-15"
-              y="-4"
-              width="12"
-              height={STRIP_H + 8}
-              rx="3"
-            />
-            <path
-              className="eb-strip-tines"
-              d={comb.tines
-                .map((y) => {
-                  const t = Math.round(y * 10) / 10;
-                  return `M-11 ${t}H0`;
-                })
-                .join("")}
-            />
-            {comb.tines.map((y) => (
-              <circle
-                key={y}
-                cx="0"
-                cy={Math.round(y * 10) / 10}
-                r="1.6"
-                className="eb-strip-tip"
+            <g
+              className="eb-strip-comb"
+              transform={`translate(${Math.round(combX * 10) / 10} 0)`}
+            >
+              <rect
+                className="eb-strip-comb-shadow"
+                x="-15"
+                y="-4"
+                width="12"
+                height={STRIP_H + 8}
+                rx="3"
               />
-            ))}
-            <rect
-              className="eb-strip-back"
-              x="-19"
-              y="-6"
-              width="9"
-              height={STRIP_H + 12}
-              rx="2.5"
-            />
-          </g>
-        </svg>
-      </div>
-      {/*
+              <path
+                className="eb-strip-tines"
+                d={comb.tines
+                  .map((y) => {
+                    const t = Math.round(y * 10) / 10;
+                    return `M-11 ${t}H0`;
+                  })
+                  .join("")}
+              />
+              {comb.tines.map((y) => (
+                <circle
+                  key={y}
+                  cx="0"
+                  cy={Math.round(y * 10) / 10}
+                  r="1.6"
+                  className="eb-strip-tip"
+                />
+              ))}
+              <rect
+                className="eb-strip-back"
+                x="-19"
+                y="-6"
+                width="9"
+                height={STRIP_H + 12}
+                rx="2.5"
+              />
+            </g>
+          </svg>
+        </div>
+        {/*
         The range runs the strip's width under it, so thumb and comb travel
         together. A finger on it acts only on a tap or a sideways draw; an
         upright swipe scrolls the page (useRangeScrub).
       */}
-      <div {...scrub} className="eb-strip-scrub">
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={percent}
-          aria-label="Draw the comb"
-          aria-valuetext={`${group.title} comb, ${percent} percent across`}
-          onChange={(e) => setDraw(Number(e.target.value) / 100)}
-          className="eb-strip-range"
-        />
-      </div>
-      <div className="eb-strip-controls">
-        {/* Every group's line, unseen, holds the longest's height: no shift. */}
-        <div className="eb-strip-read text-sm text-soft">
-          {groups.map((g) => (
-            <p key={g.id} aria-hidden className="invisible">
-              <Tines group={g} />
+        <div {...scrub} className="eb-strip-scrub">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={percent}
+            aria-label="Draw the comb"
+            aria-valuetext={`${group.title} comb, ${percent} percent across`}
+            onChange={(e) => setDraw(Number(e.target.value) / 100)}
+            className="eb-strip-range"
+          />
+        </div>
+        <div className="eb-strip-controls">
+          {/* Every group's line, unseen, holds the longest's height: no shift. */}
+          <div className="eb-strip-read text-sm text-soft">
+            {groups.map((g) => (
+              <p key={g.id} aria-hidden className="invisible">
+                <Tines group={g} />
+              </p>
+            ))}
+            <p aria-live="polite">
+              <Tines group={group} />
             </p>
-          ))}
-          <p aria-live="polite">
-            <Tines group={group} />
-          </p>
+          </div>
         </div>
       </div>
     </section>

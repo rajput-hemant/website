@@ -7,6 +7,10 @@ import {
   onTool,
   type Tool,
 } from "@/flavors/ebru/lib/marbling/hand";
+import {
+  request,
+  type BathRequest,
+} from "@/flavors/ebru/lib/marbling/requests";
 import { cn } from "@/flavors/ebru/lib/utils";
 
 import { useRootData } from "@/components/semantic/use-root-data";
@@ -19,19 +23,29 @@ const TOOLS: { tool: Laid; name: string }[] = [
   { tool: "drops", name: "Drops" },
 ];
 
+/**
+ * The tool in hand used once from a button (the keyboard's and the screen
+ * reader's way to work the bath): what it asks of the bath, and its name.
+ */
+const USE: Record<Laid, { what: BathRequest; label: string; voice: string }> = {
+  stylus: { what: "line", label: "Draw a line", voice: "draught" },
+  comb: { what: "comb", label: "Draw it through", voice: "draught" },
+  drops: { what: "drop", label: "Let a drop fall", voice: "tap" },
+};
+
 /** What the hand holds, said once it changes (fine pointer, then touch). */
 const SAYS: Record<Tool, [string, string]> = {
   hand: [
-    "Pick up a tool, or work the size by hand.",
-    "Pick up a tool, or work the size by hand.",
+    "Pick up a tool, or work the size by hand: move to draw, press to comb, click to drop ink.",
+    "Pick up a tool, or draw a finger sideways through the size; tap to drop ink.",
   ],
   stylus: [
     "The stylus is in hand: move it through the size to draw one line.",
-    "The stylus is in hand: draw a finger sideways through the size.",
+    "The stylus is in hand: draw a finger through the size.",
   ],
   comb: [
     "The comb is in hand: press and draw it through the size.",
-    "The comb is in hand: draw a finger sideways through the size.",
+    "The comb is in hand: draw a finger through the size.",
   ],
   drops: [
     "The brush is loaded: click where a drop should fall.",
@@ -91,6 +105,17 @@ function ToolArt({ tool }: { tool: Laid }) {
   );
 }
 
+/** A fresh sheet lying on the rail, a corner lifted (160 by 40). */
+function PaperArt() {
+  return (
+    <>
+      <path className="eb-sheet-under" d="M30 33 40 11H136L128 33Z" />
+      <path className="eb-sheet" d="M24 30 36 8H130L124 30Z" />
+      <path className="eb-sheet-lift" d="M124 30 130 19 135 25Z" />
+    </>
+  );
+}
+
 /**
  * The tool rest under the home bath: a stylus, a comb and a brush loaded
  * with drops lie on a wooden rail, each a button the reader picks up (and
@@ -98,7 +123,11 @@ function ToolArt({ tool }: { tool: Laid }) {
  * the rest, and over the bath a fine pointer carries it (`[data-held]` in
  * the stage), so the bath does only that tool's work (`hand.ts`). With
  * no live bath (motion off, no WebGL, a device that keeps it still) the
- * tools lie on the rest as a picture, inert. Nothing here runs frames:
+ * tools lie on the rest as a picture, inert. At the rail's end lies a
+ * fresh sheet: pressed, the sheet in the bath is pulled again from a clean
+ * size. With a tool in hand, a button beside what the rest says uses it
+ * once (a line, a pass of the comb, a drop), so the keyboard works the
+ * bath with the same tools as the hand. Nothing here runs frames:
  * the tool in the bath moves only with the pointer's own events.
  */
 export function ToolRest({ className }: { className?: string }) {
@@ -123,7 +152,12 @@ export function ToolRest({ className }: { className?: string }) {
       ?.querySelector<HTMLElement>(".eb-stage");
     const ghost = stage?.querySelector<HTMLElement>("[data-held-ghost]");
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") holdTool("hand");
+      if (e.key !== "Escape") return;
+      // The use button goes with the tool: the keyboard keeps its place.
+      const rest = here.current;
+      if (rest?.querySelector(".eb-rest-use") === document.activeElement)
+        rest?.querySelector<HTMLElement>(`[data-tool="${held}"]`)?.focus();
+      holdTool("hand");
     };
     window.addEventListener("keydown", onKey);
     if (!stage || !ghost)
@@ -155,6 +189,7 @@ export function ToolRest({ className }: { className?: string }) {
   }, [held]);
 
   const [fine, touch] = SAYS[held];
+  const use = held === "hand" ? null : USE[held];
   return (
     <span
       ref={here}
@@ -183,19 +218,45 @@ export function ToolRest({ className }: { className?: string }) {
             <span className="eb-rest-name">{name}</span>
           </button>
         ))}
+        <button
+          type="button"
+          data-voice="pluck"
+          onClick={() => request("again")}
+          className="eb-rest-tool eb-rest-paper press"
+        >
+          <svg aria-hidden viewBox="0 0 160 40" className="eb-rest-art">
+            <PaperArt />
+          </svg>
+          <span className="eb-rest-name">Pull again</span>
+        </button>
       </span>
-      <span aria-live="polite" className="eb-rest-says text-sm text-soft">
-        {live ? (
+      <span className="eb-rest-says text-sm text-soft">
+        <span aria-live="polite">
+          {live ? (
+            <>
+              <span className="fine:hidden">{touch}</span>
+              <span className="hidden fine:inline">
+                {fine}
+                {held !== "hand" ? " Escape puts it back." : ""}
+              </span>
+            </>
+          ) : (
+            "The tools rest by the bath while it is kept still."
+          )}
+        </span>
+        {live && use ? (
           <>
-            <span className="fine:hidden">{touch}</span>
-            <span className="hidden fine:inline">
-              {fine}
-              {held !== "hand" ? " Escape puts it back." : ""}
-            </span>
+            {" "}
+            <button
+              type="button"
+              data-voice={use.voice}
+              onClick={() => request(use.what)}
+              className="eb-rest-use press"
+            >
+              {use.label}
+            </button>
           </>
-        ) : (
-          "The tools rest by the bath while it is kept still."
-        )}
+        ) : null}
       </span>
     </span>
   );

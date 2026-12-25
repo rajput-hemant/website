@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { CombRack } from "@/flavors/ebru/components/resume/comb-rack";
-import { ResumeDocument } from "@/flavors/ebru/components/resume/resume-document";
+import {
+  ResumeBar,
+  ResumeDocument,
+} from "@/flavors/ebru/components/resume/resume-document";
 import { Page } from "@/flavors/ebru/components/site/page";
 
 import { sitePage } from "@/content/site";
@@ -17,7 +20,8 @@ export function generateMetadata(): Promise<Metadata> {
  * The curriculum vitae: the resume as one sheet, printed to keep, and
  * over it on screen the comb rack, a comb for each group of skills, set
  * beside the heading on a wide screen so the sheet's head is in the first
- * screen.
+ * screen. The sheet's print line closes the heading, and on a phone the
+ * rack folds to its heading until it is opened, so the sheet comes soon.
  */
 export default async function ResumePage() {
   const resume = await loadResumeData();
@@ -38,10 +42,14 @@ export default async function ResumePage() {
               more tines, the finer it combs.
             </p>
           ) : null}
+          <ResumeBar
+            resumeUrl={resume.profile.resumeUrl}
+            className="mt-6 justify-center gap-x-6 lg:mt-10 lg:justify-start"
+          />
         </header>
         {resume.skills.length > 0 ? <CombRack groups={resume.skills} /> : null}
       </div>
-      <ResumeDocument {...resume} />
+      <ResumeDocument {...resume} bar={false} />
     </Page>
   );
 }

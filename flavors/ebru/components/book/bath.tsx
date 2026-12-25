@@ -4,6 +4,7 @@ import { encodeBoard, sheetItem } from "@/flavors/ebru/lib/marbling/board";
 import { previewOf } from "@/flavors/ebru/lib/marbling/preview";
 import { TALL, WHOLE, type CropName } from "@/flavors/ebru/lib/marbling/raster";
 import {
+  FAMILIES,
   patternName,
   recipeLine,
   sampleNo,
@@ -157,6 +158,7 @@ export function InTheBath({
           <span className="caption italic">
             {patternName(sheet)} on {sheet.paper.name.toLowerCase()}
           </span>
+          <span className="max-w-[44ch]">{FAMILIES[sheet.family].gloss}</span>
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
             <Swatches sheet={sheet} />
             <span className="eb-numbers">{recipeLine(sheet)}</span>
@@ -193,9 +195,11 @@ export function Bath({
   tools?: boolean;
   className?: string;
 }) {
-  const stacked = shape === "tall";
+  // With the rest under it, the caption stands beside the bath on a wide
+  // screen, and the rest is the bath's only set of controls.
+  const stacked = shape === "tall" || tools;
   return (
-    <figure className={cn("eb-bath", className)}>
+    <figure className={cn("eb-bath", tools && "eb-bath-tools", className)}>
       <BathStage
         sources={sources}
         plates={plates}
@@ -209,6 +213,7 @@ export function Bath({
       <figcaption
         className={cn(
           "mt-5 grid gap-x-10 gap-y-4 text-sm text-soft",
+          tools && "lg:mt-0",
           !stacked && "lg:grid-cols-12"
         )}
       >
@@ -225,28 +230,30 @@ export function Bath({
             <span>The bath is clean.</span>
           )}
         </span>
-        <span
-          className={cn(
-            "grid content-start gap-3",
-            !stacked && "lg:col-span-6 lg:justify-items-end lg:text-right"
-          )}
-        >
+        {tools ? null : (
           <span
-            data-print="hide"
-            className="eb-live-hint grid content-start gap-1"
+            className={cn(
+              "grid content-start gap-3",
+              !stacked && "lg:col-span-6 lg:justify-items-end lg:text-right"
+            )}
           >
-            <span className="label">
-              <span className="fine:hidden">
-                Draw a finger sideways through the size; tap to drop ink
+            <span
+              data-print="hide"
+              className="eb-live-hint grid content-start gap-1"
+            >
+              <span className="label">
+                <span className="fine:hidden">
+                  Draw a finger sideways through the size; tap to drop ink
+                </span>
+                <span className="hidden fine:inline">
+                  Move through the size to draw it; press to comb, click to drop
+                  ink
+                </span>
               </span>
-              <span className="hidden fine:inline">
-                Move through the size to draw it; press to comb, click to drop
-                ink
-              </span>
+              <BathControls className={cn(!stacked && "lg:justify-end")} />
             </span>
-            <BathControls className={cn(!stacked && "lg:justify-end")} />
           </span>
-        </span>
+        )}
       </figcaption>
     </figure>
   );

@@ -333,6 +333,10 @@ export function createBathWorld() {
   let inkTurn = 0;
   let combT = -1;
   let combX = 0;
+  /** The keyboard's pass: nine tines through the middle, or one stylus line. */
+  let combTines = 9;
+  let combY = 0.5;
+  let lineTurn = 0;
   /** When the last frame of a lay, a peel or a making was drawn (0: none since rest). */
   let wallAt = 0;
   let frames = 0;
@@ -1433,7 +1437,7 @@ export function createBathWorld() {
       }
       stylus.drop = false;
     }
-    if (working && (asked === "drop" || asked === "comb")) {
+    if (working && (asked === "drop" || asked === "comb" || asked === "line")) {
       setRecipe({ taken: true });
       worked = true;
     }
@@ -1445,19 +1449,23 @@ export function createBathWorld() {
         0.22 + ((k * 0.381966) % 1) * 0.56
       );
     }
-    if (working && asked === "comb") {
+    if (working && (asked === "comb" || asked === "line")) {
       combT = 0;
       combX = 0.04;
+      combTines = asked === "comb" ? 9 : 1;
+      // The keyboard's stylus lines fall along a golden walk down the bath.
+      lineTurn += asked === "line" ? 1 : 0;
+      combY = asked === "comb" ? 0.5 : 0.2 + ((lineTurn * 0.618034) % 1) * 0.6;
     }
     if (combT >= 0) {
       if (!working) combT = -1;
       else {
         combT = Math.min(COMB_TIME, combT + dt);
         const x = 0.04 + (combT / COMB_TIME) * 0.92;
-        // Nine tines across the bath, drawn left to right.
+        // Nine tines (or the stylus's one) across the bath, left to right.
         const u = b.splat.uniforms;
         setU(u, "uGap", 1 / 9);
-        stroke(combX, 0.5, x, 0.5, 9, dt);
+        stroke(combX, combY, x, combY, combTines, dt);
         setU(u, "uGap", 0.045);
         combX = x;
         if (combT >= COMB_TIME) combT = -1;

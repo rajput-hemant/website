@@ -1,10 +1,11 @@
 /**
  * What the page asks of the live bath from its buttons (the keyboard's and
  * the screen reader's way in; the pointer works the bath directly): a drop
- * of ink, a pass of the comb, or the sheet pulled again from a clean bath.
+ * of ink, a line of the stylus, a pass of the comb, or the sheet pulled
+ * again from a clean bath.
  * The bath takes a request on its next frame.
  */
-export type BathRequest = "drop" | "comb" | "again" | "pull";
+export type BathRequest = "drop" | "line" | "comb" | "again" | "pull";
 
 let pending: BathRequest | null = null;
 const listeners = new Set<() => void>();
