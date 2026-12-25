@@ -6,6 +6,15 @@ import { editionFromTestInfo, gotoSettled } from "./support/site";
 // The showcase contract, on the shared ProjectList the fan is built from.
 editionContract("ebru", { listSelector: "[data-project-list]" });
 
+/** The resume's comb rack, opened where it folds (below lg). */
+async function openRack(page: Page) {
+  const open = page.getByRole("button", { name: "Take a comb down" });
+  if (await open.isVisible()) {
+    await open.click();
+    await expect(open).toHaveAttribute("aria-expanded", "true");
+  }
+}
+
 /** A real touch drag (touchstart, moves, touchend), as a finger sends it. */
 async function touchDrag(
   page: Page,
@@ -555,7 +564,13 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
   }) => {
     await gotoSettled(page, "/");
     const rest = page.locator(".eb-rest");
-    await expect(rest.locator(".eb-rest-tool")).toHaveCount(3);
+    // Three tools and, at the rail's end, a fresh sheet to pull again.
+    await expect(rest.locator(".eb-rest-tool")).toHaveCount(4);
+    await expect(
+      rest.getByRole("button", { name: "Pull again" })
+    ).toBeAttached();
+    // One set of controls: the rest is the bath's, no second row by it.
+    await expect(page.locator(".eb-bath .eb-live-hint")).toHaveCount(0);
     const live = await rest
       .and(page.locator("[data-rest-live]"))
       .waitFor({ timeout: 20_000 })
@@ -570,8 +585,16 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
       "comb"
     );
     await expect(rest.locator("[aria-live]")).toContainText("comb is in hand");
-    // The bath's own hint would contradict the tool in hand.
-    await expect(page.locator(".eb-bath .eb-live-hint > .label")).toBeHidden();
+    // The keyboard uses the tool in hand once; Escape there puts it back
+    // and leaves the focus on the tool.
+    const use = rest.getByRole("button", { name: "Draw it through" });
+    await use.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Escape");
+    await expect(comb).toHaveAttribute("aria-pressed", "false");
+    await expect(comb).toBeFocused();
+    await expect(use).toHaveCount(0);
+    await comb.click();
     // Another tool takes its place; a second press puts it back.
     const drops = rest.getByRole("button", { name: "Drops", exact: true });
     await drops.click();
@@ -587,6 +610,24 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await comb.click();
     await page.keyboard.press("Escape");
     await expect(comb).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("the rest lies in the first screen at 1440 by 900, under the bath", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a wide screen sets the caption beside the bath");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/");
+    const rail = await page.locator(".eb-rest-rail").boundingBox();
+    const stage = await page
+      .locator(".eb-bath .eb-stage")
+      .first()
+      .boundingBox();
+    expect((rail?.y ?? 0) + (rail?.height ?? 0)).toBeLessThanOrEqual(900);
+    expect(rail?.y ?? 0).toBeGreaterThan(
+      (stage?.y ?? 0) + (stage?.height ?? 0)
+    );
   });
 
   test("the rest runs the bath's width, and a tool in hand leaves its place on it", async ({
@@ -642,7 +683,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoSettled(page, "/");
     const rest = page.locator(".eb-rest");
-    await expect(rest.locator(".eb-rest-art")).toHaveCount(3);
+    await expect(rest.locator(".eb-rest-art")).toHaveCount(4);
     await expect(rest.locator(".eb-rest-art").first()).toBeVisible();
     await expect(rest.locator(".eb-rest-rail")).toHaveAttribute("inert", "");
     await expect(rest).toContainText("kept still");
@@ -652,6 +693,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     page,
   }) => {
     await gotoSettled(page, "/resume");
+    await openRack(page);
     const rack = page.locator(".eb-combs");
     const combs = rack.locator(".eb-rack-hook");
     expect(await combs.count()).toBeGreaterThan(1);
@@ -680,6 +722,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     page,
   }) => {
     await gotoSettled(page, "/resume");
+    await openRack(page);
     const range = page.getByRole("slider", { name: "Draw the comb" });
     await range.focus();
     await page.keyboard.press("End");
@@ -702,6 +745,17 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     });
     expect(past.back).toBeLessThanOrEqual(0);
     expect(past.card).toBeLessThanOrEqual(0);
+    // Halfway along the range, the comb is halfway through the strip.
+    for (let i = 0; i < 50; i++) await page.keyboard.press("ArrowLeft");
+    await expect(range).toHaveValue("50");
+    const half = await page.locator(".eb-strip").evaluate((strip) => {
+      const tip = strip.querySelector(".eb-strip-tip");
+      if (!tip) throw new Error("no comb");
+      const s = strip.getBoundingClientRect();
+      const t = tip.getBoundingClientRect();
+      return (t.left + t.width / 2 - s.left) / s.width;
+    });
+    expect(Math.abs(half - 0.5)).toBeLessThan(0.03);
   });
 
   test("a sideways drag draws the comb through the strip; a vertical swipe scrolls", async ({
@@ -709,6 +763,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     isMobile,
   }) => {
     await gotoSettled(page, "/resume");
+    await openRack(page);
     const strip = page.locator(".eb-strip");
     await strip.scrollIntoViewIfNeeded();
     const box = await strip.boundingBox();
@@ -758,6 +813,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     isMobile,
   }) => {
     await gotoSettled(page, "/resume");
+    await openRack(page);
     const rack = page.locator(".eb-combs");
     const combs = rack.locator(".eb-rack-hook");
     await expect(rack.locator(".eb-rack-comb[data-taken]")).toHaveCount(1);
@@ -821,7 +877,8 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     const y = box.y + Math.min(box.height / 2, 200);
     await page.mouse.move(box.x + box.width * 0.9, y);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.5, y, { steps: 6 });
+    // Half the way to upright: the hand still holds it.
+    await page.mouse.move(box.x + box.width * 0.72, y, { steps: 6 });
     const leaf = book.locator('.eb-pb-leaf[data-state="open"]');
     await expect
       .poll(() => leaf.evaluate((el) => el.style.getPropertyValue("--turn")))
@@ -837,17 +894,65 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     );
   });
 
-  test("the resume's sheet starts in the first screen at 1440 by 900", async ({
+  test("a leaf drawn upright is let go and falls onto the turned leaves at the spine", async ({
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, "a wide screen sets the rack beside the heading");
+    test.skip(isMobile, "a mouse holds the press after the leaf is let go");
+    await gotoSettled(page, "/lab");
+    const book = page.locator(".eb-pbook");
+    await book.scrollIntoViewIfNeeded();
+    const box = await book.boundingBox();
+    if (!box) throw new Error("no book");
+    const status = page.locator(".eb-pbook-controls [aria-live]");
+    await expect(status).toContainText("Leaf 1 of");
+    const stack = () =>
+      book.evaluate((el) => getComputedStyle(el, "::after").width);
+    expect(await stack()).toBe("0px");
+    const y = box.y + Math.min(box.height / 2, 200);
+    await page.mouse.move(box.x + box.width * 0.9, y);
+    await page.mouse.down();
+    // Past the reach to upright, the button still held: the leaf is gone.
+    await page.mouse.move(box.x + box.width * 0.35, y, { steps: 8 });
+    await expect(status).toContainText("Leaf 2 of");
+    await expect(book.locator(".eb-pb-leaf").first()).toHaveAttribute(
+      "data-state",
+      "turned"
+    );
+    await expect.poll(stack).toBe("4px");
+    // Let go over the next leaf's link: the drag follows nothing.
+    const link = book.locator('.eb-pb-leaf[data-state="open"] a').first();
+    const lb = await link.boundingBox();
+    if (lb) await page.mouse.move(lb.x + 4, lb.y + lb.height / 2);
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    await expect(page).toHaveURL(/\/lab$/);
+  });
+
+  test("the resume's sheet starts in the first screen, the rack folded on a phone", async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
     await gotoSettled(page, "/resume");
     const sheet = page.locator(".eb-resume-top + *");
     const top = await sheet.evaluate(
       (el) => el.getBoundingClientRect().top + scrollY
     );
-    expect(top).toBeLessThan(820);
+    const fold = await page.evaluate(() => window.innerHeight);
+    expect(top).toBeLessThan(isMobile ? fold : 720);
+    const open = page.getByRole("button", { name: "Take a comb down" });
+    if (isMobile) {
+      await expect(page.locator(".eb-rack-rail")).toBeHidden();
+      await open.click();
+      await expect(page.locator(".eb-rack-rail")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Hang the combs back up" })
+      ).toHaveAttribute("aria-expanded", "true");
+    } else {
+      await expect(open).toBeHidden();
+      await expect(page.locator(".eb-rack-rail")).toBeVisible();
+    }
   });
 
   test("the pattern book turns a leaf at a time; only the open leaf can be reached", async ({
