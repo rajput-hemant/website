@@ -75,7 +75,8 @@ export function StripMap({
     >
       <div className="mx-auto grid max-w-[100rem] items-center gap-x-6 gap-y-2 px-gutter py-2.5 md:grid-cols-[auto_minmax(0,1fr)]">
         <p className="flex items-center gap-3 rounded-md bg-board px-3 py-1.5 text-flap max-md:hidden">
-          <span className="font-mono text-mono-xs font-semibold tracking-[0.1em] text-flap-soft uppercase">
+          {/* Wide enough for either word, so the board never moves. */}
+          <span className="min-w-[7ch] font-mono text-mono-xs font-semibold tracking-[0.1em] text-flap-soft uppercase">
             {label}
           </span>
           <span ref={flap} className="inline-flex">
@@ -142,11 +143,17 @@ export function StripMap({
               );
             })}
           </ol>
+          {/* The train rides a track-wide box moved by transform, not by
+              its left edge, so its run is never a layout shift. */}
           <span
             aria-hidden
-            data-train
-            className="pointer-events-none absolute top-[0.3125rem] left-[calc(0.75rem+(100%-1.5rem)*var(--at))] h-[1.125rem] w-7 -translate-x-1/2 rounded-[4px] border-2 border-ink bg-(--c) motion:transition-[left] motion:duration-300"
-          />
+            className="pointer-events-none absolute inset-x-3 top-[0.3125rem] h-[1.125rem] translate-x-[calc(var(--at)*100%)] motion:transition-transform motion:duration-300"
+          >
+            <span
+              data-train
+              className="absolute top-0 left-0 h-full w-7 -translate-x-1/2 rounded-[4px] border-2 border-ink bg-(--c)"
+            />
+          </span>
         </div>
       </div>
     </nav>

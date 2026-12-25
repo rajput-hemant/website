@@ -65,10 +65,10 @@ export type CanopyProps = {
 };
 
 /**
- * A platform's canopy, full width and one column: the platform block on the
- * canopy beam with the kicker, the indicator hanging from the beam, then
- * the platform's name, its lede and the facts in one timetable row. Nothing
- * sits in a right-hand column.
+ * A platform's canopy: the platform block on the canopy beam with the
+ * kicker, the indicator hanging from the beam (in the right-hand column at
+ * `lg`, below the name and lede on a phone), then the platform's name, its
+ * lede and the facts in one timetable row.
  */
 export function Canopy({
   platform,
@@ -123,11 +123,13 @@ export function Canopy({
         <div
           className={cn(
             hangs &&
-              "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-10"
+              "max-sm:flex max-sm:flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-x-10"
           )}
         >
           {scene && hangs ? (
-            <div className="mt-2 max-w-[38rem] max-sm:max-w-[18rem] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-4 lg:max-w-none">
+            // On a phone the beam has no room to hang a board legibly: it
+            // hangs below the name and lede at full width, above the facts.
+            <div className="mt-2 max-w-[38rem] max-sm:order-1 max-sm:mt-7 max-sm:max-w-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:mt-4 lg:max-w-none">
               {sceneSlot ?? (
                 <SceneSlot
                   route={scene}
@@ -143,7 +145,9 @@ export function Canopy({
             as="h1"
             className={cn(
               "-ml-[0.04em] max-w-[18ch] text-display font-extrabold tracking-[-0.035em] break-words",
-              hangs ? "mt-5 lg:col-start-1 lg:row-start-1 lg:mt-5" : "mt-6"
+              hangs
+                ? "mt-5 max-sm:mt-6 lg:col-start-1 lg:row-start-1 lg:mt-5"
+                : "mt-6"
             )}
           >
             {title}
@@ -156,7 +160,7 @@ export function Canopy({
           {meta?.length ? (
             <MetaList
               items={meta}
-              className="mt-6 border-t border-rule pt-4 sm:gap-x-14 lg:col-start-1"
+              className="mt-6 border-t border-rule pt-4 max-sm:order-2 sm:gap-x-14 lg:col-start-1"
             />
           ) : null}
         </div>

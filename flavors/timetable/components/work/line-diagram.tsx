@@ -49,11 +49,17 @@ export function LineDiagram({
         aria-hidden
         className="absolute top-3 left-[0.6875rem] h-[calc((100%-1.5rem)*var(--at))] w-1.5 rounded-full bg-(--c) motion:transition-[height,background-color] motion:duration-300"
       />
+      {/* The train rides a track-tall box moved by transform, not by its
+          top edge, so its run is never a layout shift. */}
       <span
         aria-hidden
-        data-train
-        className="pointer-events-none absolute top-[calc(0.75rem+(100%-1.5rem)*var(--at))] left-[0.875rem] z-10 h-7 w-[1.125rem] -translate-x-1/2 -translate-y-1/2 rounded-[4px] border-2 border-ink bg-(--c) motion:transition-[top,background-color] motion:duration-300"
-      />
+        className="pointer-events-none absolute inset-y-3 left-[0.875rem] z-10 w-0 translate-y-[calc(var(--at)*100%)] motion:transition-transform motion:duration-300"
+      >
+        <span
+          data-train
+          className="absolute top-0 left-0 h-7 w-[1.125rem] -translate-x-1/2 -translate-y-1/2 rounded-[4px] border-2 border-ink bg-(--c) motion:transition-colors motion:duration-300"
+        />
+      </span>
       <ol className="relative grid gap-1">
         {stops.map((stop, i) => (
           <li key={stop.id}>

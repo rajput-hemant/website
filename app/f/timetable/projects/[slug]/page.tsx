@@ -14,7 +14,7 @@ import {
   buildProjectNetwork,
   sharedStack,
 } from "@/flavors/timetable/lib/project-network";
-import { stopName } from "@/flavors/timetable/lib/stop-names";
+import { callingPoints, stopName } from "@/flavors/timetable/lib/stop-names";
 import { cssVars } from "@/flavors/timetable/lib/utils";
 
 import { getProjects } from "@/lib/data";
@@ -75,11 +75,16 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   const stops = [
     ...sections.map((section, i) => ({
       id: section.id,
-      name: stopName(section, i),
+      name: stopName(section, i, project.stack),
     })),
     { id: "terminus", name: next ? `Change: ${next.name}` : "Terminus" },
   ];
   const change = next ? sharedStack(project.stack, next.stack) : [];
+  // The calling pattern lights each stop where the ride's text names it.
+  const ride = {
+    ids: stops.map((stop) => stop.id),
+    points: callingPoints(sections, project.stack),
+  };
 
   return (
     <Page>
@@ -184,7 +189,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     <span className="text-ink">
                       {String(i + 1).padStart(2, "0")}
                     </span>{" "}
-                    {stopName(section, i)}
+                    {stopName(section, i, project.stack)}
                   </h3>
                   <RichText value={section.body} className="mt-3 text-lead" />
                 </li>
@@ -214,14 +219,19 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </article>
           <section
             aria-labelledby="calling-heading"
-            className="lg:col-span-4 lg:col-start-9"
+            className="lg:sticky lg:top-[calc(var(--header-height)+6.5rem)] lg:col-span-4 lg:col-start-9 lg:self-start"
           >
             <Fascia
               id="calling-heading"
               title="Calling at"
               aside={`${project.stack.length} stops`}
             />
-            <CallingPattern stops={project.stack} bogie className="mt-6" />
+            <CallingPattern
+              stops={project.stack}
+              bogie
+              ride={ride}
+              className="mt-6"
+            />
           </section>
         </Container>
 
