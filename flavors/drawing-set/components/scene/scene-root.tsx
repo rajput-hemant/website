@@ -1,3 +1,5 @@
+import { gsap } from "gsap";
+
 import { kick, motionOn } from "@/lib/scene/clock";
 import { sceneInspect } from "@/lib/scene/inspect";
 import { createSessionScene } from "@/lib/scene/session";
@@ -5,6 +7,15 @@ import { createSessionScene } from "@/lib/scene/session";
 import { bindInput } from "./input";
 import { views } from "./views";
 import { World } from "./world";
+
+/**
+ * GSAP's ticker checks whether it can sleep only every `autoSleep` frames
+ * (120 by default), so after the clock leaves it the page still ran up to
+ * two seconds of empty frames. Checking every 8 frames lets it sleep about
+ * a tenth of a second after the desk settles. This chunk loads only on
+ * Drawing Set pages, so no other edition's ticker changes.
+ */
+gsap.config({ autoSleep: 8 });
 
 /**
  * Turning and zooming the desk (`lib/scene/inspect.ts`): the eye orbits it all

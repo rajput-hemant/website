@@ -220,11 +220,13 @@ function NotesSheet({ notes }: { notes: ProjectSection[] }) {
 function StackSheet({ project }: { project: Project }) {
   return (
     <div data-scene-section className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
+      {/* The axonometric is a live view; on paper the schedule beside it
+          carries the stack. */}
       <Viewport
         n={2}
         scale="NTS"
         caption="Stack, exploded axonometric"
-        className="lg:col-span-7"
+        className="lg:col-span-7 print:hidden"
       >
         <div className="relative aspect-[4/3]">
           <InspectView
@@ -323,7 +325,12 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           ]}
         />
 
-        <SheetSet sheets={sheets} label={project.name} className="mt-14" />
+        <SheetSet
+          sheets={sheets}
+          label={project.name}
+          drawing={dwg}
+          className="mt-14"
+        />
 
         <div className="mt-16 grid border border-line-strong lg:grid-cols-[minmax(0,1fr)_auto]">
           <section
