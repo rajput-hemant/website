@@ -849,6 +849,18 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeGreaterThan(top + 40);
       await expect(range).toHaveValue("0");
+      // Let the swipe's fling run out before using the range again.
+      let still = -1;
+      await expect
+        .poll(async () => {
+          const y0 = await page.evaluate(() => window.scrollY);
+          const same = y0 === still;
+          still = y0;
+          return same;
+        })
+        .toBe(true);
+      // The fling may have carried the range off the screen: bring it back.
+      await scrub.evaluate((el) => el.scrollIntoView({ block: "center" }));
       const now = await scrub.boundingBox();
       if (!now) throw new Error("no range");
       const ny = now.y + now.height / 2;
