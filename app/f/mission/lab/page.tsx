@@ -19,8 +19,9 @@ export function generateMetadata(): Promise<Metadata> {
 
 /** Ground tests: each experiment runs on its own stand; the index shows static posters only. */
 export default function LabPage() {
-  // Four stands at least, and always one free for the next article.
-  const bays = Math.max(4, labExperiments.length + 1);
+  // A stand per article and always one free for the next; while there are
+  // few articles the stands in use are drawn large (`.stands[data-few]`).
+  const bays = labExperiments.length + 1;
   const free = bays - labExperiments.length;
   return (
     <Page>
@@ -47,7 +48,14 @@ export default function LabPage() {
             <b className="font-semibold text-ink">Fig. 1</b>&nbsp;
             <span id="stands-heading">The test stands</span>
           </p>
-          <ol className="stands mt-4">
+          <ol
+            className="stands mt-4"
+            data-few={
+              labExperiments.length < 3
+                ? String(labExperiments.length)
+                : undefined
+            }
+          >
             {Array.from({ length: bays }, (_, i) => {
               const experiment = labExperiments[i];
               const code = `GT-${pad2(i + 1)}`;

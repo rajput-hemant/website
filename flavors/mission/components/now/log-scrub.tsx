@@ -4,9 +4,10 @@ import * as React from "react";
 import { setScrub } from "@/flavors/mission/lib/scrub";
 
 /**
- * Pointing at a log entry, or focusing its link, turns the globe to that
- * month: mission time goes to the entry's `data-log-t`, and the orbits in
- * phase then light. Leaving the log rests it on today. Renders nothing.
+ * Pointing at a log entry, or focusing its link, flies Fig. 1 to that
+ * month: mission time goes to the entry's `data-log-t`, the cursor stands
+ * on its burn and the phases on board then light. Leaving the log rests it
+ * on today. Renders nothing.
  */
 export function LogScrub({ target }: { target: string }) {
   React.useEffect(() => {

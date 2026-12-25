@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { Burn } from "@/flavors/mission/lib/burns";
 import {
   advance,
   isActive,
@@ -63,11 +64,13 @@ function PlotSvg({
   label,
   valueText,
   onScrub,
+  burns,
   className,
 }: {
   plot: Plot;
   flight: Flight;
   t: number;
+  burns: readonly Burn[];
   id: string;
   label: string;
   valueText: string;
@@ -244,6 +247,19 @@ function PlotSvg({
             </React.Fragment>
           );
         })}
+        {/* The log's burns: a short firing above the axis at each entry's month. */}
+        {burns.map((burn) => {
+          const bx = xAt(plot, burn.t);
+          const on = Math.round(t) === burn.t;
+          const h = 6 + Math.min(burn.count, 4) * 3;
+          return (
+            <path
+              key={burn.t}
+              className={on ? "burn on" : "burn"}
+              d={`M${bx} ${base - 1}v-${h}M${bx - 2.5} ${base - h + 3}l2.5 -4l2.5 4`}
+            />
+          );
+        })}
         <line className="cur" x1={x} x2={x} y1="12" y2={base} />
         {plot.arcs.map((arc) =>
           isActive(arc.phase, t) ? (
@@ -274,10 +290,13 @@ export function Trajectory({
   headingLevel = "h2",
   band = false,
   linkPhases = false,
+  burns = [],
   aside,
   className,
 }: {
   flight: Flight;
+  /** Log entries as burns on the axis, one per month (`burnsOf`). */
+  burns?: readonly Burn[];
   figure?: number;
   headingLevel?: "h2" | "h3";
   /** Pinned as the page's spine: the flat strip on a phone, the list from lg. */
@@ -371,6 +390,7 @@ export function Trajectory({
           label={label}
           valueText={valueText}
           onScrub={onScrub}
+          burns={burns}
           className="max-md:hidden"
         />
         <PlotSvg
@@ -381,6 +401,7 @@ export function Trajectory({
           label={label}
           valueText={valueText}
           onScrub={onScrub}
+          burns={burns}
           className="md:hidden"
         />
       </div>

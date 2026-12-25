@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
+import { Trajectory } from "@/flavors/mission/components/flight/trajectory";
 import { LogScrub } from "@/flavors/mission/components/now/log-scrub";
 import { NowItem } from "@/flavors/mission/components/now/now-item";
 import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
-import { SceneSlot } from "@/flavors/mission/components/site/scene-slot";
+import { burnsOf } from "@/flavors/mission/lib/burns";
 import { elapsed, flightPlan, monthLabel } from "@/flavors/mission/lib/flight";
-import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { sitePage } from "@/content/site";
 import { getChangelog, getExperience, getNow, getProjects } from "@/lib/data";
@@ -99,9 +99,27 @@ export default async function NowPage() {
       <section
         id="log"
         aria-labelledby="log-heading"
-        className="mx-auto mt-section grid w-full max-w-[90rem] scroll-mt-8 gap-x-8 gap-y-10 px-gutter lg:grid-cols-12"
+        className="mx-auto mt-section w-full max-w-[90rem] scroll-mt-8 px-gutter"
       >
-        <div className="min-w-0 lg:col-span-7">
+        {/*
+         * Fig. 1 is the log's own trajectory: every entry a burn on the
+         * mission axis, pinned while the log scrolls under it. Pointing at
+         * an entry (LogScrub) or scrubbing the plot moves the cursor.
+         */}
+        <div
+          data-print="hide"
+          className="sticky top-(--phone-nav-h) z-10 -mx-gutter border-b border-rule bg-ground px-gutter pb-3"
+        >
+          <Trajectory
+            flight={flight}
+            figure={1}
+            band
+            burns={burnsOf(
+              changelog.map((entry) => monthIndex(entry.date) - flight.t0)
+            )}
+          />
+        </div>
+        <div className="mt-10 max-w-[60rem] min-w-0">
           <h2 id="log-heading" className="dossier-title">
             <b>6.2</b> Mission log, on the mission clock
           </h2>
@@ -168,16 +186,6 @@ export default async function NowPage() {
             })}
           </ol>
           <LogScrub target="mission-log" />
-        </div>
-        <div className="lg:col-span-5">
-          <SceneSlot
-            route="now"
-            board={boardFor(flight)}
-            title="Orbits at the entry"
-            caption="Point at an entry: the globe turns to that month, and the phases on board light."
-            className="mx-auto max-w-[26rem] lg:sticky lg:top-6 lg:max-w-none"
-            stageClassName="aspect-square lg:aspect-auto lg:h-[min(34rem,calc(100svh-10rem))]"
-          />
         </div>
       </section>
     </Page>

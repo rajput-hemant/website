@@ -1,20 +1,17 @@
 import type { Metadata } from "next";
 import { Composer } from "@/flavors/mission/components/ask/composer";
 import { Feed } from "@/flavors/mission/components/ask/feed";
+import { LoopFigure } from "@/flavors/mission/components/ask/loop-figure";
 import { ModerationStrip } from "@/flavors/mission/components/ask/moderation-strip";
 import { Pagination } from "@/flavors/mission/components/ask/pagination";
 import { PendingThreads } from "@/flavors/mission/components/ask/pending";
 import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
-import { SceneSlot } from "@/flavors/mission/components/site/scene-slot";
 import { Container } from "@/flavors/mission/components/ui/container";
 import { SectionHead } from "@/flavors/mission/components/ui/section-head";
-import { flightPlan } from "@/flavors/mission/lib/flight";
-import { boardFor } from "@/flavors/mission/lib/scene/poses";
 
 import { loadAskList } from "@/lib/ask/pages/load";
 import { askMetadata } from "@/lib/ask/pages/metadata";
-import { getExperience, getProjects } from "@/lib/data";
 import { OwnerProvider } from "@/components/semantic/ask/owner-provider";
 
 export function generateMetadata(): Promise<Metadata> {
@@ -29,9 +26,7 @@ export function generateMetadata(): Promise<Metadata> {
 
 /** Capcom: open a channel with a question; the answers come back on the same loop. */
 export default async function AskPage() {
-  const [{ items, total, pageCount }, projects, experience] = await Promise.all(
-    [loadAskList(1), getProjects(), getExperience()]
-  );
+  const { items, total, pageCount } = await loadAskList(1);
 
   return (
     <Page>
@@ -109,13 +104,9 @@ export default async function AskPage() {
                 </ol>
               </section>
             </div>
-            <SceneSlot
-              route="ask"
-              board={boardFor(flightPlan(experience, projects, new Date()))}
-              title="The loop"
-              caption="Transmit, and the signal climbs from the ground station to the crew."
+            <LoopFigure
+              total={total}
               className="mx-auto w-full max-w-[22rem] lg:max-w-none"
-              stageClassName="aspect-square lg:aspect-auto lg:h-[22rem]"
             />
           </div>
           <ModerationStrip className="mt-8" />
