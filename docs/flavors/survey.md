@@ -151,3 +151,10 @@ The resume prints on one A4 or Letter page with no type under 8pt, light in eith
 A site report prints on two pages in either theme: the plate, then the relief block as its drawn poster (half the page wide, without "Drag to turn it"), and the traverse. Every glyph's printed twin shows on paper (`posterClass` has `print:opacity-100`), so the Position station prints its symbol, not an empty box where the canvas was.
 
 On paper the atlas drops its controls (key, zoom keys, sun dial, contour keys, the gesture hint) and its small lettering (grid figures, notes, site names, the scale bar) is raised to 15.5 sheet units, so at the 0.7 the sheet prints at nothing on it is under 8pt.
+
+## Late faces and phones
+
+"Survey Display Fit" and "Survey Text Fit" stand in while the faces load. The
+folded atlas leaves off lettering its frame would cut (`lib/clip-lettering.ts`);
+the sheet tabs fade only an end with tabs past it; under 30rem the transect
+letters its two ends as HTML. Each contour is written once and used four times.

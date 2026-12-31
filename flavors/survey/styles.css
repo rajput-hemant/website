@@ -88,12 +88,43 @@
   size-adjust: 99.89%;
 }
 
+/*
+ * next/font's swap fallbacks are sized from local Times or Arial. Android and
+ * most Linux have neither, so these take the same job over every common name
+ * for a stand-in: size-adjust is the width ratio against the real face, ascent
+ * and descent are the real face's divided by it.
+ */
+@font-face {
+  font-family: "Survey Display Fit";
+  src:
+    local("Liberation Serif"), local("Tinos"), local("Times New Roman"),
+    local("TimesNewRomanPSMT");
+  ascent-override: 97.76%;
+  descent-override: 42.42%;
+  line-gap-override: 0%;
+  size-adjust: 108.43%;
+}
+
+@font-face {
+  font-family: "Survey Text Fit";
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 90.57%;
+  descent-override: 21.93%;
+  line-gap-override: 0%;
+  size-adjust: 104.89%;
+}
+
 @theme {
-  --font-display: var(--font-spectral-display), Georgia, serif;
+  --font-display:
+    var(--font-spectral-display), "Survey Display Fit", Georgia, serif;
   --font-serif:
     var(--font-spectral), "Spectral Stand-in", var(--font-spectral-display),
     Georgia, serif;
-  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans:
+    var(--font-public-sans), "Survey Text Fit", ui-sans-serif, system-ui,
+    sans-serif;
   --font-gothic: var(--font-unifraktur), var(--font-serif);
 
   --text-caps: 0.6875rem;
@@ -539,6 +570,31 @@ button[aria-pressed] > .tabular-nums {
       transparent
     );
   mask-composite: intersect;
+}
+
+/* The phone's strip of sheet tabs fades only an end with more tabs past it
+   (`sheet/sheet-strip.tsx`); it opens at its start, so the far end by default. */
+@media (width < 64rem) {
+  .sheet-tabs {
+    --fade-start: 0rem;
+    --fade-end: 1.5rem;
+    scroll-snap-type: x proximity;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent
+    );
+  }
+
+  .sheet-tabs[data-before] {
+    --fade-start: 1.5rem;
+  }
+
+  .sheet-tabs[data-at-end] {
+    --fade-end: 0rem;
+  }
 }
 
 /* The folded phone strip leaves off lettering its edge would cut

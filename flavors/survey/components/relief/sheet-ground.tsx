@@ -212,24 +212,31 @@ export function SheetGround({
       />
       <g clipPath={`url(#${id}-land)`}>
         {levels(relief).map((level, i) => {
-          const d = ringPath(contour(hills, level));
           const lift = level * LIFT;
           const ref = `${id}-t${level}`;
+          // Each contour is written once; its walls, face and line are uses
+          // of it, so the path itself carries no paint.
+          const tint = { fill: `var(--color-tint-${Math.min(8, i + 1)})` };
           return (
             <g key={level} transform={`translate(0 ${-lift})`}>
+              <defs>
+                <path id={ref} d={ringPath(contour(hills, level))} />
+              </defs>
               <use
                 href={`#${ref}`}
                 y={2 * LIFT}
-                className="fill-wall opacity-55"
+                style={tint}
+                className="opacity-55"
               />
-              <use href={`#${ref}`} y={LIFT} className="fill-wall opacity-55" />
-              <path
-                id={ref}
-                d={d}
-                style={{ fill: `var(--color-tint-${Math.min(8, i + 1)})` }}
+              <use
+                href={`#${ref}`}
+                y={LIFT}
+                style={tint}
+                className="opacity-55"
               />
-              <path
-                d={d}
+              <use href={`#${ref}`} style={tint} />
+              <use
+                href={`#${ref}`}
                 className="fill-none stroke-contour"
                 strokeWidth={level % INDEX === 0 ? 1.5 : 0.7}
                 strokeLinejoin="round"

@@ -27,7 +27,7 @@ const LAYOUT: readonly string[] = [
 
 /** A cell: a 44px named tab in the phone strip, a ruled box in the diagram. */
 const cell =
-  "shrink-0 border border-rule-strong lg:shrink lg:border-t-0 lg:border-l-0";
+  "shrink-0 snap-start border border-rule-strong lg:shrink lg:border-t-0 lg:border-l-0";
 
 /**
  * The adjoining-sheets diagram from a map's margin: every page as a cell of
@@ -54,7 +54,7 @@ export function AdjoiningSheets({
       <p aria-hidden className="caps mb-1.5 text-ink-faint max-sm:hidden">
         Adjoining sheets
       </p>
-      <SheetStrip className="flex gap-1 overflow-x-auto max-lg:mask-x-from-[calc(100%-1.5rem)] max-lg:mask-x-to-100% lg:grid lg:grid-cols-3 lg:gap-0 lg:overflow-visible lg:border-t lg:border-l lg:border-rule-strong">
+      <SheetStrip className="sheet-tabs flex gap-1 overflow-x-auto lg:grid lg:grid-cols-3 lg:gap-0 lg:overflow-visible lg:border-t lg:border-l lg:border-rule-strong">
         {LAYOUT.map((key) => {
           if (key === "search") {
             return (
