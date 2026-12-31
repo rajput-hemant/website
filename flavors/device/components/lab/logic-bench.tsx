@@ -30,6 +30,18 @@ const CARD_H = 196;
 const PULL = 30;
 const DOT = (GLASS.w - 6) / COLS;
 
+/** A board's title as the phone letters it: words grouped to the card. */
+function titleLines(title: string) {
+  const lines: string[] = [];
+  for (const word of title.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + word.length < 11)
+      lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
 /**
  * The lab's bench: the unit's logic board, and each prototype a
  * daughterboard standing in a slot on its edge. Press a board to seat it
@@ -53,6 +65,7 @@ export function LogicBench({
 }) {
   const [seated, setSeated] = React.useState<number | null>(0);
   const [read, setRead] = React.useState(0);
+  const [hover, setHover] = React.useState<number | null>(null);
   const board = boards[read];
   const frame = frames[seated ?? boards.length];
   if (!board || !frame) return null;
@@ -198,6 +211,7 @@ export function LogicBench({
                 <g
                   className="bench-card"
                   data-seated={home ? "" : undefined}
+                  data-hover={hover === i ? "" : undefined}
                   style={{ translate: home ? "0 0" : `0 -${PULL}px` }}
                 >
                   {/* The gold fingers, hidden in the slot when seated. */}
@@ -244,8 +258,24 @@ export function LogicBench({
                   >
                     EVT-{pad2(i + 1)}
                   </text>
-                  <text x={slot.x + 12} y={SLOT_Y - 22} className="bench-title">
+                  <text
+                    x={slot.x + 12}
+                    y={SLOT_Y - 22}
+                    className="bench-title max-sm:hidden"
+                  >
                     {b.title}
+                  </text>
+                  {/* On a phone the lettering is larger, a word group a line. */}
+                  <text className="bench-title sm:hidden">
+                    {titleLines(b.title).map((line, n, lines) => (
+                      <tspan
+                        key={n}
+                        x={slot.x + 12}
+                        y={SLOT_Y - 20 - (lines.length - 1 - n) * 24}
+                      >
+                        {line}
+                      </tspan>
+                    ))}
                   </text>
                 </g>
               </g>
@@ -263,6 +293,10 @@ export function LogicBench({
               aria-pressed={home}
               aria-label={`EVT-${pad2(i + 1)}, ${b.title}: ${home ? "seated, pull it" : "seat it"}`}
               onClick={() => toggle(i)}
+              onPointerEnter={(e) => {
+                if (e.pointerType === "mouse") setHover(i);
+              }}
+              onPointerLeave={() => setHover(null)}
               className="bench-hit absolute rounded-[6px]"
               style={{
                 left: `${(slot.x / W) * 100}%`,

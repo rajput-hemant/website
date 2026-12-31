@@ -28,7 +28,7 @@ export function StepDownNote() {
   return (
     <p
       role="status"
-      className="pointer-events-none absolute bottom-2 left-2 z-[11] max-w-[calc(100%-1rem)] label text-soft empty:hidden print:hidden"
+      className="pointer-events-none absolute bottom-2 left-2 z-[11] max-w-[calc(100%-1rem)] label text-soft empty:hidden max-sm:top-2 max-sm:bottom-auto print:hidden"
     >
       {stepped
         ? "3D stepped down to keep this device smooth: the drawn unit works the same"

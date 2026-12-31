@@ -90,6 +90,7 @@ export default async function AskPage() {
           <div className="mt-10 grid gap-x-10 gap-y-12 pb-section lg:grid-cols-12">
             <section
               id="start"
+              data-print="hide"
               aria-labelledby="file-heading"
               className="scroll-mt-8 lg:sticky lg:top-6 lg:col-span-5 lg:self-start"
             >

@@ -584,6 +584,38 @@ test.describe("device: the flash reader and the skills jig", () => {
       await page.keyboard.press("Home");
       await dial.tap();
       await expect(address).toHaveValue("1");
+      // A finger dragged sideways over the dial steps entries, both ways.
+      const cdp = await page.context().newCDPSession(page);
+      const drag = async (dx: number) => {
+        const box = await dial.boundingBox();
+        expect(box).not.toBeNull();
+        if (!box) return;
+        const x = box.x + box.width / 2;
+        const touchY = box.y + box.height / 2;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x, y: touchY }],
+        });
+        for (let i = 1; i <= 8; i++) {
+          await cdp.send("Input.dispatchTouchEvent", {
+            type: "touchMove",
+            touchPoints: [{ x: x + (dx * i) / 8, y: touchY }],
+          });
+        }
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+      };
+      await drag(60);
+      await expect(address).toHaveValue("3");
+      await drag(-60);
+      await expect(address).toHaveValue("1");
+      // A press on the dial at the oldest entry comes round to the newest.
+      await address.focus();
+      await page.keyboard.press("End");
+      await dial.tap();
+      await expect(address).toHaveValue("0");
     } else {
       await page.mouse.click(track.x + 2, y);
       await expect(address).toHaveValue("0");

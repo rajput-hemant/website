@@ -225,7 +225,7 @@ export default async function AboutPage() {
         {education.length > 0 ? (
           <section
             aria-labelledby="cert-heading"
-            className="mx-auto mt-section max-w-[96rem] px-gutter"
+            className="mx-auto mt-section max-w-[96rem] break-inside-avoid px-gutter"
           >
             <h2
               id="cert-heading"
@@ -233,11 +233,11 @@ export default async function AboutPage() {
             >
               <span className="figure text-ink">3</span> Certifications
             </h2>
-            <ol className="mt-6 grid gap-4 md:grid-cols-3">
+            <ol className="mt-6 grid gap-4 md:grid-cols-3 print:grid-cols-3">
               {education.map((entry) => (
                 <li
                   key={entry.id}
-                  className="grid content-start gap-3 rounded-[12px] border border-line-strong p-5"
+                  className="grid break-inside-avoid content-start gap-3 rounded-[12px] border border-line-strong p-5"
                 >
                   <p className="flex items-center justify-between gap-3 label">
                     <span className="grid size-10 place-items-center rounded-full border border-current figure text-ink">

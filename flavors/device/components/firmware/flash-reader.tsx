@@ -333,7 +333,7 @@ export function FlashReader({
  * number and its place on the index strip, and its dial points at it. The
  * dial turns the reader: a sideways drag over it steps one entry a detent
  * (a finger heading up or down scrolls the page), and a press steps one
- * older. Decorative for assistive technology: the range below holds the
+ * older, round to the newest after the last. Decorative for assistive technology: the range below holds the
  * address, and the keys beside it step it.
  */
 function UnitFace({
@@ -356,7 +356,7 @@ function UnitFace({
     <div
       aria-hidden
       data-reader-unit
-      className="relative mx-auto w-full max-w-[11rem] lg:max-w-none"
+      className="relative mx-auto w-full max-w-[11rem] touch-pan-y touch-pinch-zoom lg:max-w-none"
     >
       {drawing}
       <svg
@@ -369,6 +369,7 @@ function UnitFace({
           <path d={frame.signal} className="dot-signal" />
         </g>
         <line
+          data-reader-hand
           x1={a.x}
           y1={a.y}
           x2={b.x}
@@ -381,7 +382,7 @@ function UnitFace({
           data-reader-dial
           cx={data.hub.x}
           cy={data.hub.y}
-          r={Math.max(data.reach * 1.5, 60)}
+          r={Math.max(data.reach * 1.8, 72)}
           fill="transparent"
           className="pointer-events-auto cursor-grab touch-pan-y select-none"
           onDragStart={(e) => e.preventDefault()}
@@ -421,7 +422,8 @@ function UnitFace({
             };
             const finish = (ev: PointerEvent, up = ev.type === "pointerup") => {
               if (ev.pointerId !== pointer) return;
-              if (up && !moved) onStep(from + 1);
+              // A press at the oldest entry comes round to the newest.
+              if (up && !moved) onStep((from + 1) % data.frames.length);
               end.current?.();
             };
             window.addEventListener("pointermove", move);

@@ -144,7 +144,10 @@ export default async function NowPage() {
               <span className="label">Flash memory</span>
               <span className="text-h2">Change log</span>
             </h2>
-            <nav aria-label="Banks by year" className="flex flex-wrap gap-1.5">
+            <nav
+              aria-label="Banks by year"
+              className="flex flex-wrap gap-1.5 print:hidden"
+            >
               {years.map((year) => (
                 <a
                   key={year.year}
@@ -172,7 +175,7 @@ export default async function NowPage() {
                 key={year.year}
                 id={`bank-${year.year}`}
                 aria-labelledby={`log-${year.year}`}
-                className="grid gap-x-8 border-b border-line-strong md:grid-cols-[10rem_minmax(0,1fr)]"
+                className="grid gap-x-8 border-b border-line-strong md:grid-cols-[10rem_minmax(0,1fr)] print:block"
               >
                 <div className="md:sticky md:top-4 md:self-start">
                   <h3

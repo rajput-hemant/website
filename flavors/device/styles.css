@@ -1108,6 +1108,11 @@
     display: none !important;
   }
 
+  /* Paper carries no mark for the row the reader was on. */
+  [data-flash]::before {
+    display: none !important;
+  }
+
   html,
   body {
     background: #fff !important;
@@ -1375,6 +1380,24 @@
     letter-spacing: 0;
   }
 
+  .bench-card[data-hover] rect.f-board {
+    stroke: var(--color-signal);
+  }
+
+  /* The drawing is near half size on a phone, so its lettering grows. */
+  @media (width < 40rem) {
+    .bench-tag,
+    .bench-title {
+      font-size: 20px;
+    }
+  }
+
+  @media (hover: hover) {
+    [data-reader-unit]:has([data-reader-dial]:hover) [data-reader-hand] {
+      stroke-width: 8;
+    }
+  }
+
   .bench-hit {
     cursor: pointer;
     touch-action: manipulation;
@@ -1383,5 +1406,15 @@
   .bench-hit:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;
+  }
+}
+
+[data-motion="off"] .bench-card {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bench-card {
+    transition: none;
   }
 }
