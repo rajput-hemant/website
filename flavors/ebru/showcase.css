@@ -2081,13 +2081,27 @@
     text-underline-offset: 0.3em;
   }
 
-  /* A bath kept still: the tools are a picture, so they are drawn as one. */
   .eb-rest:not([data-rest-live]) .eb-rest-tool {
     cursor: default;
+  }
+
+  /*
+   * A bath kept still: the tools are a picture, so they are drawn as one.
+   * The root's marks say so before the page is live (motion off, the
+   * scene off, a step-down); the rest's own mark adds a device with no
+   * live bath. A bath still being made ready is not kept still.
+   */
+  :root:is(:not([data-motion="on"]), [data-eb-still], [data-scene="off"])
+    .eb-rest:not([data-rest-live])
+    .eb-rest-tool,
+  .eb-rest[data-rest-kept] .eb-rest-tool {
     opacity: 0.55;
   }
 
-  .eb-rest:not([data-rest-live]) .eb-rest-name {
+  :root:is(:not([data-motion="on"]), [data-eb-still], [data-scene="off"])
+    .eb-rest:not([data-rest-live])
+    .eb-rest-name,
+  .eb-rest[data-rest-kept] .eb-rest-name {
     visibility: hidden;
   }
 
@@ -2172,10 +2186,7 @@
 
   /* Paper stays paper at lamplight, as the sheet off the bath does. */
   .eb-sheet {
-    fill: light-dark(
-      color-mix(in srgb, var(--color-leaf) 88%, white),
-      #d8d0bd
-    );
+    fill: light-dark(color-mix(in srgb, var(--color-leaf) 88%, white), #d8d0bd);
     stroke: var(--color-leaf-edge);
     stroke-width: 1;
   }
@@ -2194,6 +2205,66 @@
       color-mix(in srgb, var(--color-leaf-edge) 70%, var(--color-leaf)),
       #8f8878
     );
+  }
+
+  /*
+   * The title leaf over the home bath. Its margins give way on a short
+   * screen, so the bath's rest still lies in the first screen: from about
+   * 900 px of height they are the book's full margins.
+   */
+  .eb-home-head {
+    row-gap: 2rem;
+    padding-top: min(
+      clamp(2.25rem, 1rem + 4vw, 5rem),
+      max(1.25rem, calc((100svh - 41.25rem) * 0.4))
+    );
+    padding-bottom: min(
+      clamp(1.75rem, 1rem + 2.5vw, 3rem),
+      max(1rem, calc((100svh - 41.25rem) * 0.3))
+    );
+  }
+
+  .eb-home-head .eb-name {
+    margin-top: 1.5rem;
+  }
+
+  .eb-home-go {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+    margin-top: 1.5rem;
+  }
+
+  /*
+   * A phone: the title leaf set close, and the three ways on (the same
+   * three as the pots above it) left to the pots, so the rest under the
+   * bath shows in the first screen.
+   */
+  @media (width < 64rem) and (height < 56rem) {
+    .eb-home-head {
+      row-gap: 1rem;
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+    }
+
+    .eb-home-head .eb-name {
+      margin-top: 0.75rem;
+    }
+
+    .eb-home-go {
+      display: none;
+    }
+  }
+
+  /*
+   * A phone holds the bath upright (4:5): on one wider for its height the
+   * figure stops short of the full width, so the rest still shows under it.
+   */
+  @media (width < 48rem) {
+    .eb-bath-tools {
+      max-inline-size: max(16rem, calc((100svh - 26rem) * 0.8));
+      margin-inline: auto;
+    }
   }
 
   /*

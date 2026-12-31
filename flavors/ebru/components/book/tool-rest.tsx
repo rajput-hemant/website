@@ -13,6 +13,8 @@ import {
 } from "@/flavors/ebru/lib/marbling/requests";
 import { cn } from "@/flavors/ebru/lib/utils";
 
+import { sceneStore } from "@/lib/scene/store";
+import { detectTier } from "@/lib/scene/tier";
 import { useRootData } from "@/components/semantic/use-root-data";
 
 type Laid = Exclude<Tool, "hand">;
@@ -54,6 +56,13 @@ const SAYS: Record<Tool, [string, string]> = {
 };
 
 const serverTool = (): Tool => "hand";
+
+/**
+ * Whether this device has no live bath to give: no WebGL 2, data saving,
+ * the scene turned off, or a scene that gave up (lost its context).
+ */
+const noScene = () => sceneStore.getState().maxTier === 0 || detectTier() === 0;
+const serverNoScene = () => false;
 
 /** The tools as they lie on the rest, drawn side on (160 by 40). */
 function ToolArt({ tool }: { tool: Laid }) {
@@ -123,7 +132,9 @@ function PaperArt() {
  * the rest, and over the bath a fine pointer carries it (`[data-held]` in
  * the stage), so the bath does only that tool's work (`hand.ts`). With
  * no live bath (motion off, no WebGL, a device that keeps it still) the
- * tools lie on the rest as a picture, inert. At the rail's end lies a
+ * tools lie on the rest as a picture, inert; while the live bath is still
+ * being made ready they are drawn as tools and wait, inert, with nothing
+ * moving under them when it arrives. At the rail's end lies a
  * fresh sheet: pressed, the sheet in the bath is pulled again from a clean
  * size. With a tool in hand, a button beside what the rest says uses it
  * once (a line, a pass of the comb, a drop), so the keyboard works the
@@ -136,8 +147,24 @@ export function ToolRest({ className }: { className?: string }) {
   // Set when the device steps the live bath down to its still plate.
   const still = useRootData("ebStill", "none");
   const motion = useRootData("motion", "on");
-  const live = bath !== "none" && still === "none" && motion === "on";
+  const none = React.useSyncExternalStore(
+    sceneStore.subscribe,
+    noScene,
+    serverNoScene
+  );
+  // Kept still for good on this visit, so the tools are a picture. Until
+  // the live bath is drawn (it compiles first) they wait, drawn as tools.
+  const kept = still !== "none" || motion !== "on" || none;
+  const live = bath !== "none" && !kept;
   const here = React.useRef<HTMLSpanElement>(null);
+  // A tool picked up from the keyboard hands the focus to its use button,
+  // one Tab from what it does (Escape there gives it back to the tool).
+  const toUse = React.useRef(false);
+  React.useEffect(() => {
+    if (!toUse.current) return;
+    toUse.current = false;
+    here.current?.querySelector<HTMLElement>(".eb-rest-use")?.focus();
+  }, [held]);
 
   // The page that picked a tool up puts it back when it goes.
   React.useEffect(() => () => holdTool("hand"), []);
@@ -195,6 +222,7 @@ export function ToolRest({ className }: { className?: string }) {
       ref={here}
       data-print="hide"
       data-rest-live={live ? "" : undefined}
+      data-rest-kept={kept ? "" : undefined}
       className={cn("eb-rest", className)}
     >
       <span
@@ -209,7 +237,12 @@ export function ToolRest({ className }: { className?: string }) {
             type="button"
             data-tool={tool}
             aria-pressed={held === tool}
-            onClick={() => holdTool(held === tool ? "hand" : tool)}
+            onClick={(e) => {
+              const next = held === tool ? "hand" : tool;
+              // A click with no pointer behind it: Enter or Space.
+              toUse.current = next !== "hand" && e.detail === 0;
+              holdTool(next);
+            }}
             className="eb-rest-tool press"
           >
             <svg aria-hidden viewBox="0 0 160 40" className="eb-rest-art">
@@ -232,7 +265,7 @@ export function ToolRest({ className }: { className?: string }) {
       </span>
       <span className="eb-rest-says text-sm text-soft">
         <span aria-live="polite">
-          {live ? (
+          {!kept ? (
             <>
               <span className="fine:hidden">{touch}</span>
               <span className="hidden fine:inline">

@@ -614,22 +614,79 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect(comb).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("the rest lies in the first screen at 1440 by 900, under the bath", async ({
+  test("the rest lies in the first screen, under the bath, on laptops and a phone", async ({
     page,
     isMobile,
   }) => {
-    test.skip(isMobile, "a wide screen sets the caption beside the bath");
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // Wide screens down to a short laptop; the phone runs at its own size.
+    const sizes = isMobile
+      ? [page.viewportSize() ?? { width: 390, height: 844 }]
+      : [
+          { width: 1440, height: 900 },
+          { width: 1366, height: 768 },
+          { width: 1280, height: 720 },
+          { width: 1024, height: 768 },
+        ];
     await gotoSettled(page, "/");
-    const rail = await page.locator(".eb-rest-rail").boundingBox();
-    const stage = await page
-      .locator(".eb-bath .eb-stage")
-      .first()
-      .boundingBox();
-    expect((rail?.y ?? 0) + (rail?.height ?? 0)).toBeLessThanOrEqual(900);
-    expect(rail?.y ?? 0).toBeGreaterThan(
-      (stage?.y ?? 0) + (stage?.height ?? 0)
-    );
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect
+        .poll(async () => {
+          const rail = await page.locator(".eb-rest-rail").boundingBox();
+          return (rail?.y ?? 0) + (rail?.height ?? 0);
+        })
+        .toBeLessThanOrEqual(size.height);
+      const rail = await page.locator(".eb-rest-rail").boundingBox();
+      const stage = await page
+        .locator(".eb-bath .eb-stage")
+        .first()
+        .boundingBox();
+      expect(rail?.y ?? 0).toBeGreaterThan(
+        (stage?.y ?? 0) + (stage?.height ?? 0)
+      );
+    }
+  });
+
+  test("while the live bath is made ready the tools wait drawn as tools", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const rest = page.locator(".eb-rest");
+    await rest.waitFor();
+    // Read in one go, so the bath cannot arrive between the reads.
+    const seen = await rest.evaluate((el) => ({
+      live: el.hasAttribute("data-rest-live"),
+      kept: el.hasAttribute("data-rest-kept"),
+      opacity: getComputedStyle(el.querySelector(".eb-rest-tool") ?? el)
+        .opacity,
+      says: el.textContent ?? "",
+    }));
+    if (!seen.live && !seen.kept) {
+      expect(seen.opacity).toBe("1");
+      expect(seen.says).not.toContain("kept still");
+    }
+  });
+
+  test("a tool picked up from the keyboard hands the focus to its use", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const rest = page.locator(".eb-rest");
+    const live = await rest
+      .and(page.locator("[data-rest-live]"))
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "No live bath in this browser");
+    const stylus = rest.getByRole("button", { name: "Stylus", exact: true });
+    await stylus.focus();
+    await page.keyboard.press("Enter");
+    const use = rest.getByRole("button", { name: "Draw a line" });
+    await expect(use).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(stylus).toBeFocused();
+    await expect(stylus).toHaveAttribute("aria-pressed", "false");
   });
 
   test("the rest runs the bath's width, and a tool in hand leaves its place on it", async ({

@@ -51,19 +51,19 @@ export default async function HomePage() {
 
   return (
     <Page>
-      <Container className="grid gap-x-12 gap-y-8 pt-[clamp(2.25rem,1rem+4vw,5rem)] pb-[clamp(1.75rem,1rem+2.5vw,3rem)] lg:grid-cols-12 lg:items-end">
+      <Container className="eb-home-head grid gap-x-12 lg:grid-cols-12 lg:items-end">
         <div className="min-w-0 lg:col-span-8">
           <p className="label">
             Ebru · A marbler&rsquo;s sample book ·{" "}
             {count > 0 ? `Nos. 01 to ${pad2(count)}` : "No samples yet"}
           </p>
-          <h1 className="eb-name mt-6 -ml-[0.04em] text-name [overflow-wrap:anywhere]">
+          <h1 className="eb-name -ml-[0.04em] text-name [overflow-wrap:anywhere] lg:text-[length:min(var(--text-name),9.5svh)]">
             {site.name}
           </h1>
         </div>
         <div className="min-w-0 lg:col-span-4 lg:pb-3">
           <p className="max-w-[34ch] text-lead text-soft">{profile.headline}</p>
-          <div className="mt-6 flex flex-wrap gap-x-7 gap-y-1">
+          <div className="eb-home-go">
             <Link href="/projects" className={actionLinkClass}>
               The samples
             </Link>
@@ -101,11 +101,7 @@ export default async function HomePage() {
           <h2 id="samples-heading" className="text-h2">
             The samples
           </h2>
-          <Link
-            href="/projects"
-            data-print="hide"
-            className={actionLinkClass}
-          >
+          <Link href="/projects" data-print="hide" className={actionLinkClass}>
             Spread them as a fan
           </Link>
         </div>
