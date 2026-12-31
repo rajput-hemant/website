@@ -105,7 +105,7 @@ R3F runs in the shared session root in slot mode (`createSessionScene`), mounted
 
 Sound is off by default here (`lib/prefs.ts`: the standard preferences with `sound: false`, and a pre-paint script built from the shared pieces with these defaults); a visitor turns it on in Customize or the command menu, and a stored choice wins.
 
-**The sound key** (`components/sound/sound-key.tsx`): in the caption of every instrument that sounds, the forks (Fig. 9, the resume), the plate (Fig. 6, the Lab), the About pendulum (Fig. 4), the weights (Fig. 5) and the balance (Fig. 8), an engraved square two-way key, "Silent / Heard", with a fork and its rings, the chosen way in ink and the other faint. Turning it to Heard strikes the reference fork once. It is one button (`aria-pressed`, named "Sound") wired to the site's own sound preference (`setPrefs({ sound })`), so it reads and sets the same choice as Customize and the command menu, and the default stays off. It never prints.
+**The sound key** (`components/sound/sound-key.tsx`): in the caption of every instrument that sounds, the forks (Fig. 9, the resume), the plate (Fig. 6, the Lab), the About pendulum (Fig. 4), the weights (Fig. 5) and the balance (Fig. 8), an engraved square two-way key, "Silent / Heard", with a fork and its rings, the chosen way in ink and the other faint. Turning it to Heard strikes the reference fork once; with motion off, where no instrument rings, it plays the plain click instead. It is one button (`aria-pressed`, named "Silent / Heard: sound" so the name holds the words it shows) wired to the site's own sound preference (`setPrefs({ sound })`), so it reads and sets the same choice as Customize and the command menu, and the default stays off. It never prints.
 
 The shared engine (`lib/sound/voices.ts` in this edition) provides `tap`, `pluck`, `lamp`, `draught`, `chime` and `hang`, described as the instrument cabinet's small sounds.
 
@@ -131,17 +131,19 @@ Measured with `bun run budget` after a production build (first-load JS, gzip):
 | --------------------------------- | -------- | ------- |
 | `/f/ringdown`                     | 165.5 KB | 180 KB  |
 | `/f/ringdown/projects`            | 171.3 KB | 180 KB  |
-| `/f/ringdown/projects/[slug]`     | 171.8 KB | 180 KB  |
-| `/f/ringdown/about`               | 166.1 KB | 180 KB  |
-| `/f/ringdown/work`                | 165.8 KB | 180 KB  |
+| `/f/ringdown/projects/[slug]`     | 166.6 KB | 180 KB  |
+| `/f/ringdown/about`               | 168.8 KB | 180 KB  |
+| `/f/ringdown/work`                | 166.4 KB | 180 KB  |
 | `/f/ringdown/now`                 | 162.9 KB | 180 KB  |
-| `/f/ringdown/lab`                 | 164.2 KB | 180 KB  |
-| `/f/ringdown/resume`              | 163.2 KB | 180 KB  |
+| `/f/ringdown/lab`                 | 164.8 KB | 180 KB  |
+| `/f/ringdown/resume`              | 163.9 KB | 180 KB  |
 | `/f/ringdown/owner`               | 164.9 KB | 180 KB  |
-| `/f/ringdown/ask`                 | 182.2 KB | 240 KB  |
+| `/f/ringdown/ask`                 | 182.3 KB | 240 KB  |
 | `/f/ringdown/lab/signature-field` | 163.3 KB | 170 KB  |
 
 The weights in sympathy add 3.6 KB to Experience (161.8 before) and the letter balance 3.8 KB to Ask (175.8 before), Fig. 8a and the card beside the balance 2.2 KB more (180.0 before); the forks added 1.5 KB to the resume (161.1 before) and the plate 3.2 KB to the Lab (160.5 before). No ceiling moved. The engraved pendulum, its shadow and lean, the cabinet state and the instruments' way in add 1.1 KB to About (165.0 before) and 0.1 to 0.6 KB elsewhere; the instruments themselves load only when played with sound on.
+
+The project page's pictures are plain `<img>`s with the CDN's own widths (`lib/cdn-image.ts`), which keeps `next/image`'s runtime off the route (171.8 to 166.6 KB).
 
 Three font preloads (Old Standard TT roman and italic, Instrument Sans), within the limit of three.
 

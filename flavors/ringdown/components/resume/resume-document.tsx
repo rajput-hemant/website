@@ -86,7 +86,8 @@ export function ResumeDocument({
           "grid gap-8 bg-[#fbf8f4] px-5 py-8 text-[#1c1715] sm:px-12 sm:py-12"
         )}
       >
-        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end print:gap-2.5">
+        {/* Top-aligned: the name never moves as the rest of the header parses in. */}
+        <header className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start print:gap-2.5">
           <div>
             <h2 className="text-[2.75rem] leading-none tracking-[-0.04em] sm:text-[3.5rem] print:text-[24pt]">
               {profile.name}

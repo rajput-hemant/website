@@ -3751,6 +3751,12 @@
     color: var(--color-faint);
   }
 
+  /* The lettering on the card stands on clean paper, the rules stopping at it. */
+  .rd-letters-compose :is(.rd-gauge, .rd-letters-note) {
+    background: var(--color-paper);
+    box-shadow: 0 0 0 0.25rem var(--color-paper);
+  }
+
   /* On a narrow card the corner label takes its own line over the field. */
   @media (max-width: 29.999rem) {
     .rd-letters-compose {

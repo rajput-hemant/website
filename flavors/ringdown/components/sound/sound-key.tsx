@@ -5,14 +5,25 @@ import { setPrefs, usePrefs } from "@/flavors/ringdown/lib/prefs-store";
 import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
+/** With motion off no instrument rings, so the key answers with the plain click. */
+function pluck() {
+  Promise.all([
+    import("@/flavors/ringdown/lib/sound/voices"),
+    import("@/lib/sound"),
+  ]).then(
+    ([{ voices }, { playVoice }]) => playVoice(voices.pluck),
+    () => {}
+  );
+}
+
 /**
  * The cabinet's sound key, engraved beside the instruments that can be
  * heard: a two-way key, Silent and Heard, wired to the site's own sound
  * preference (off until the visitor turns it on, as in Customize), so the
  * quiet default stays and the sound is offered where it means something.
  * Turning it to Heard strikes the reference fork once, so the visitor
- * hears that it works. One switch (`aria-pressed`), named "Sound"; never
- * printed.
+ * hears that it works. One switch (`aria-pressed`), named for both ways it shows;
+ * never printed.
  */
 export function SoundKey({ className }: { className?: string }) {
   const { sound } = usePrefs();
@@ -20,10 +31,14 @@ export function SoundKey({ className }: { className?: string }) {
     <button
       type="button"
       aria-pressed={sound}
-      aria-label="Sound"
+      aria-label="Silent / Heard: sound"
+      title="The instruments ring with motion on"
       onClick={() => {
         setPrefs({ sound: !sound });
-        if (!sound) hear((m) => m.strikeFork([1, 1], true));
+        if (sound) return;
+        if (document.documentElement.dataset.motion === "on")
+          hear((m) => m.strikeFork([1, 1], true));
+        else pluck();
       }}
       data-print="hide"
       data-sound-key

@@ -1232,7 +1232,7 @@ test.describe("Ringdown: one cabinet, heard", () => {
     await gotoSettled(page, "/resume");
     const key = page
       .locator("#forks-caption")
-      .getByRole("button", { name: "Sound", exact: true });
+      .getByRole("button", { name: "Silent / Heard: sound", exact: true });
     await expect(key).toHaveAttribute("aria-pressed", "false");
     await key.click();
     await expect(key).toHaveAttribute("aria-pressed", "true");
@@ -1251,13 +1251,25 @@ test.describe("Ringdown: one cabinet, heard", () => {
     await expect(key).toBeHidden();
   });
 
+  test("with motion off the sound key still answers, with a plain click", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/resume");
+    await page
+      .locator("#forks-caption")
+      .getByRole("button", { name: "Silent / Heard: sound", exact: true })
+      .click();
+    await expect.poll(() => heard(page)).toContain(990);
+  });
+
   test("every instrument that sounds carries the sound key", async ({
     page,
   }) => {
     for (const path of ["/about", "/work", "/ask"]) {
       await gotoSettled(page, path);
       await expect(
-        page.getByRole("button", { name: "Sound", exact: true })
+        page.getByRole("button", { name: "Silent / Heard: sound", exact: true })
       ).toHaveCount(1);
     }
   });

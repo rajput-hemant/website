@@ -13,7 +13,7 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="rd-letters-empty break-inside-avoid print:p-2">
+      <div className="rd-letters-empty break-inside-avoid print:p-4">
         <p className="label figures">{requestLabel(1)}</p>
         <p className="rd-letters-empty-title">No letters yet.</p>
         <p className="mt-3 max-w-[42ch] text-soft">

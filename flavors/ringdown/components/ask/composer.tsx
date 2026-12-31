@@ -111,7 +111,7 @@ export function Composer({
       aria-busy={isSending}
       className={cn("relative min-w-0", className)}
     >
-      <fieldset disabled={isSending} className="grid min-w-0 gap-3">
+      <fieldset disabled={isSending} className="grid min-w-0 grid-cols-1 gap-3">
         <label
           htmlFor={ids.body}
           className={
@@ -127,7 +127,7 @@ export function Composer({
             if (!expanded) textareaRef.current?.focus();
           }}
           className={cn(
-            "bg-raise shadow-[inset_0_0_0_1px_var(--color-line)] transition-[shadow,translate,opacity] duration-(--duration-ui) ease-out",
+            "min-w-0 bg-raise shadow-[inset_0_0_0_1px_var(--color-line)] transition-[shadow,translate,opacity] duration-(--duration-ui) ease-out",
             !expanded && "cursor-text",
             "has-[textarea:focus-visible]:shadow-[inset_0_0_0_2px_var(--color-focus)] fine:hover:shadow-[inset_0_0_0_1px_var(--color-ink)]",
             bodyError && "shadow-[inset_0_0_0_2px_var(--color-danger)]",
@@ -199,7 +199,7 @@ export function Composer({
                 </p>
               </div>
             )}
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
               {body.length > 0 ? (
                 <span
                   aria-hidden
@@ -254,7 +254,7 @@ export function Composer({
         </div>
         <FieldError id={ids.bodyError} message={bodyError} />
         <FieldError id={ids.nameError} message={nameError} />
-        <p className="label">
+        <p className="rd-letters-note label">
           Every note is read by hand. Nothing is public until it&rsquo;s
           approved.
         </p>
