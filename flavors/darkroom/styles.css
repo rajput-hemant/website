@@ -899,6 +899,39 @@
     transform-origin: var(--ox, var(--lx)) var(--oy, var(--ly));
   }
 
+  /* The data back's imprint: hidden on the sheet, brought up by the glass. */
+  .loupe-fine {
+    position: absolute;
+    inset: auto 4% 5% 4%;
+    display: flex;
+    min-width: 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+    font-family: var(--font-edge);
+    font-size: 5.5px;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffd9a8;
+    text-shadow:
+      0 0 1px #000,
+      0 0 2px #000;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .loupe-date {
+    flex: none;
+    font-weight: 700;
+    font-size: 7px;
+    color: #ff9d3a;
+  }
+
+  .loupe-view .loupe-fine {
+    visibility: visible;
+  }
+
   .loupe-rim {
     position: absolute;
     z-index: 5;
@@ -954,6 +987,16 @@
      day; by night the scene's own tray colour already matches. */
   .poster-tray {
     fill: light-dark(#63625d, var(--color-scene-tray));
+  }
+
+  /* The lamp's flood and hot spot read only by safelight; by day the
+     live tray is evenly lit. */
+  .poster-safelight {
+    display: none;
+  }
+
+  :where([data-theme="dark"]) .poster-safelight {
+    display: inline;
   }
 
   .poster-glow {
@@ -1781,7 +1824,8 @@
     color-scheme: light !important;
   }
 
-  [data-print="hide"] {
+  [data-print="hide"],
+  .loupe-fine {
     display: none !important;
   }
 

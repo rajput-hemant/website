@@ -321,6 +321,76 @@ test.describe("darkroom showcase", () => {
     await expect(last).toHaveCSS("opacity", "1");
   });
 
+  test("a project prints its frame at the head, beside the title", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/calculator");
+    const frame = page.locator(".print-frame");
+    await expect(frame).toBeHidden();
+    await page.emulateMedia({ media: "print" });
+    await expect(frame).toBeVisible();
+    await expect(frame.locator("svg.art")).toBeVisible();
+    const title = await page.locator("h1").boundingBox();
+    const box = await frame.boundingBox();
+    expect(title && box && box.x > title.x && box.y < title.y + 200).toBe(true);
+  });
+
+  test("the loupe brings up the frame's data back, the sheet does not", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const sheetFine = page.locator(".sheet-paper .loupe-fine").first();
+    await expect(sheetFine).toBeAttached();
+    await expect(sheetFine).toHaveCSS("visibility", "hidden");
+    await expect(page.locator(".loupe-view .loupe-fine").first()).toHaveCSS(
+      "visibility",
+      "visible"
+    );
+  });
+
+  test("picking up the loupe sets it on a frame, not between frames", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the touch path");
+    await gotoSettled(page, "/projects");
+    await page.locator(".sheet-paper").first().scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: /Pick up the loupe/ }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const wrap = document.querySelector<HTMLElement>(".loupe-wrap");
+          if (!wrap) return false;
+          const b = wrap.getBoundingClientRect();
+          const x = b.left + parseFloat(wrap.style.getPropertyValue("--lx"));
+          const y = b.top + parseFloat(wrap.style.getPropertyValue("--ly"));
+          return [...wrap.querySelectorAll(".sheet-paper .frame-pic")].some(
+            (pic) => {
+              const r = pic.getBoundingClientRect();
+              return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+            }
+          );
+        })
+      )
+      .toBe(true);
+  });
+
+  test("by safelight the poster carries the lamp's flood; by day it does not", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const flood = page.locator("[data-scene-poster] .poster-safelight").first();
+    await expect(flood).toBeAttached();
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "light";
+    });
+    await expect(flood).toHaveCSS("display", "none");
+    await page.evaluate(() => {
+      document.documentElement.dataset.theme = "dark";
+    });
+    await expect(flood).not.toHaveCSS("display", "none");
+  });
+
   test("home is the sink: the live developer and two baths that lead on", async ({
     page,
   }) => {

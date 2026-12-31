@@ -111,7 +111,7 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <Page>
       <Container className="pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
-        <div className="develop-in grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
+        <div className="develop-in grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end print:grid-cols-[minmax(0,1fr)_15rem] print:items-start">
           <div className="min-w-0">
             <p className="edge">
               Roll {ROLL} <span aria-hidden>/</span> Frame {pad2(n)} of{" "}
@@ -124,6 +124,31 @@ export default async function ProjectPage({ params }: Props) {
           <p className="max-w-[36ch] text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-[1.24] font-medium tracking-[-0.018em] lg:pb-2">
             {project.tagline}
           </p>
+          {/* Paper has no tray: the frame prints at the head instead, cut from
+              the roll with its rebate, as it sits on the contact sheet. */}
+          <figure
+            aria-hidden
+            className="print-frame m-0 hidden print:col-start-2 print:row-span-2 print:row-start-1 print:grid print:gap-2 print:self-start"
+          >
+            <div className="frame">
+              <div className="frame-band top">
+                <span>{STOCK}</span>
+                <span className="dx" />
+              </div>
+              <span className="relative block aspect-[3/2] bg-img-lo">
+                <Art archetype={frame.archetype} seed={frame.seed} />
+              </span>
+              <div className="frame-band bot">
+                <span className="frame-code">{codes.arrow}</span>
+                <span className="frame-code">{codes.half}</span>
+              </div>
+            </div>
+            <figcaption className="edge">
+              Frame {pad2(n)} of {pad2(roll.length)}, printed up
+              <br />
+              {stage.word} ({stage.meaning.toLowerCase()})
+            </figcaption>
+          </figure>
         </div>
 
         <Enlarger className="mx-auto mt-6 max-w-[min(62rem,calc(52svh*1.39+6.25rem))]">
@@ -142,7 +167,7 @@ export default async function ProjectPage({ params }: Props) {
           className="sticky top-0 z-10 -mx-gutter mt-10 bg-ground/92 px-gutter backdrop-blur-sm"
         />
 
-        <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] grid max-w-[48rem] gap-y-[clamp(2.5rem,2rem+2vw,4rem)]">
+        <div className="mx-auto mt-[clamp(2.5rem,2rem+2vw,4rem)] grid max-w-[48rem] gap-y-[clamp(2.5rem,2rem+2vw,4rem)] print:mt-6 print:gap-y-6">
           <article
             aria-label={`The story of ${project.name}`}
             className="grid content-start gap-[clamp(2.5rem,2rem+2vw,4rem)]"
@@ -258,7 +283,7 @@ export default async function ProjectPage({ params }: Props) {
               ) : null}
               <p
                 aria-hidden
-                className="mt-6 -rotate-2 hand text-[0.9375rem] leading-10"
+                className="mt-6 -rotate-2 hand text-[0.9375rem] leading-10 print:mt-3 print:leading-7"
               >
                 {stage.tag}, {project.year ?? `roll ${ROLL}`}
               </p>

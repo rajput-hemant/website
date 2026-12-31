@@ -253,15 +253,31 @@ export function Loupe({
     };
     const noDrag = (event: DragEvent) => event.preventDefault();
 
-    // Picking the loupe up sets it on the middle of the sheet in view.
+    // Picking the loupe up sets it on the frame nearest the middle of the
+    // sheet in view, never on the rebate between two frames.
     const onPickUp = () => {
       const box = wrap.getBoundingClientRect();
       const top = Math.max(box.top, 0);
       // The rebate nav runs along the screen's foot; stay above it.
       const bottom = Math.min(box.bottom, window.innerHeight * 0.86);
+      const mx = box.left + box.width / 2;
+      const my = bottom > top ? (top + bottom) / 2 : box.top + box.height / 2;
+      let best: DOMRect | null = null;
+      let bestD = Infinity;
+      for (const pic of wrap.querySelectorAll(".sheet-paper .frame-pic")) {
+        const r = pic.getBoundingClientRect();
+        const cy = r.top + r.height / 2;
+        // A frame wholly in view wins over one cut by the screen's edge.
+        const cut = r.top < top || r.bottom > bottom ? 1e6 : 0;
+        const d = Math.hypot(r.left + r.width / 2 - mx, cy - my) + cut;
+        if (d < bestD) {
+          bestD = d;
+          best = r;
+        }
+      }
       moveTo(
-        box.width / 2,
-        bottom > top ? (top + bottom) / 2 - box.top : box.height / 2
+        (best ? best.left + best.width / 2 : mx) - box.left,
+        (best ? best.top + best.height / 2 : my) - box.top
       );
       show(true);
       requestAnimationFrame(pickUnderGlass);
@@ -408,8 +424,8 @@ export function Loupe({
         ) : null}
         <p className="mt-5 border-t border-line pt-4 text-sm text-soft">
           {coarse
-            ? "Pick up the loupe, then drag the glass over the sheet or tap a frame to set it there. The page still scrolls."
-            : "Run the loupe over the sheet, or tab through the frames. Press x to cross a frame as one of your selects."}
+            ? "Pick up the loupe, then drag the glass over the sheet or tap a frame to set it there. The glass also brings up what each camera printed in its frame's corner. The page still scrolls."
+            : "Run the loupe over the sheet, or tab through the frames: the glass brings up what each camera printed in its frame's corner. Press x to cross a frame as one of your selects."}
         </p>
         <p className="mt-5 edge" aria-live="polite">
           {marks.length === 0

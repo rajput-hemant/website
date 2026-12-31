@@ -52,6 +52,21 @@ export function ScenePoster({
             stopOpacity="0"
           />
         </radialGradient>
+        {/* By safelight the lamp floods the tray's far left wall and floor
+            and leaves a hot spot on the print, as the live scene lights it. */}
+        <radialGradient id={`${id}-safe`} cx="0.16" cy="0.3" r="0.9">
+          <stop offset="0" stopColor="rgb(255 130 70)" />
+          <stop offset="0.45" stopColor="rgb(235 60 28)" stopOpacity="0.85" />
+          <stop offset="1" stopColor="rgb(60 15 8)" stopOpacity="0.3" />
+        </radialGradient>
+        <radialGradient id={`${id}-hot`} cx="0.16" cy="0.18" r="0.55">
+          <stop offset="0" stopColor="rgb(255 236 205)" stopOpacity="0.8" />
+          <stop offset="1" stopColor="rgb(255 236 205)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-fall`} cx="0.18" cy="0.18" r="1">
+          <stop offset="0.45" stopColor="white" />
+          <stop offset="1" stopColor="rgb(215 210 220)" />
+        </radialGradient>
       </defs>
       <path className="poster-tray" d={tray.outline} />
       <path className="fill-scene-light opacity-35" d={tray.opening} />
@@ -62,6 +77,11 @@ export function ScenePoster({
       {/* The tray's own glow (the scene's emissive), screened over it. */}
       <path className="poster-glow" d={tray.outline} />
       <path fill={`url(#${id}-lamp)`} d={tray.floor} />
+      <path
+        className="poster-safelight mix-blend-screen"
+        fill={`url(#${id}-safe)`}
+        d={tray.opening}
+      />
       <g transform={tray.printMatrix}>
         <rect className="fill-scene-paper" width={PRINT_W} height={PRINT_H} />
         <g clipPath={`url(#${id}-clip)`}>
@@ -72,6 +92,18 @@ export function ScenePoster({
           </g>
           {/* The lamp grades the print toward its own colour, as the shader does. */}
           <rect className="poster-grade" width={PRINT_W} height={PRINT_H} />
+          <rect
+            className="poster-safelight mix-blend-screen"
+            fill={`url(#${id}-hot)`}
+            width={PRINT_W}
+            height={PRINT_H}
+          />
+          <rect
+            className="poster-safelight mix-blend-multiply"
+            fill={`url(#${id}-fall)`}
+            width={PRINT_W}
+            height={PRINT_H}
+          />
         </g>
       </g>
     </svg>

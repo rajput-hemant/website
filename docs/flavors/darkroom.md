@@ -66,6 +66,8 @@ next/font sizes its swap fallbacks from local Arial; the `Darkroom * Fit` faces 
 - **Motion off or reduced:** no chemistry and no travel. Frames fade up in 240 ms instead of developing, the ring still draws, page changes crossfade in 140 ms, the tray shows its developed print and still liquid, and dragging still turns the tray (direct manipulation).
 
 - **Enlarger keys and loupe edge.** Arrow keys move the head 5 steps and PageUp/PageDown 25. The loupe glass stays inside the sheet while its optics keep reading the point under the pointer.
+- **The data back.** Each frame carries its camera's imprint in the picture's foot: the stack on the left and the year (`'22`) in orange on the right, set at 5.5px and hidden on the sheet. Only the copy under the glass shows it, so the loupe reads something the naked sheet does not. It is `aria-hidden` (the notes column says the same) and never prints.
+- **Picking up the loupe on a phone** sets the glass on the frame nearest the middle of the sheet in view, preferring one wholly on screen, never on the rebate between frames.
 
 ## 3D: the developer tray
 
@@ -79,7 +81,7 @@ One persistent R3F scene through the shared session root (`lib/scene/session.tsx
 - The enlarger (`lib/scene/enlarger.ts`, a tiny store with no three.js) sets the print's zoom; the scene eases to it and the poster scales its print by `--enlarge`, so both agree.
 - The print shader grades the print toward one warm tone by the lamp colour, with a gentle S-curve so the darks stay apart, and falls off away from the lamp (`uLamp`). How far it grades is a theme token read as a grey level (`--color-scene-tint`: near-monochrome under the safelight, a light touch on the light table). The developer's specular is dim and tight, so it glints where it ripples instead of washing the print in the lamp's colour. It ends with `colorspace_fragment`.
 - Idle: zero frames. The clock wakes only for the develop tween, live ripples, the tray settling and pointer movement.
-- Fallback: `ScenePoster` draws the same tray in SVG through the same camera: `lib/scene/tray.ts` holds the tray's measures and the camera framing (no three.js), the world builds from them, and the poster projects them at the page's yaw (a unit test checks the projection against a three.js camera), with the print laid on the floor by an affine matrix through three of its corners and graded toward the lamp colour. It is the poster until WebGL is ready (400 ms crossfade once per session) and the permanent scene on tier 0. The slot's aspect ratio is fixed, so CLS stays 0.
+- Fallback: `ScenePoster` draws the same tray in SVG through the same camera: `lib/scene/tray.ts` holds the tray's measures and the camera framing (no three.js), the world builds from them, and the poster projects them at the page's yaw (a unit test checks the projection against a three.js camera), with the print laid on the floor by an affine matrix through three of its corners and graded toward the lamp colour. It is the poster until WebGL is ready (400 ms crossfade once per session) and the permanent scene on tier 0. By safelight the poster also carries the lamp: a screened radial flood over the tray's far left wall and floor and a hot spot with a gentle fall-off on the print (`.poster-safelight`, dark theme only, since by day the live tray is evenly lit). The slot's aspect ratio is fixed, so CLS stays 0.
 - The loader itself is loaded lazily (`scene/lazy-scene-loader.tsx`), so the scene store and mount hook are out of the initial chunks too.
 
 ## Sound
@@ -127,3 +129,7 @@ The showcase layer (`components/semantic/showcase/*`: `ProjectList`, `useDragVal
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
 
 No type prints under 8pt (the resume root is 13.7px on screen units, a 9pt floor), and the film roll prints as two rows of three frames.
+
+A project prints on one page with its frame at the head: the tray and enlarger are screen only, so a print-only figure beside the title cuts the frame from the roll with its rebate (stock, DX bars, edge codes) and notes its frame number and stage. Every project fits one A4 page.
+
+The Projects head holds its columns (2fr, 3fr and an 11rem facts column, the lede capped in rem rather than `ch`), so neither the title's nor the facts' face arriving late moves the lede: under fonts delayed 400 to 1200 ms its shift fell from 0.0011 to 0.0002.

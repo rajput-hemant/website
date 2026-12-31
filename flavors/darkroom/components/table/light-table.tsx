@@ -154,6 +154,19 @@ export function LightTable({ frames }: { frames: readonly Frame[] }) {
                       <Art archetype={frame.archetype} seed={frame.seed} />
                       {select ? <CropMarks /> : null}
                       <GreaseRing n={n} />
+                      {/* The camera's data back: the year and what it was
+                          shot on, printed into the corner too small to read
+                          on the sheet. Only the loupe brings it up. */}
+                      <span aria-hidden className="loupe-fine">
+                        <span className="truncate">
+                          {project.stack.slice(0, 3).join(" · ")}
+                        </span>
+                        {project.year !== null ? (
+                          <span className="loupe-date">
+                            &rsquo;{String(project.year).slice(-2)}
+                          </span>
+                        ) : null}
+                      </span>
                       <svg
                         viewBox="0 0 150 100"
                         preserveAspectRatio="none"
