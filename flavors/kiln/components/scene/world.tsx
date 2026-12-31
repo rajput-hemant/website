@@ -1,4 +1,5 @@
 import * as React from "react";
+import { shelfView } from "@/flavors/kiln/lib/look";
 import { onCut, onDip } from "@/flavors/kiln/lib/studio-bus";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "three";
@@ -93,6 +94,67 @@ function useStageShown() {
 }
 
 /**
+ * Lends the stage the view's tilt and the wheel: the CSS shelf takes
+ * `--shelf-depth` and `--shelf-edge` (`styles.css`, `.stage`), so it tilts
+ * with the pot, and `data-wheel` stands while the wheel head is up, which
+ * lifts the caption off the shelf's front edge it would paint over. It
+ * writes only when a value changes, so a still pot costs nothing, and
+ * hands the stage back level when the scene leaves it.
+ */
+function useStageView() {
+  const last = React.useRef<{
+    host: HTMLElement | null;
+    stage: HTMLElement | null;
+    lift: number;
+    wheel: boolean;
+  }>({ host: null, stage: null, lift: 0, wheel: false });
+  React.useEffect(() => {
+    const state = last.current;
+    return () => {
+      clearStage(state.stage);
+      state.host = null;
+      state.stage = null;
+    };
+  }, []);
+  return (host: HTMLElement, lift: number, wheel: boolean) => {
+    const state = last.current;
+    if (host !== state.host || !state.stage) {
+      clearStage(state.stage);
+      state.host = host;
+      // The session lends the canvas to a host inside the stage.
+      const found = host.closest("[data-scene-slot]");
+      state.stage = found instanceof HTMLElement ? found : host;
+      state.lift = 0;
+      state.wheel = false;
+    }
+    const stage = state.stage;
+    if (Math.abs(lift - state.lift) > 0.0005) {
+      state.lift = lift;
+      if (Math.abs(lift) <= 0.0005) {
+        stage.style.removeProperty("--shelf-depth");
+        stage.style.removeProperty("--shelf-edge");
+      } else {
+        const view = shelfView(lift);
+        stage.style.setProperty("--shelf-depth", view.depth.toFixed(4));
+        stage.style.setProperty("--shelf-edge", view.edge.toFixed(4));
+      }
+    }
+    if (wheel !== state.wheel) {
+      state.wheel = wheel;
+      if (wheel) stage.dataset.wheel = "";
+      else delete stage.dataset.wheel;
+    }
+  };
+}
+
+function clearStage(stage: HTMLElement | null) {
+  if (!stage) return;
+  stage.style.removeProperty("--shelf-depth");
+  stage.style.removeProperty("--shelf-edge");
+  delete stage.dataset.wheel;
+}
+
+/**
  * The studio, drawn as view 0 over whichever stage is on the page. Its
  * subscriptions attach in one effect and detach in its cleanup, which also
  * frees the GPU (`bind-studio.ts`).
@@ -103,6 +165,7 @@ export function World() {
   const studioRef = React.useRef<Studio | null>(null);
   const quiet = useBenchQuiet();
   const stageShown = useStageShown();
+  const stageView = useStageView();
 
   // A slot inside a sideways scroller (the shelf) moves without the page
   // scrolling; a frame per scroll keeps the pot glued to it.
@@ -139,6 +202,7 @@ export function World() {
     const height = el.clientHeight;
     const aspect = height > 0 ? el.clientWidth / height : 0.8;
     settle(studio.frame(delta, state.camera, aspect, turn));
+    stageView(el, studio.viewLift, studio.onWheel);
   });
 
   return <KilnMonitor paused={quiet} />;

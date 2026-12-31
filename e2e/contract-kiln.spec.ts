@@ -212,8 +212,42 @@ test.describe("kiln: the studio shelf", () => {
         })
     );
     expect(frames).toBe(0);
+    // The shelf tilts with the pot: seen from above its top reads deeper.
+    const depth = await stage.evaluate((el) =>
+      Number(el.style.getPropertyValue("--shelf-depth"))
+    );
+    expect(depth).toBeGreaterThan(2);
     await levelIt.click();
     await expect(look).toBeVisible();
+    await expect
+      .poll(() =>
+        stage.evaluate((el) => el.style.getPropertyValue("--shelf-depth"))
+      )
+      .toBe("");
+  });
+
+  test("Home's shelf sends its pots light and fetches no piece page on scroll", async ({
+    page,
+  }) => {
+    const fetched: string[] = [];
+    page.on("request", (req) => {
+      const url = new URL(req.url());
+      if (url.searchParams.has("_rsc") && url.pathname.startsWith("/projects/"))
+        fetched.push(url.pathname);
+    });
+    await gotoSettled(page, "/");
+    // Every pot's speckle is one path, not a circle a dot.
+    await expect(page.locator("main li svg circle")).toHaveCount(0);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight; y += 500) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    });
+    await page.waitForTimeout(1500);
+    // The shelf's nine links wait for a click (the stage's own piece link
+    // may prefetch, under more than one key).
+    expect(new Set(fetched).size).toBeLessThanOrEqual(1);
   });
 
   test("on paper the plank's numbers are 8pt", async ({ page }) => {

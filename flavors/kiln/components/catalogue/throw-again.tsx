@@ -10,7 +10,28 @@ import {
 import { cn } from "@/flavors/kiln/lib/utils";
 
 import { useSceneStore } from "@/lib/scene/store";
-import { useMotionOn } from "@/components/semantic/use-root-data";
+import { detectTier } from "@/lib/scene/tier";
+import { useMotionOn, useRootData } from "@/components/semantic/use-root-data";
+
+const never = () => () => {};
+
+/**
+ * Whether a live pot can still arrive: on the server and through hydration
+ * it is assumed to (the hint's width is held); after, a browser without
+ * WebGL 2, a "3D off" setting or a scene that stepped down to the poster
+ * says it will not, and the held width goes.
+ */
+function useLiveComing() {
+  const probed = React.useSyncExternalStore(
+    never,
+    () => detectTier() > 0,
+    () => true
+  );
+  const maxTier = useSceneStore((s) => s.maxTier);
+  // Read here too so a change of the setting renders the button again.
+  const scene = useRootData("scene", "auto");
+  return scene !== "off" && probed && maxTier > 0;
+}
 
 /** A release sooner than this after the press is a tap: the throw runs through. */
 const TAP_MS = 300;
@@ -25,6 +46,7 @@ const TAP_MS = 300;
 export function ThrowAgain({ className }: { className?: string }) {
   const live = useSceneStore((s) => s.live);
   const motion = useMotionOn();
+  const coming = useLiveComing();
   const press = React.useRef(-1);
   // A throw left standing, unfired: the button finishes it.
   const standing = React.useSyncExternalStore(
@@ -99,17 +121,22 @@ export function ThrowAgain({ className }: { className?: string }) {
       </span>
       {/*
         A mouse's hint only: a finger's press is a tap. It holds its width
-        before the live pot arrives, so the button does not move when it does.
+        before the live pot arrives, so the button does not move when it does;
+        where no live pot can come, it is not held at all.
       */}
-      <span
-        aria-hidden
-        className={cn(
-          "-ml-2 hidden text-soft motion:fine:inline",
-          !(live && motion) && "invisible"
-        )}
-      >
-        {standing && live && motion ? ", or hold to raise it" : ", or hold it"}
-      </span>
+      {live || coming ? (
+        <span
+          aria-hidden
+          className={cn(
+            "-ml-2 hidden text-soft motion:fine:inline",
+            !(live && motion) && "invisible"
+          )}
+        >
+          {standing && live && motion
+            ? ", or hold to raise it"
+            : ", or hold it"}
+        </span>
+      ) : null}
     </button>
   );
 }

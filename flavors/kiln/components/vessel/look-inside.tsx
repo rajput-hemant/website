@@ -139,6 +139,7 @@ export function HandleHint({ className }: { className?: string }) {
     <p
       aria-hidden
       data-print="hide"
+      data-stage-caption
       className={cn(
         "pointer-events-none text-center text-xs text-soft select-none",
         className

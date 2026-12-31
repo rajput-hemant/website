@@ -12,6 +12,23 @@ export function cropBox(plate: Plate) {
   return `${-r} ${top} ${r * 2} ${-top + plate.shadow.ry}`;
 }
 
+const n = (v: number) => String(Math.round(v * 100) / 100);
+
+/**
+ * The iron speckle as one path of round dots (two half arcs each) rather
+ * than a circle element per dot: the same picture in about half the markup.
+ */
+export function speckleDots(
+  speckles: readonly { x: number; y: number; r: number }[]
+) {
+  return speckles
+    .map(
+      ({ x, y, r }) =>
+        `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 0 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 0 ${n(-2 * r)} 0`
+    )
+    .join("");
+}
+
 /**
  * A pot drawn flat, as a catalogue plate: the bare clay, the glaze down to
  * its dipped edge (thick and thin by height), the iron speckle, crackle and
@@ -58,6 +75,7 @@ export function VesselPlate({
     height: -plate.top + 16,
   };
   const url = (name: string) => `url(#${id}-${name})`;
+  const dots = speckleDots(plate.speckles);
   const wire =
     cut > 0
       ? planePaths(section, cutDepth(section, cut), COS, SIN)
@@ -154,15 +172,17 @@ export function VesselPlate({
             />
           ))}
         </linearGradient>
-        <linearGradient id={`${id}-hollow-wall`} x1="0" x2="0" y1="0" y2="1">
-          {plate.hollow.map((stop) => (
-            <stop
-              key={stop.offset}
-              offset={stop.offset}
-              stopColor={stop.color}
-            />
-          ))}
-        </linearGradient>
+        {wire.face ? (
+          <linearGradient id={`${id}-hollow-wall`} x1="0" x2="0" y1="0" y2="1">
+            {plate.hollow.map((stop) => (
+              <stop
+                key={stop.offset}
+                offset={stop.offset}
+                stopColor={stop.color}
+              />
+            ))}
+          </linearGradient>
+        ) : null}
         <linearGradient id={`${id}-well`} x1="0" x2="0" y1="0" y2="1">
           {plate.inside.map((stop) => (
             <stop
@@ -231,16 +251,7 @@ export function VesselPlate({
               />
             ))}
           </g>
-          {plate.speckles.map((s, i) => (
-            <circle
-              key={i}
-              cx={s.x}
-              cy={s.y}
-              r={s.r}
-              fill={colors.iron}
-              fillOpacity="0.62"
-            />
-          ))}
+          <path d={dots} fill={colors.iron} fillOpacity="0.62" />
           {/* The fall of light round the pot, and the theme's dimmer room. */}
           <rect {...box} fill={url("across")} className="plate-shade" />
           <rect {...box} className="plate-shade plate-room" />
@@ -300,16 +311,7 @@ export function VesselPlate({
           <g clipPath={url("hollow")}>
             <rect {...box} fill={url("hollow-wall")} />
             {/* The inside is the same speckled clay, lit from the window side. */}
-            {plate.speckles.map((s, i) => (
-              <circle
-                key={i}
-                cx={s.x}
-                cy={s.y}
-                r={s.r}
-                fill={colors.iron}
-                fillOpacity="0.4"
-              />
-            ))}
+            <path d={dots} fill={colors.iron} fillOpacity="0.4" />
             <rect {...box} fill={url("across")} className="plate-shade" />
           </g>
         </g>

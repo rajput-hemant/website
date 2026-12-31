@@ -1,11 +1,7 @@
 import Link from "next/link";
-import {
-  cropBox,
-  VesselPlate,
-} from "@/flavors/kiln/components/vessel/vessel-plate";
+import { ShelfPlate } from "@/flavors/kiln/components/catalogue/shelf-plate";
 import { catalogueNo, type Piece } from "@/flavors/kiln/lib/catalogue";
 import { cn } from "@/flavors/kiln/lib/utils";
-import { drawPlate } from "@/flavors/kiln/lib/vessel/plate";
 
 /** The shelf under a row: its top surface, then its front edge. */
 const board =
@@ -41,8 +37,6 @@ export function Shelf({
       )}
     >
       {pieces.map((piece) => {
-        const plate = drawPlate(piece.params, 40);
-        const width = cropBox(plate).split(" ")[2] ?? "100";
         const here = piece.slug === current;
         return (
           <li
@@ -54,15 +48,14 @@ export function Shelf({
           >
             <Link
               href={`/projects/${piece.slug}`}
+              prefetch={false}
               aria-current={here ? "page" : undefined}
               className="group flex flex-col items-center pt-4"
             >
-              <VesselPlate
-                plate={plate}
+              <ShelfPlate
+                board={piece.board}
                 id={`${idPrefix}-${piece.n}`}
-                crop
                 className="-mb-3 block h-auto max-w-none transition-transform duration-(--duration-ui) ease-(--ease-out) motion:fine:group-hover:-translate-y-1"
-                style={{ width: `calc(var(--mm) * ${width})` }}
               />
               <span className="flex h-[5.75rem] flex-col items-center gap-0.5 pt-7 text-center">
                 <span className="label group-aria-[current=page]:text-accent">

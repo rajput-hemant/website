@@ -232,16 +232,25 @@
    * moves it. Fractions match SHELF_LINE in lib/vessel/plate.ts.
    */
   .stage {
+    /*
+     * The live scene's tilt, lent by world.tsx: looked at from above, the
+     * shelf's top reads deeper and its front edge thinner, about the line
+     * the pot stands on, so the pot and the shelf tilt as one picture.
+     */
+    --shelf-back: calc(80.5% - 4% * var(--shelf-depth, 1));
+    --shelf-front: calc(80.5% + 4% * var(--shelf-depth, 1));
+    --shelf-foot: calc(var(--shelf-front) + 3.5% * var(--shelf-edge, 1));
     position: relative;
     aspect-ratio: 4 / 5;
     background:
       linear-gradient(
         to bottom,
-        transparent 0 76.5%,
-        var(--color-shelf) 76.5% 84.5%,
-        var(--color-shelf-edge) 84.5% 88%,
-        color-mix(in srgb, var(--color-shelf-edge) 40%, transparent) 88% 88.6%,
-        transparent 88.6%
+        transparent 0 var(--shelf-back),
+        var(--color-shelf) var(--shelf-back) var(--shelf-front),
+        var(--color-shelf-edge) var(--shelf-front) var(--shelf-foot),
+        color-mix(in srgb, var(--color-shelf-edge) 40%, transparent)
+          var(--shelf-foot) calc(var(--shelf-foot) + 0.6%),
+        transparent calc(var(--shelf-foot) + 0.6%)
       ),
       radial-gradient(
         120% 80% at 32% 18%,
@@ -249,6 +258,15 @@
         transparent 70%
       ),
       var(--color-wall);
+  }
+
+  /* The wheel head stands over the shelf's front edge: its caption steps away. */
+  [data-stage-caption] {
+    transition: opacity 0.3s var(--ease-out);
+  }
+
+  [data-wheel] [data-stage-caption] {
+    opacity: 0;
   }
 
   /* A catalogue card: a hairline and the faintest lift off the wall. */

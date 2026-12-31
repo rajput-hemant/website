@@ -65,3 +65,17 @@ export function onTurnPot(listener: (radians: number) => void) {
     turnListeners.delete(listener);
   };
 }
+
+/**
+ * How the stage's CSS shelf looks at a tilt of `lift` radians, against the
+ * catalogue's angle: `depth` scales the shelf's top (seen more from above,
+ * it reads deeper: the sine of the eye's angle), `edge` its front edge
+ * (seen more from above, it reads thinner: the cosine). Both are 1 level.
+ */
+export function shelfView(lift: number): { depth: number; edge: number } {
+  const angle = Math.max(0, ELEVATION + lift);
+  return {
+    depth: Math.sin(angle) / Math.sin(ELEVATION),
+    edge: Math.cos(angle) / Math.cos(ELEVATION),
+  };
+}

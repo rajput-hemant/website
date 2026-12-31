@@ -99,6 +99,10 @@ uniform float uCut;
 // How fast the wheel turns, 0 to 1: wet throwing lines and a smeared
 // window reflection follow it.
 uniform float uSpin;
+// How far the view looks down into the pot, 0 level to 1 at "Look inside":
+// the eye over the rim lets the room's light follow it in, so the inside
+// it came to see (the spiral, the pooled floor) reads.
+uniform float uLook;
 
 varying vec3 vObj;
 varying vec3 vNormal;
@@ -262,7 +266,7 @@ void main() {
   vec3 hemi = mix(uFloor, uSky, n.y * 0.5 + 0.5);
   // The inside and the foot sit in their own shade.
   float h = clamp(y / uHeight, 0.0, 1.0);
-  float occlusion = mix(1.0, 0.45 + 0.4 * h, inner);
+  float occlusion = mix(1.0, mix(0.45, 0.6, uLook * step(100.0, uCut)) + 0.4 * h, inner);
   occlusion *= mix(0.7, 1.0, smoothstep(0.0, 10.0, y));
   // The well: deep in a closed pot less of the room reaches down, the
   // sooner the narrower the mouth, so the inside falls into the dark below
@@ -270,7 +274,7 @@ void main() {
   // width; the plate is drawn to that). A cut opens the side to the light.
   float below = max(0.0, uHeight - y) / max(uMouth, 6.0);
   float closed = step(100.0, uCut);
-  occlusion *= mix(1.0, mix(1.0, 0.42, smoothstep(0.3, 2.2, below)), inner * closed);
+  occlusion *= mix(1.0, mix(1.0, mix(0.42, 0.78, uLook), smoothstep(0.3, 2.2, below)), inner * closed);
   vec3 color = albedo * (uKey * wrap * 0.85 + hemi * 0.5) * occlusion;
 
   vec3 hv = normalize(l + v);
@@ -288,8 +292,15 @@ void main() {
   // Wet slip catches the light in rings while the wheel runs.
   float slick = uSpin * (1.0 - fire) * smoothstep(0.55, 1.0, ring * 0.5 + 0.5);
   // Inside, the window is the room's dark and the wall's own shade: no
-  // streak, as the plate's hollow and mouth have none.
-  color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion * (1.0 - 0.85 * inner);
+  // streak, as the plate's hollow and mouth have none. Looked into, the
+  // spiral's ridges catch it, a thread of light up the inside wall.
+  color += uKey * (spec + window * gloss * mix(0.07, 0.32, fresnel)) * occlusion * (1.0 - mix(0.85, 0.35, uLook * closed) * inner);
+  if (inner > 0.5 && uLook > 0.0) {
+    float ridge = smoothstep(0.55, 0.95, sin(lines + fbm(vObj * 0.03) * 2.0));
+    float wall = smoothstep(uFloorY + 6.0, uFloorY + 18.0, y);
+    // A cut lights the whole inside already: there the thread stays faint.
+    color += uKey * ridge * wall * uLook * fire * mix(0.35, 1.0, closed) * mix(0.05, 0.16, gloss) * occlusion;
+  }
   color += uKey * slick * 0.18 * occlusion;
 
   // Glaze pooled on the floor is a small dark mirror: it shows the mouth,
@@ -308,6 +319,17 @@ void main() {
     // arc sent its ray straight up and printed a hard grey dash.
     float level = smoothstep(0.9, 0.99, n.y);
     color += hemi * mouth * pool * level * closed * gloss * mix(0.18, 0.6, fresnel);
+  }
+
+  // The pool itself, looked down on: the glaze run thick on the floor in
+  // its own pooled colour (the darkest, glassiest of the glaze's three),
+  // with a soft sheen across it, so a celadon pools green and a tenmoku
+  // pools black rather than every floor reading as the same dark hole.
+  if (inner > 0.5 && uLook > 0.0) {
+    float floorPool = smoothstep(uFloorY + 10.0, uFloorY + 2.0, y) * glazed * fire;
+    float sheen = pow(max(dot(n, hv), 0.0), mix(8.0, 60.0, gloss));
+    vec3 pooled = uPool * (uKey * 0.55 + hemi * 0.6) + uKey * sheen * gloss * 0.35;
+    color = mix(color, pooled, floorPool * uLook * 0.7);
   }
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.
@@ -391,6 +413,7 @@ export function vesselMaterial(
       uSeed: { value: (params.seed % 1000) / 1000 },
       uCut: { value: 1e3 },
       uSpin: { value: 0 },
+      uLook: { value: 0 },
     },
   });
   return material;

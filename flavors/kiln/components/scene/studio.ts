@@ -1,3 +1,4 @@
+import { MAX_LIFT } from "@/flavors/kiln/lib/look";
 import {
   cutDepth,
   cutFaceFloats,
@@ -461,6 +462,9 @@ export class Studio {
       this.lift = lift;
     }
 
+    const look = this.mat()?.uniforms.uLook;
+    if (look) look.value = clamp01(this.lift / MAX_LIFT);
+
     const target = this.shown?.span ?? this.span;
     if (Math.abs(target - this.span) > 0.4) {
       this.span += (target - this.span) * (1 - Math.exp(-step * 3.5));
@@ -506,6 +510,19 @@ export class Studio {
 
   get resting() {
     return this.phase === "rest";
+  }
+
+  /**
+   * The view's eased tilt now, radians above the catalogue's angle: the
+   * stage's CSS shelf follows it, so the pot and its shelf tilt as one.
+   */
+  get viewLift() {
+    return this.lift;
+  }
+
+  /** True while the wheel head is on the stage (a throw, or a reclaim). */
+  get onWheel() {
+    return this.wheel.visible;
   }
 
   /** Smooths the wheel's speed into the shader; says whether it still changes. */
@@ -748,7 +765,11 @@ export class Studio {
     const visible =
       aspect < STAGE_ASPECT ? (span * STAGE_ASPECT) / aspect : span;
     const distance = visible / 2 / Math.tan((camera.fov * Math.PI) / 360);
-    const lookY = (span * (SHELF_LINE - 0.5)) / Math.cos(ELEVATION);
+    // The point the camera turns about is set so the foot's centre stays on
+    // the shelf line at any tilt: the eye rises over the pot, the pot does
+    // not lift off its shelf or sink through it (the stage's CSS shelf
+    // widens with the same angle, `shelfView`).
+    const lookY = (span * (SHELF_LINE - 0.5)) / Math.cos(elevation);
     camera.position.set(
       0,
       lookY + distance * Math.sin(elevation),
