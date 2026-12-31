@@ -133,3 +133,9 @@ No type prints under 8pt (the resume root is 13.7px on screen units, a 9pt floor
 A project prints on one page with its frame at the head: the tray and enlarger are screen only, so a print-only figure beside the title cuts the frame from the roll with its rebate (stock, DX bars, edge codes) and notes its frame number and stage. Every project fits one A4 page.
 
 The Projects head holds its columns (2fr, 3fr and an 11rem facts column, the lede capped in rem rather than `ch`), so neither the title's nor the facts' face arriving late moves the lede: under fonts delayed 400 to 1200 ms its shift fell from 0.0011 to 0.0002.
+
+## Late faces and paper
+
+The "Fit" stand-ins are split by weight, since the bold and regular ratios
+differ. The title row, the home lede and the project lede use fixed tracks or
+rem widths. The about print wraps the sleeve strips three to a row.

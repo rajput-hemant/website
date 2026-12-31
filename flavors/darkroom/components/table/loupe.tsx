@@ -83,7 +83,8 @@ export function Loupe({
     writeMarks(toggleMark(readMarks(), target));
   }, []);
 
-  // The reader's crosses on the real frames, then a fresh copy under the glass.
+  // The reader's crosses on the real frames and on the copy under the glass,
+  // which is made once: its frames are inside the wrap, so one pass marks both.
   React.useEffect(() => {
     const wrap = wrapRef.current;
     const view = viewRef.current;
@@ -94,7 +95,7 @@ export function Loupe({
       else delete item.dataset.crossed;
     }
     const paper = wrap.querySelector(".sheet-paper");
-    if (!paper) return;
+    if (!paper || view.hasChildNodes()) return;
     const copy = paper.cloneNode(true);
     if (copy instanceof HTMLElement) {
       for (const el of [copy, ...copy.querySelectorAll<HTMLElement>("*")]) {
@@ -128,13 +129,27 @@ export function Loupe({
       wrap.style.setProperty("--oy", `${oy}px`);
     };
     const touchMode = () => wrap.dataset.touch === "on";
-    /** The glass's radius, from the CSS. */
+    // The sheet's box and the glass's radius (from the CSS) are read once and
+    // kept until a press, a scroll or a resize, never on every pointer move.
+    let sheet: DOMRect | null = null;
+    let glass: number | null = null;
+    const sheetBox = () => (sheet ??= wrap.getBoundingClientRect());
     const radius = () =>
-      parseFloat(getComputedStyle(wrap).getPropertyValue("--lr")) || 0;
+      (glass ??=
+        parseFloat(getComputedStyle(wrap).getPropertyValue("--lr")) || 0);
+    const moved = () => {
+      sheet = null;
+    };
+    const remeasure = () => {
+      sheet = null;
+      glass = null;
+    };
+    const resized = new ResizeObserver(remeasure);
+    resized.observe(wrap);
     // The whole glass stays on the sheet. A mouse or focus still magnifies
     // about its own point, so the sheet's corners can be read from inside.
     const moveTo = (nx: number, ny: number) => {
-      const box = wrap.getBoundingClientRect();
+      const box = sheetBox();
       const m = Math.min(radius(), box.width / 2);
       x = clampTo(nx, m, box.width - m);
       y = clampTo(ny, m, box.height - m);
@@ -156,7 +171,7 @@ export function Loupe({
       return null;
     };
     const pickUnderGlass = () => {
-      const box = wrap.getBoundingClientRect();
+      const box = sheetBox();
       const item = frameUnder(box.left + x, box.top + y);
       if (item?.dataset.slug) setSlug(item.dataset.slug);
     };
@@ -168,7 +183,8 @@ export function Loupe({
     const onMove = (event: PointerEvent) => {
       // On touch the glass moves only by its own drag, or a tap.
       if (event.pointerType === "touch") return;
-      const box = wrap.getBoundingClientRect();
+      if (event.type === "pointerdown") remeasure();
+      const box = sheetBox();
       moveTo(event.clientX - box.left, event.clientY - box.top);
       show(true);
       const item = frameAt(event.target);
@@ -181,7 +197,8 @@ export function Loupe({
     const onFocus = (event: FocusEvent) => {
       const item = frameAt(event.target);
       if (!item) return;
-      const box = wrap.getBoundingClientRect();
+      remeasure();
+      const box = sheetBox();
       const pic = item.querySelector(".frame-pic") ?? item;
       const r = pic.getBoundingClientRect();
       moveTo(r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top);
@@ -200,12 +217,13 @@ export function Loupe({
     // under it; the notes open it.
     const onClick = (event: MouseEvent) => {
       if (!touchMode()) return;
+      remeasure();
       if (event.target === rim) {
         pickUnderGlass();
         return;
       }
       const item = frameAt(event.target);
-      const box = wrap.getBoundingClientRect();
+      const box = sheetBox();
       moveTo(event.clientX - box.left, event.clientY - box.top);
       show(true);
       if (!item) return;
@@ -231,7 +249,7 @@ export function Loupe({
         return;
       }
       event.preventDefault();
-      const box = wrap.getBoundingClientRect();
+      const box = sheetBox();
       moveTo(
         event.clientX - box.left - drag.dx,
         event.clientY - box.top - drag.dy
@@ -240,7 +258,8 @@ export function Loupe({
     };
     const onRimDown = (event: PointerEvent) => {
       if (!touchMode() || event.button !== 0) return;
-      const box = wrap.getBoundingClientRect();
+      remeasure();
+      const box = sheetBox();
       drag = {
         id: event.pointerId,
         dx: event.clientX - box.left - x,
@@ -256,7 +275,8 @@ export function Loupe({
     // Picking the loupe up sets it on the frame nearest the middle of the
     // sheet in view, never on the rebate between two frames.
     const onPickUp = () => {
-      const box = wrap.getBoundingClientRect();
+      remeasure();
+      const box = sheetBox();
       const top = Math.max(box.top, 0);
       // The rebate nav runs along the screen's foot; stay above it.
       const bottom = Math.min(box.bottom, window.innerHeight * 0.86);
@@ -284,6 +304,9 @@ export function Loupe({
     };
     pickUpRef.current = onPickUp;
 
+    window.addEventListener("scroll", moved, { capture: true, passive: true });
+    window.addEventListener("resize", remeasure);
+    wrap.addEventListener("pointerenter", remeasure);
     wrap.addEventListener("pointermove", onMove);
     wrap.addEventListener("pointerdown", onMove);
     wrap.addEventListener("pointerleave", onLeave);
@@ -296,6 +319,10 @@ export function Loupe({
       cancelAnimationFrame(raf);
       endDrag();
       pickUpRef.current = null;
+      resized.disconnect();
+      window.removeEventListener("scroll", moved, { capture: true });
+      window.removeEventListener("resize", remeasure);
+      wrap.removeEventListener("pointerenter", remeasure);
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerdown", onMove);
       wrap.removeEventListener("pointerleave", onLeave);

@@ -27,7 +27,8 @@ export function TitleRow({
 }) {
   return (
     <Container className={cn("pt-[clamp(1.5rem,1rem+2vw,3rem)]", className)}>
-      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-end">
+      {/* Fixed tracks, never sized from the text, so late faces move nothing. */}
+      <div className="grid gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-end xl:grid-cols-[minmax(0,1fr)_28rem_14rem]">
         <div className="min-w-0">
           <p className="edge">
             Roll {ROLL}
@@ -44,12 +45,14 @@ export function TitleRow({
           </h1>
         </div>
         {lede ? (
-          <div className="max-w-[42ch] text-lead text-soft lg:pb-1">{lede}</div>
+          <div className="max-w-[31rem] text-lead text-soft lg:pb-1">
+            {lede}
+          </div>
         ) : (
           <span />
         )}
         {facts && facts.length > 0 ? (
-          <dl className="flex flex-wrap gap-x-7 gap-y-2 lg:pb-1.5">
+          <dl className="flex flex-wrap gap-x-7 gap-y-2 lg:col-span-2 lg:pb-1.5 xl:col-span-1">
             {facts.map((fact) => (
               <div key={fact.label}>
                 <dt className="edge">{fact.label}</dt>

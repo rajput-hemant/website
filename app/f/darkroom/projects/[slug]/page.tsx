@@ -111,7 +111,7 @@ export default async function ProjectPage({ params }: Props) {
   return (
     <Page>
       <Container className="pt-[clamp(1.25rem,0.8rem+1.6vw,2.5rem)]">
-        <div className="develop-in grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end print:grid-cols-[minmax(0,1fr)_15rem] print:items-start">
+        <div className="develop-in grid gap-x-10 gap-y-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end print:grid-cols-[minmax(0,1fr)_15rem] print:items-start">
           <div className="min-w-0">
             <p className="edge">
               Roll {ROLL} <span aria-hidden>/</span> Frame {pad2(n)} of{" "}
@@ -121,7 +121,7 @@ export default async function ProjectPage({ params }: Props) {
               {project.name}
             </h1>
           </div>
-          <p className="max-w-[36ch] text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-[1.24] font-medium tracking-[-0.018em] lg:pb-2">
+          <p className="max-w-[34rem] text-[clamp(1.25rem,1rem+0.8vw,1.625rem)] leading-[1.24] font-medium tracking-[-0.018em] lg:pb-2">
             {project.tagline}
           </p>
           {/* Paper has no tray: the frame prints at the head instead, cut from

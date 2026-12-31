@@ -485,3 +485,26 @@ test.describe("darkroom showcase", () => {
     expect(after?.width).toBe(before?.width);
   });
 });
+
+test.describe("darkroom: the about print", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "darkroom",
+      `runs on the darkroom projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("the sleeve strips wrap inside the sheet", async ({ page }) => {
+    await page.setViewportSize({ width: 718, height: 1045 });
+    await gotoSettled(page, "/about");
+    await page.emulateMedia({ media: "print" });
+    const spills = await page
+      .locator(".pocket-strip")
+      .evaluateAll(
+        (strips) =>
+          strips.filter((strip) => strip.scrollWidth > strip.clientWidth + 1)
+            .length
+      );
+    expect(spills).toBe(0);
+  });
+});

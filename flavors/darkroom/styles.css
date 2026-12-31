@@ -15,16 +15,34 @@
  */
 @font-face {
   font-family: "Darkroom Text Fit";
-  src: local("Liberation Sans"), local("Arimo");
-  ascent-override: 93.46%;
-  descent-override: 24.67%;
+  font-weight: 100 500;
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 95%;
+  descent-override: 25.08%;
   line-gap-override: 0%;
-  size-adjust: 104.49%;
+  size-adjust: 102.8%;
+}
+
+@font-face {
+  font-family: "Darkroom Text Fit";
+  font-weight: 600 900;
+  src:
+    local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial Bold"),
+    local("Roboto Bold"), local("Helvetica Neue Bold");
+  ascent-override: 93.78%;
+  descent-override: 24.88%;
+  line-gap-override: 0%;
+  size-adjust: 104.5%;
 }
 
 @font-face {
   font-family: "Darkroom Edge Fit";
-  src: local("Liberation Sans"), local("Arimo");
+  font-weight: 100 500;
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
   ascent-override: 147.51%;
   descent-override: 49.17%;
   line-gap-override: 0%;
@@ -32,8 +50,22 @@
 }
 
 @font-face {
+  font-family: "Darkroom Edge Fit";
+  font-weight: 600 900;
+  src:
+    local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial Bold"),
+    local("Roboto Bold"), local("Helvetica Neue Bold");
+  ascent-override: 157.89%;
+  descent-override: 52.63%;
+  line-gap-override: 0%;
+  size-adjust: 57%;
+}
+
+@font-face {
   font-family: "Darkroom Hand Fit";
-  src: local("Liberation Sans"), local("Arimo");
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
   ascent-override: 112.52%;
   descent-override: 54.63%;
   line-gap-override: 2.22%;
@@ -1886,6 +1918,35 @@
     width: 100% !important;
     grid-auto-flow: row !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  /* The sleeve strips on the about page wrap the same way. */
+  .pocket-strip {
+    overflow: visible !important;
+    grid-auto-flow: row !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
+  }
+
+  /* Each frame is as tall as its words, written out in full, with no
+     glassine laid over them. */
+  .pocket-strip > li > * {
+    aspect-ratio: auto !important;
+    padding: 0.375rem !important;
+    overflow-wrap: anywhere;
+  }
+
+  .pocket-strip .font-bold {
+    font-size: 0.875rem;
+  }
+
+  .pocket-strip .line-clamp-2 {
+    display: block;
+    overflow: visible;
+  }
+
+  .glassine {
+    display: none;
   }
 
   /* No frame is in the gate on paper: all six print alike. */
