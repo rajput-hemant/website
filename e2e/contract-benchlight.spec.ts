@@ -115,6 +115,28 @@ test.describe("Benchlight: the wall", () => {
     ).toBe(0);
   });
 
+  test("the torch stays under a still pointer while the page scrolls", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a finger carries no torch");
+    await gotoSettled(page, "/projects");
+    const torch = page.locator("[data-bn-torch]");
+    const centre = () =>
+      torch.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.x + r.width / 2), Math.round(r.y + r.height / 2)];
+      });
+    await page.mouse.move(700, 500);
+    await page.mouse.move(720, 520, { steps: 4 });
+    await expect.poll(centre).toEqual([720, 520]);
+    await page.mouse.wheel(0, 400);
+    await expect
+      .poll(() => page.evaluate(() => Math.round(window.scrollY)))
+      .toBeGreaterThan(200);
+    await expect.poll(centre).toEqual([720, 520]);
+  });
+
   test("a keyboard focus is a light too, and the tag is the link", async ({
     page,
   }) => {
@@ -178,6 +200,27 @@ test.describe("Benchlight: the wall", () => {
       .toContain(
         `::view-transition-group(${transitionName("bn-sign", first.slug)})`
       );
+    // It lands on the box the bench draws its sign in, inside the stage; the
+    // stage draws only the signs the page can point at (its own and its
+    // neighbours).
+    const inside = await page.evaluate(() => {
+      const box = document.querySelector(".bn-lift-box");
+      const stage = box?.closest(".bn-stage");
+      if (!box || !stage) return false;
+      const b = box.getBoundingClientRect();
+      const s = stage.getBoundingClientRect();
+      return (
+        b.width > s.width * 0.4 &&
+        b.left >= s.left &&
+        b.right <= s.right &&
+        b.top >= s.top &&
+        b.bottom <= s.bottom
+      );
+    });
+    expect(inside).toBe(true);
+    const drawn = await page.locator(".bn-stage .bn-poster-sign").count();
+    expect(drawn).toBeGreaterThanOrEqual(2);
+    expect(drawn).toBeLessThanOrEqual(3);
   });
 
   test("the pull chain lights every sign and puts them out again", async ({
@@ -903,6 +946,13 @@ test.describe("Benchlight: the rack and the test panel", () => {
     // Under 64rem the panel is out of view: the pad's own meter swings.
     const phone = (page.viewportSize()?.width ?? 1440) < 1024;
     const start = page.locator("#start");
+    // The pad folds when the answer lands; nothing under it moves.
+    const foot = start.locator("p.label", { hasText: "read by hand" });
+    const footY = () =>
+      foot.evaluate((el) =>
+        Math.round(el.getBoundingClientRect().top + scrollY)
+      );
+    const before = await footY();
     await start.getByRole("button", { name: /^Send/ }).click();
     if (phone) {
       const thrown = start.locator('.bn-pad-gauge[data-job="line"]');
@@ -913,6 +963,7 @@ test.describe("Benchlight: the rack and the test panel", () => {
       );
     }
     await expect(line).toHaveAttribute("data-line", "held", { timeout: 15000 });
+    expect(await footY()).toBe(before);
     await expect(
       panel.locator('.bn-meter[data-state="held"] .bn-meter-lamp')
     ).toHaveAttribute("data-lamp", "amber");
