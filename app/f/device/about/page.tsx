@@ -280,7 +280,7 @@ export default async function AboutPage() {
               </a>
               <CopyEmail
                 email={profile.email}
-                className="inline-flex min-h-11 w-fit items-center font-mono text-label-lg tracking-[0.06em] text-soft uppercase fine:hover:text-ink"
+                className="inline-flex min-h-11 w-fit items-center font-mono text-label-lg tracking-[0.06em] text-soft uppercase print:hidden fine:hover:text-ink"
               />
             </div>
           </div>

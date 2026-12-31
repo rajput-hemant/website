@@ -36,7 +36,7 @@ import {
   resetOrbit,
 } from "@/flavors/device/lib/scene/orbit";
 import { poseFor, views, type Pose } from "@/flavors/device/lib/scene/poses";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import { stageStore } from "@/flavors/device/lib/stage-store";
 import { unitStore } from "@/flavors/device/lib/unit-store";
 import { useFrame } from "@react-three/fiber";

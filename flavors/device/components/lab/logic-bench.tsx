@@ -10,7 +10,7 @@ import {
 } from "@/flavors/device/lib/bench";
 import { COLS, ROWS } from "@/flavors/device/lib/display";
 import { pad2 } from "@/flavors/device/lib/product";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import { cn } from "@/flavors/device/lib/utils";
 
 export type BenchBoard = {
@@ -85,6 +85,7 @@ export function LogicBench({
   const [seated, setSeated] = React.useState<number | null>(0);
   const [read, setRead] = React.useState(0);
   const [hover, setHover] = React.useState<number | null>(null);
+  const [focus, setFocus] = React.useState<number | null>(null);
   const board = boards[read];
   const frame = frames[seated ?? boards.length];
   if (!board || !frame) return null;
@@ -294,6 +295,7 @@ export function LogicBench({
                 className="bench-card"
                 data-seated={home ? "" : undefined}
                 data-hover={hover === i ? "" : undefined}
+                data-focus={focus === i ? "" : undefined}
                 style={{ translate: home ? "0 0" : `0 -${PULL}px` }}
               >
                 {/* Its back edge, then its face, its fingers under it. */}
@@ -405,6 +407,12 @@ export function LogicBench({
                 if (e.pointerType === "mouse") setHover(i);
               }}
               onPointerLeave={() => setHover(null)}
+              // The ring is drawn on the card's own leaning edge, not the
+              // upright box of its hit area.
+              onFocus={(e) => {
+                if (e.currentTarget.matches(":focus-visible")) setFocus(i);
+              }}
+              onBlur={() => setFocus(null)}
               className="bench-hit absolute rounded-[6px]"
               style={{
                 left: `${((left - minX) / vw) * 100}%`,
@@ -425,9 +433,9 @@ export function LogicBench({
               className="led"
               data-on={powered ? "" : undefined}
             />
-            Logic board, {powered ? "powered" : "no board seated"}
+            Logic board, {powered ? "powered" : "idle"}
           </span>
-          <span className="figure">
+          <span className="figure whitespace-nowrap">
             Board {pad2(read + 1)} / {pad2(boards.length)}
           </span>
         </p>
@@ -441,7 +449,10 @@ export function LogicBench({
               {board.poster}
             </div>
             {on ? null : (
-              <span aria-hidden className="bench-screen-off label">
+              <span
+                aria-hidden
+                className="bench-screen-off label text-(--color-dot)"
+              >
                 No signal
               </span>
             )}

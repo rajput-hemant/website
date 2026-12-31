@@ -5,7 +5,7 @@ import { UnitPoster } from "@/flavors/device/components/unit/unit-poster";
 import { anchorsFor } from "@/flavors/device/lib/scene/drawing";
 import { isAnchorId } from "@/flavors/device/lib/scene/model";
 import { poses } from "@/flavors/device/lib/scene/poses";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import {
   resetStage,
   setExplode,

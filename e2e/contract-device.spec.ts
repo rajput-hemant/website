@@ -734,7 +734,7 @@ test.describe("device: the lab's logic board and the desk's printer", () => {
     else await board.click();
     await expect(board).toHaveAttribute("aria-pressed", "false");
     await expect(bench).not.toHaveAttribute("data-powered", "");
-    await expect(bench).toContainText("no board seated");
+    await expect(bench).toContainText("Logic board, idle");
     // Pulled, the board's screen goes dark; seated, it shows the poster.
     const screen = bench.locator("[data-bench-screen]");
     await expect(screen).not.toHaveAttribute("data-on", "");

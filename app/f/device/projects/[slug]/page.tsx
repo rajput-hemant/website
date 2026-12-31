@@ -1,8 +1,8 @@
 import type * as React from "react";
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PlainImage } from "@/flavors/device/components/link-preview/plain-image";
 import { PartAction } from "@/flavors/device/components/product/part-action";
 import {
   LeaderProbe,
@@ -14,6 +14,7 @@ import { buttonClass } from "@/flavors/device/components/ui/button";
 import { RichText } from "@/flavors/device/components/ui/rich-text";
 import { UnitProvider } from "@/flavors/device/components/unit/unit-provider";
 import { UnitSlot } from "@/flavors/device/components/unit/unit-slot";
+import { cdnSrcSet } from "@/flavors/device/lib/cdn-image";
 import {
   noteLead,
   productFeatures,
@@ -228,17 +229,28 @@ export default async function ProjectPage({ params }: Props) {
                 </p>
                 {project.image ? (
                   <figure className="module mt-8 overflow-hidden rounded-[12px] p-1.5">
-                    <Image
+                    {/*
+                      A plain image with the CDN's own widths: no image
+                      runtime is shipped (the route is at its budget).
+                    */}
+                    <PlainImage
                       src={project.image.url}
+                      {...cdnSrcSet(project.image.url)}
+                      sizes="(min-width: 64rem) 25vw, 100vw"
                       alt={project.image.alt}
                       width={project.image.width}
                       height={project.image.height}
-                      placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                      {...(project.image.blurDataUrl !== undefined && {
-                        blurDataURL: project.image.blurDataUrl,
-                      })}
-                      sizes="(min-width: 64rem) 25vw, 100vw"
+                      loading="lazy"
+                      decoding="async"
                       className="h-auto w-full rounded-[8px]"
+                      style={
+                        project.image.blurDataUrl
+                          ? {
+                              backgroundImage: `url(${project.image.blurDataUrl})`,
+                              backgroundSize: "cover",
+                            }
+                          : undefined
+                      }
                     />
                   </figure>
                 ) : null}
@@ -274,12 +286,15 @@ export default async function ProjectPage({ params }: Props) {
                           key={figure.id}
                           className="module mt-8 overflow-hidden rounded-[12px] p-1.5"
                         >
-                          <Image
+                          <PlainImage
                             src={figure.image.url}
+                            {...cdnSrcSet(figure.image.url)}
+                            sizes="(min-width: 64rem) 25vw, 100vw"
                             alt={figure.image.alt}
                             width={figure.image.width}
                             height={figure.image.height}
-                            sizes="(min-width: 64rem) 25vw, 100vw"
+                            loading="lazy"
+                            decoding="async"
                             className="h-auto w-full rounded-[8px]"
                           />
                           {figure.caption ? (

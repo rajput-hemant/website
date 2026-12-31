@@ -4,14 +4,13 @@ import * as React from "react";
 import { TicketPrinter } from "@/flavors/device/components/ask/ticket-printer";
 import { Button } from "@/flavors/device/components/ui/button";
 import { Kbd } from "@/flavors/device/components/ui/kbd";
-import { voices } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import { cn } from "@/flavors/device/lib/utils";
 import { ArrowUp, CircleAlert, LoaderCircle } from "lucide-react";
 
 import type { PostStatus } from "@/lib/ask/client";
 import { askFieldLimits } from "@/lib/ask/fields";
 import { emit } from "@/lib/scene/store";
-import { playVoice } from "@/lib/sound";
 import {
   bodyMax,
   bodyMin,
@@ -104,9 +103,7 @@ export function Composer({
       emit({ type: "ask:sent" });
       if (printer) setTorn(printed.current);
       // A rare confirmation, so it plays on touch too: the piezo beeps once.
-      if (document.documentElement.dataset.sound === "on") {
-        playVoice(voices.beep);
-      }
+      unitSound("beep");
       onSent?.(sent);
     },
     onCancel,

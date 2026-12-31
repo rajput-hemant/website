@@ -5,7 +5,7 @@ import {
   orbitFrom,
   orbitTo,
 } from "@/flavors/device/lib/scene/orbit";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import {
   DETENT_PX,
   disarm,

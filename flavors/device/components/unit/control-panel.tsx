@@ -11,7 +11,7 @@ import {
 } from "@/flavors/device/lib/product";
 import { dialAngle } from "@/flavors/device/lib/scene/drawing";
 import type { ControlId } from "@/flavors/device/lib/scene/model";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import {
   DETENT_PX,
   hold,

@@ -1,4 +1,4 @@
-import { isSoundOn, playVoice, type Voice } from "@/lib/sound";
+import type { Voice } from "@/lib/sound";
 
 /**
  * The unit's sounds, synthesized by the shared engine (no samples). A hard
@@ -248,14 +248,3 @@ export function voiceFor(el: Element): Voice | null {
 
 /** A disclosure opening or closing: the slide switch. */
 export const onToggle = (): Voice => voices.toggle;
-
-/**
- * Plays one of the unit's voices outside a click (a dial step, a fader
- * run, a confirmation): only with sound on, in a visible tab, and after the
- * visitor's first gesture, so nothing ever plays on load.
- */
-export function unitSound(name: VoiceName) {
-  if (!isSoundOn() || document.hidden) return;
-  if (!navigator.userActivation.hasBeenActive) return;
-  playVoice(voices[name]);
-}

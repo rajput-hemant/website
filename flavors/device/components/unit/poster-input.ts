@@ -1,5 +1,5 @@
 import type { PosterTarget } from "@/flavors/device/lib/scene/poster-target";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import {
   disarm,
   hold,

@@ -9,7 +9,7 @@ import {
   type Probe,
 } from "@/flavors/device/lib/jig";
 import { programLabel } from "@/flavors/device/lib/product";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 
 const PITCH = 44;
 const PAD_Y = 112;

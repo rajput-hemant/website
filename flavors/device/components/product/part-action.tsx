@@ -6,7 +6,7 @@ import { useUnit } from "@/flavors/device/components/unit/unit-provider";
 import { levelsFor, programLabel } from "@/flavors/device/lib/product";
 import type { ControlId } from "@/flavors/device/lib/scene/model";
 import type { ViewId } from "@/flavors/device/lib/scene/poses";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import {
   setExplode,
   stageStore,

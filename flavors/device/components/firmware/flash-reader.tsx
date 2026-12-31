@@ -8,7 +8,7 @@ import {
   yearTicks,
   type Segment,
 } from "@/flavors/device/lib/segments";
-import { unitSound } from "@/flavors/device/lib/sound/voices";
+import { unitSound } from "@/flavors/device/lib/sound/unit";
 import { cn, cssVars } from "@/flavors/device/lib/utils";
 
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
