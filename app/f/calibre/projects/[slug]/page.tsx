@@ -81,6 +81,7 @@ export default async function ProjectPage({ params }: Props) {
       id: section.id,
       label: `Bridge ${roman(bridge + 1)}${sharing > 1 ? ` · one of ${spell(sharing).toLowerCase()} under it` : ""}`,
       title: sectionTitle(section.heading, toPlainText(section.body)),
+      derived: !section.heading?.trim(),
       body: <RichText value={section.body} className="text-lead" />,
     };
   });
@@ -150,7 +151,10 @@ export default async function ProjectPage({ params }: Props) {
             </div>
           ) : null}
         </div>
-        <figure className="m-0 lg:sticky lg:top-24 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+        <figure
+          data-print="hide"
+          className="m-0 lg:sticky lg:top-24 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start"
+        >
           <Bezel
             prints={bezelPrints(of, profile.location, site.initials)}
             className="mx-auto max-w-[min(36rem,calc(100svh-10rem))]"
@@ -186,11 +190,11 @@ export default async function ProjectPage({ params }: Props) {
             </div>
           ) : null}
 
-          <section aria-labelledby="sheet-heading" className="mt-14">
-            <h2 id="sheet-heading" className="text-h3">
+          <section aria-labelledby="sheet-heading" className="mt-14 print:mt-4">
+            <h2 id="sheet-heading" className="text-h3 print:mb-4">
               The service <em>sheet</em>
             </h2>
-            <p className="mt-2 mb-6 max-w-[44ch] text-soft">
+            <p data-print="hide" className="mt-2 mb-6 max-w-[44ch] text-soft">
               Each part of the story sits under a bridge. Unscrew one and it
               lifts off the movement beside you.
             </p>

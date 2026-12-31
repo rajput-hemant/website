@@ -126,6 +126,7 @@ export function BenchTray({
 
       <div
         data-bench-readout
+        data-print="hide"
         className={cn(
           "bench-well bench-readout grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 rounded-[0.875rem] px-4 py-3",
           cut.sm,

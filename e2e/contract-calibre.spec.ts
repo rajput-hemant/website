@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { projects } from "@/content/fallback";
+
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
 import { touchSwipe } from "./support/touch";
@@ -427,4 +429,22 @@ test("Ask's caseback sits beside the book in the first screen", async ({
     (page.viewportSize()?.width ?? 0) / 2
   );
   expect(book?.y ?? viewport).toBeLessThan(viewport);
+});
+
+test("paper gets each bridge's words once and no screen instructions", async ({
+  page,
+  isMobile,
+}, testInfo) => {
+  test.skip(isMobile, "print layout does not depend on the device");
+  test.skip(editionFromTestInfo(testInfo) !== "calibre", "Calibre-only UI");
+  await gotoSettled(page, `/projects/${projects[0]?.slug ?? ""}`);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/Unscrew one and it/)).toBeHidden();
+  await expect(
+    page.locator("figure", { has: page.locator("[data-bezel]") })
+  ).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await gotoSettled(page, "/about");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/Point at a tool, or press it/)).toBeHidden();
 });

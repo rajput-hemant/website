@@ -71,7 +71,7 @@ export default async function AboutPage() {
   return (
     <Page>
       <Container className="pt-10 md:pt-16">
-        <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
+        <div className="grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] print:grid-cols-[minmax(0,1fr)_70mm] print:gap-x-6">
           <div>
             <p className="spec">
               <span className="font-display-italic text-base tracking-normal normal-case">
@@ -95,7 +95,7 @@ export default async function AboutPage() {
           </div>
 
           {/* The main figure: the service record, every role an arc. */}
-          <figure className="mx-auto w-full max-w-[30rem] lg:sticky lg:top-24">
+          <figure className="mx-auto w-full max-w-[30rem] lg:sticky lg:top-24 print:static print:max-w-[70mm]">
             <div className="rounded-full bg-raise p-[7%] shadow-[inset_0_0_0_1px_var(--color-line-strong),0_24px_50px_-36px_rgb(0_0_0/0.6)]">
               <ServiceDial record={record} />
             </div>
@@ -138,7 +138,7 @@ export default async function AboutPage() {
         <Container
           as="section"
           aria-labelledby="tray-heading"
-          className="mt-section"
+          className="mt-section print:break-inside-avoid"
         >
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4">
             <h2
@@ -159,7 +159,7 @@ export default async function AboutPage() {
         <Container
           as="section"
           aria-labelledby="school-heading"
-          className="mt-section"
+          className="mt-section print:break-inside-avoid"
         >
           <div className="mb-8 flex flex-wrap items-baseline justify-between gap-4">
             <h2
@@ -171,9 +171,12 @@ export default async function AboutPage() {
             </h2>
             <p className="spec">Struck as hallmarks</p>
           </div>
-          <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
             {education.map((entry) => (
-              <li key={entry.id} className="grid content-start gap-4">
+              <li
+                key={entry.id}
+                className="grid break-inside-avoid content-start gap-4"
+              >
                 <span aria-hidden className="hallmark w-28">
                   <span className="numeral-italic text-[1.375rem] leading-none tabular-nums">
                     {String(entry.endYear).slice(2)}

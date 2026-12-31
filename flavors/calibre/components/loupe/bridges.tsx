@@ -13,6 +13,8 @@ export type BridgePart = {
   label: string;
   /** The section's heading, or its opening words. */
   title: string;
+  /** The title is the body's opening words, which paper does not repeat. */
+  derived: boolean;
   body: React.ReactNode;
 };
 
@@ -77,7 +79,9 @@ export function Bridges({
                 {/* The screw is a screen control; paper gets the words. */}
                 <span className="hidden py-3 print:grid">
                   <span className="spec">{part.label}</span>
-                  <span className="font-display text-lead">{part.title}</span>
+                  {part.derived ? null : (
+                    <span className="font-display text-lead">{part.title}</span>
+                  )}
                 </span>
                 <button
                   data-print="hide"

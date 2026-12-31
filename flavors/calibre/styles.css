@@ -1348,6 +1348,11 @@
     padding: 0 !important;
   }
 
+  /* A compartment of the bench tray is never cut across two sheets. */
+  .bench-well {
+    break-inside: avoid;
+  }
+
   /* Paper drops backgrounds, so a filled button would print white on white. */
   main a.press {
     background: none !important;
