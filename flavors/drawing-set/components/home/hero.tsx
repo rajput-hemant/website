@@ -115,6 +115,8 @@ export function Hero({
         <TitleBlock
           className="w-full lg:w-auto"
           rows={[
+            // The drawing's author, as a title block names who drew the set.
+            { label: "Drawn by", value: profile.name },
             ...(profile.availability
               ? [
                   {
