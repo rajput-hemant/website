@@ -3100,7 +3100,10 @@
 
   /* Lead paint over the glass between two signs' lengths. */
   .bn-tube-paint rect {
-    fill: light-dark(#26282b, #111315);
+    fill: light-dark(#26282b, #2a2d31);
+    /* An edge, so by night the band reads as paint on the glass, not a gap. */
+    stroke: rgb(255 255 255 / 0.12);
+    stroke-width: 0.75px;
   }
 
   /* Each sign's length of column: dark until its stick is pulled, or its
@@ -3335,6 +3338,31 @@
     scroll-snap-align: start;
   }
 
+  /* Scrolled along, the row fades at its start too: a sign that has run
+     off the paper's left edge is not cut mid-word. */
+  @supports (animation-timeline: scroll()) {
+    @media (max-width: 63.999rem) {
+      .bn-rack-tag ul {
+        mask-image: linear-gradient(
+          90deg,
+          transparent,
+          #000 var(--bn-tag-l),
+          #000 calc(100% - 2rem),
+          transparent
+        );
+        animation: bn-tag-l linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 2rem;
+      }
+    }
+  }
+
+  @keyframes bn-tag-l {
+    to {
+      --bn-tag-l: 2rem;
+    }
+  }
+
   @media (min-width: 64rem) {
     .bn-rack-tag {
       top: 1.5rem;
@@ -3448,4 +3476,11 @@
       display: none;
     }
   }
+}
+
+/* Where the rack tag's start fade ends, moved by the row's own scroll. */
+@property --bn-tag-l {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
