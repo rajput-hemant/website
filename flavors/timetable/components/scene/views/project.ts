@@ -161,8 +161,10 @@ const WHEEL = { r: 5, w: 20 };
 const BODY = { w: 16, h: 26 };
 
 /**
- * /projects/[slug]: a bogie on the calling pattern's rail. As the reader
- * goes through "Calling at" it runs stop to stop, easing into each one.
+ * /projects/[slug]: a bogie on the calling pattern's rail. On a ride it
+ * runs to the stop the case study named last (the list's `data-ride-at`),
+ * easing into each one; without one, stop to stop as the reader goes
+ * through "Calling at".
  */
 export function createBogie(host: HTMLElement): ViewObject {
   const list = host.parentElement?.querySelector("ol");
@@ -203,8 +205,14 @@ export function createBogie(host: HTMLElement): ViewObject {
     frame(_delta, width, height) {
       view.fit(width, height);
       if (!stops.length) return false;
+      // On a ride (`data-ride-at`), the stop the text named last; else
+      // through the section as it is read.
+      const ride = list?.dataset.rideAt;
       const section = host.closest("section") ?? host;
-      const i = Math.round(readThrough(section) * (stops.length - 1));
+      const i =
+        ride !== undefined
+          ? Number(ride)
+          : Math.round(readThrough(section) * (stops.length - 1));
       const target = stops[clamp(i, 0, stops.length - 1)] ?? 0;
       if (y.x < 0) y.x = target;
       const moving = step(y, target, 0.07, 0.78);
@@ -214,9 +222,18 @@ export function createBogie(host: HTMLElement): ViewObject {
     bind() {
       measure();
       const ro = new ResizeObserver(measure);
-      if (list) ro.observe(list);
+      // The ride moves the calling stop without a scroll of its own.
+      const mo = new MutationObserver(() => kick());
+      if (list) {
+        ro.observe(list);
+        mo.observe(list, {
+          attributes: true,
+          attributeFilter: ["data-ride-at"],
+        });
+      }
       return all(
         () => ro.disconnect(),
+        () => mo.disconnect(),
         themed((token) => bodyMaterial.color.set(token("--color-ink")))
       );
     },

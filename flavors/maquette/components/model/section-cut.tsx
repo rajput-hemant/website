@@ -9,6 +9,8 @@ import { pad2 } from "@/lib/pad2";
 import { useDragValue } from "@/components/semantic/showcase/use-drag-value";
 import { useSectionProgress } from "@/components/semantic/showcase/use-section-progress";
 
+import { CUT_FRAMES, CutCallout } from "./cut-callout";
+
 /**
  * The project page's model: its one piece on a turntable, cut by a
  * vertical section plane. Storeys are the years since the first commit and
@@ -65,6 +67,14 @@ export function SectionCut({
         label={`${name}, in section`}
         hint="Drag to turn the piece · drag the plan strip to move the cut"
         stageClassName="aspect-[16/11] max-sm:aspect-[6/5]"
+        frames={CUT_FRAMES}
+        openCut={cut}
+        cutLabels={{
+          years,
+          callout: (
+            <CutCallout cut={cut} tools={tools} cols={cols} rows={rows} />
+          ),
+        }}
         overlay={
           <>
             {years.map((year, k) => (
@@ -83,12 +93,7 @@ export function SectionCut({
                 data-mq-cut="top:0"
                 className="absolute top-0 left-0 opacity-0"
               >
-                <span className="ml-2 inline-grid -translate-y-full gap-0.5 rounded-[2px] bg-raise/90 px-2 py-1 text-xs whitespace-nowrap text-ink shadow-vitrine">
-                  <span className="num">Bay {pad2(col + 1)}</span>
-                  {atCut.map((tool, r) => (
-                    <span key={r}>{tool ?? "Open bay"}</span>
-                  ))}
-                </span>
+                <CutCallout cut={cut} tools={tools} cols={cols} rows={rows} />
               </span>
             )}
           </>

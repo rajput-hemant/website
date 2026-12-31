@@ -4,7 +4,12 @@ import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { cn } from "@/flavors/maquette/lib/utils";
 
 import { PinLayer } from "./pin-layer";
-import { ScenePoster, type Pin } from "./scene-poster";
+import {
+  ScenePoster,
+  type CutLabels,
+  type Pin,
+  type PosterFrame,
+} from "./scene-poster";
 
 export type { Pin, SceneRoute };
 
@@ -27,6 +32,9 @@ export function SceneSlot({
   hint,
   caption = true,
   stageClassName,
+  frames,
+  openCut,
+  cutLabels,
   overlay,
   className,
 }: {
@@ -43,6 +51,12 @@ export function SceneSlot({
   caption?: boolean;
   /** The stage's aspect ratio, when not 16 by 10; fixed per breakpoint so CLS stays 0. */
   stageClassName?: string;
+  /** The same aspects as numbers, so the server's poster is drawn at each (see ScenePoster). */
+  frames?: readonly PosterFrame[];
+  /** Where the project page's section plane stands when it opens. */
+  openCut?: number;
+  /** The section's labels, which the poster draws on the cut face as the scene does. */
+  cutLabels?: CutLabels;
   /** Labels the live scene places over the model (the section's years and tools); hidden on the poster. */
   overlay?: React.ReactNode;
   className?: string;
@@ -64,7 +78,14 @@ export function SceneSlot({
           aria-hidden
           className="absolute inset-0 transition-opacity duration-(--duration-ui)"
         >
-          <ScenePoster route={route} board={board} pins={pins} />
+          <ScenePoster
+            route={route}
+            board={board}
+            pins={pins}
+            frames={frames}
+            {...(openCut !== undefined && { openCut })}
+            cutLabels={cutLabels}
+          />
         </div>
         <LazySceneLoader route={route} hint={hint} />
         <PinLayer

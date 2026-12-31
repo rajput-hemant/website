@@ -8,6 +8,11 @@ import { ViewSlot } from "@/flavors/press/components/scene/view-slot";
 import { InnerSheet } from "@/flavors/press/components/sheet/inner-sheet";
 import { SheetHead } from "@/flavors/press/components/sheet/sheet-head";
 import { Page } from "@/flavors/press/components/site/page";
+import {
+  FOUNTAIN_SPAN,
+  fountainKeys,
+  keyOf,
+} from "@/flavors/press/lib/fountain";
 import { VIEW, viewData } from "@/flavors/press/lib/scene/views";
 
 import { sitePage } from "@/content/site";
@@ -35,6 +40,7 @@ const linkClass =
 export default async function NowPage() {
   const [now, changelog] = await Promise.all([getNow(), getChangelog()]);
   const years = groupByYear(changelog);
+  const keys = fountainKeys(now.items.length);
 
   return (
     <Page>
@@ -63,6 +69,35 @@ export default async function NowPage() {
               Make-ready slips &nbsp;/&nbsp; P3 marks what is current
             </p>
           </div>
+          {/* The P3 fountain across the row: a key a slip, opened by its slip. */}
+          <figure className="mt-6 mb-0" data-print="hide">
+            <ViewSlot
+              id={VIEW.fountain}
+              data={viewData<typeof VIEW.fountain>({
+                items: now.items.length,
+              })}
+              className="h-24 w-full sm:h-28"
+              poster={<FountainPoster items={now.items.length} />}
+            />
+            <ol
+              aria-hidden
+              className="mx-auto mt-1 grid slug"
+              style={{
+                width: `${FOUNTAIN_SPAN * 100}%`,
+                gridTemplateColumns: `repeat(${keys}, minmax(0, 1fr))`,
+              }}
+            >
+              {Array.from({ length: keys }, (_, k) => (
+                <li key={k} className="text-center text-ink!">
+                  Key {pad2(k + 1)}
+                </li>
+              ))}
+            </ol>
+            <figcaption className="mt-2 slug">
+              Fig. 1 &nbsp;The P3 fountain: a key a slip, the duct filled a step
+              a slip. Point at a slip to open its key
+            </figcaption>
+          </figure>
           <ol className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
             {now.items.map((item, i) => (
               <li
@@ -73,28 +108,14 @@ export default async function NowPage() {
               >
                 <span aria-hidden className="slip-clip" />
                 <span className="slug text-ink!">
-                  Slip {pad2(i + 1)} &nbsp;/&nbsp; before the run
+                  Slip {pad2(i + 1)} &nbsp;/&nbsp; key{" "}
+                  {pad2(keyOf(i, now.items.length) + 1)}
                 </span>
                 <p className="mt-2 text-[clamp(1.125rem,1rem+0.4vw,1.375rem)] leading-snug">
                   <NowItem item={item} />
                 </p>
               </li>
             ))}
-            <li aria-hidden className="grid content-end">
-              <figure>
-                <ViewSlot
-                  id={VIEW.fountain}
-                  data={viewData<typeof VIEW.fountain>({
-                    items: now.items.length,
-                  })}
-                  className="h-24 w-full max-w-56"
-                  poster={<FountainPoster items={now.items.length} />}
-                />
-                <figcaption className="mt-2 slug">
-                  Fig. 1 &nbsp;The P3 fountain: a step a slip
-                </figcaption>
-              </figure>
-            </li>
           </ol>
         </section>
 

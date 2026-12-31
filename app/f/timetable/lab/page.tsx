@@ -39,7 +39,7 @@ export default function LabPage() {
         meta={[{ label: "Running", value: String(labExperiments.length) }]}
         scene="lab"
       />
-      <Container className="mt-section">
+      <Container className="mt-[clamp(2.5rem,1.5rem+2.5vw,3.5rem)]">
         <div className="flex items-end gap-4">
           <SceneView
             id="turntable"

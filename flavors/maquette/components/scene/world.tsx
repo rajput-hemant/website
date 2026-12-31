@@ -19,12 +19,18 @@ import {
   blockCenter,
   boundsOf,
   CARD,
+  FIGURE_HALF,
+  FIGURE_HEAD,
+  figureAt,
   focusYaw,
+  jitter,
   LIFT,
+  litOf,
   plinthOf,
   REVEAL,
   siteSize,
   STOREY,
+  treesOf,
 } from "@/flavors/maquette/lib/scene/axo";
 import {
   eyeOf,
@@ -81,8 +87,6 @@ import { releaseGpu } from "@/lib/scene/release";
 import { sceneStore, type SceneState } from "@/lib/scene/store";
 import { SceneMonitor } from "@/components/semantic/scene/scene-monitor";
 
-/** Trees on the full site; a smaller site gets fewer, the project page's turntable none. */
-const TREES = 6;
 const MATERIALS: readonly (Material | "plinth")[] = [
   "card",
   "foam",
@@ -92,12 +96,6 @@ const MATERIALS: readonly (Material | "plinth")[] = [
 ];
 /** How far a storey not yet built hangs above its place on the work page, model units. */
 const DROP = 0.9;
-
-/** A seeded jitter in -0.5..0.5, so trees stand where they stood last visit. */
-const jitter = (k: number) => {
-  const x = Math.sin(k * 12.9898 + 78.233) * 43758.5453;
-  return x - Math.floor(x) - 0.5;
-};
 
 const isNight = () => document.documentElement.dataset.theme === "dark";
 
@@ -123,22 +121,19 @@ function contactTexture() {
  */
 function figureGeometry() {
   const s = new Shape();
-  // Half the outline, mirrored: feet, legs, hips, arms, shoulders, neck.
-  const half: readonly [number, number][] = [
-    [0.004, 0],
-    [0.013, 0],
-    [0.012, 0.085],
-    [0.019, 0.088],
-    [0.02, 0.1],
-    [0.021, 0.14],
-    [0.016, 0.152],
-    [0.005, 0.154],
-    [0.004, 0.158],
-  ];
+  // Half the outline, mirrored (the poster draws the same, `FIGURE_HALF`).
+  const half = FIGURE_HALF;
   const [first] = half;
   s.moveTo(-(first?.[0] ?? 0), 0);
   for (const [x, y] of half) s.lineTo(x, y);
-  s.absarc(0, 0.168, 0.011, -Math.PI / 2 + 0.35, Math.PI * 1.5 - 0.35, false);
+  s.absarc(
+    0,
+    FIGURE_HEAD.y,
+    FIGURE_HEAD.r,
+    -Math.PI / 2 + 0.35,
+    Math.PI * 1.5 - 0.35,
+    false
+  );
   for (let k = half.length - 1; k >= 0; k--) {
     const [x, y] = half[k] ?? [0, 0];
     s.lineTo(-x, y);
@@ -497,29 +492,10 @@ export function createWorld(
     });
     paint();
 
-    // Trees on bays at least one clear of every block, spread by a stride,
-    // as many as the site's area allows; none on the project page's turntable.
-    const count =
-      route === "project"
-        ? 0
-        : Math.round((TREES * site.w * site.d) / (16 * 11));
-    const taken = (i: number, j: number) =>
-      blocks.some(
-        (b) =>
-          i >= b.i - 1 && i <= b.i + b.cols && j >= b.j - 1 && j <= b.j + b.rows
-      );
-    const free: [number, number][] = [];
-    for (let j = 1; j < site.d - 1; j += 2)
-      for (let i = 1; i < site.w - 1; i += 3)
-        if (!taken(i, j)) free.push([i, j]);
-    const step = Math.max(1, Math.floor(free.length / Math.max(1, count)));
-    const { w: sw, d: sd } = siteSize(site);
-    const trees = free.filter((_, k) => k % step === 0).slice(0, count);
-    trees.forEach(([i, j], k) => {
-      // Off the bay grid a little, so they read as planted, not parked.
-      const x = (i + 0.5 + jitter(i * 31 + j) * 0.7) * BAY - sw / 2;
-      const z = (j + 0.5 + jitter(j * 17 + i * 3) * 0.7) * BAY - sd / 2;
-      const h = 0.3 + ((k * 37) % 10) / 100;
+    // Trees where the poster draws them (`treesOf`): none on the project
+    // page's turntable.
+    const planted = treesOf({ blocks, site }, route === "project");
+    planted.trees.forEach(({ x, z, h }, k) => {
       const stem = new Mesh(dowel, mats.wood);
       stem.scale.y = h;
       stem.position.set(x, CARD + h / 2, z);
@@ -532,9 +508,8 @@ export function createWorld(
       ball.receiveShadow = true;
       extras.add(stem, ball);
     });
-    const [ti, tj] = trees[0] ?? [1, site.d - 2];
-    rest.x = (ti + 1.1) * BAY - sw / 2;
-    rest.z = (tj + 0.6) * BAY - sd / 2;
+    rest.x = planted.rest.x;
+    rest.z = planted.rest.z;
     placeFigure();
   }
 
@@ -544,13 +519,10 @@ export function createWorld(
       ? pieces.find((p) => p.block.id === board.focus)
       : undefined;
     footing.visible = !!near && route === "projects";
+    const stand = figureAt(board, rest);
+    figure.position.set(stand.x, CARD, stand.z);
     if (near) {
       const c = blockCenter(near.block, site);
-      figure.position.set(
-        c.x + (near.block.cols * BAY) / 2 + 0.14,
-        CARD,
-        c.z + (near.block.rows * BAY) / 2 + 0.08
-      );
       const w = near.block.cols * BAY + 0.12;
       const d = near.block.rows * BAY + 0.12;
       const t = 0.025;
@@ -565,8 +537,6 @@ export function createWorld(
         bar.scale.set(sx, 0.008, sz);
         bar.position.set(c.x + x, CARD + 0.004, c.z + z);
       });
-    } else {
-      figure.position.set(rest.x, CARD, rest.z);
     }
   }
 
@@ -578,9 +548,10 @@ export function createWorld(
   function paint() {
     const { only } = modelStore.getState();
     const chosen = route === "projects" ? board.focus : null;
+    const lit = litOf(board, route);
     for (const p of pieces) {
       const mat =
-        chosen && p.block.id !== chosen
+        (chosen && p.block.id !== chosen) || (lit && !lit.has(p.block.id))
           ? ghostMat
           : only && p.block.material !== only
             ? mats.foam

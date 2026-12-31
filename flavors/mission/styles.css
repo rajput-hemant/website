@@ -2248,6 +2248,55 @@
     gap: 0.5rem;
   }
 
+  /*
+   * A stand drawn as an object (`StandRig`): the towers, clamps and trench
+   * are the drawing, so the bay drops its ruled legs and padding, and the
+   * article sits in the box its clamps hold.
+   */
+  .stand-bay[data-rig] {
+    padding: 0;
+    border-inline: 0;
+    border-top: 0;
+    background: var(--color-ground);
+  }
+
+  .stand[data-empty] .stand-bay[data-rig] {
+    background: transparent;
+  }
+
+  .stand-rig {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .stand-mount {
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    top: 16%;
+    bottom: 30%;
+    display: grid;
+  }
+
+  .stand-mount > .stand-piece {
+    aspect-ratio: auto;
+    height: 100%;
+  }
+
+  .stand-bay[data-rig] .stand-wait {
+    position: relative;
+  }
+
+  .stand-bay[data-rig] .stand-plume {
+    top: 72.5%;
+    bottom: 6%;
+    height: auto;
+    width: 6px;
+  }
+
   .stand-bay {
     position: relative;
     display: grid;
@@ -2465,5 +2514,20 @@
   to {
     stroke-dashoffset: -100;
     opacity: 0;
+  }
+}
+
+/* The 404's trace on a phone: drawn in once with motion on (no frame loop). */
+[data-motion="on"] .los-trace-line {
+  stroke-dasharray: 100;
+  animation: los-trace 1.6s var(--ease-out, ease-out) both;
+}
+
+@keyframes los-trace {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }

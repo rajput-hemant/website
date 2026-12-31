@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import type { PosterFrame } from "@/flavors/maquette/components/site/scene-poster";
 import {
   SceneSlot,
   type Pin,
@@ -66,6 +67,7 @@ export function ReviewTable({
   hint,
   named = false,
   stageClassName,
+  frames,
   legend,
 }: {
   route: "ask" | "lab" | "about";
@@ -76,6 +78,8 @@ export function ReviewTable({
   /** Pins show their names at rest (a few tests); cards show only numbers. */
   named?: boolean;
   stageClassName?: string;
+  /** The stage's aspects as numbers, for the server's poster (SceneSlot `frames`). */
+  frames?: readonly PosterFrame[];
   legend?: React.ReactNode;
 }) {
   const router = useRouter();
@@ -136,6 +140,7 @@ export function ReviewTable({
           label={label}
           hint={hint}
           {...(stageClassName !== undefined && { stageClassName })}
+          {...(frames !== undefined && { frames })}
         />
       </div>
       {legend}

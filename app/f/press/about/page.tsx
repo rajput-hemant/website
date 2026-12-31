@@ -11,6 +11,7 @@ import { Page } from "@/flavors/press/components/site/page";
 import { ExternalLink } from "@/flavors/press/components/ui/external-link";
 import { RegMark } from "@/flavors/press/components/ui/reg-mark";
 import { RichText } from "@/flavors/press/components/ui/rich-text";
+import { packSheet, tailSpan } from "@/flavors/press/lib/make-ready";
 import {
   dominantInk,
   inkFor,
@@ -25,6 +26,16 @@ import { getEducation, getProfile, getSkills } from "@/lib/data";
 import { pageMetadata } from "@/lib/metadata";
 
 const page = sitePage("/about");
+
+/** A drawdown's columns on the six-column sheet, as whole class names. */
+const SPAN_CLASS: Record<number, string> = {
+  1: "md:col-span-1",
+  2: "md:col-span-2",
+  3: "md:col-span-3",
+  4: "md:col-span-4",
+  5: "md:col-span-5",
+  6: "md:col-span-6",
+};
 
 export function generateMetadata(): Promise<Metadata> {
   return pageMetadata(page);
@@ -57,6 +68,9 @@ export default async function AboutPage() {
   const all = skills.flatMap((group) => group.items);
   const totals = separate(all);
   // Each tin is striped in the plate most of its group prints on.
+  const packed = packSheet(skills.map((group) => group.items.length));
+  const sheet = packed.flat();
+  const tail = tailSpan(packed);
   const tins = skills.map((group) => {
     const plate: "p1" | "p2" = dominantInk(group.items) === "p2" ? "p2" : "p1";
     return { id: group.id, plate };
@@ -127,8 +141,13 @@ export default async function AboutPage() {
             </p>
 
             <div className="make-ready crop-marks mt-8">
-              <ul className="grid gap-x-10 gap-y-9 md:grid-cols-2">
-                {skills.map((group) => {
+              {/* Laid out by ink count: a long group runs the sheet's width,
+                  short ones share a row, so no drawdown sits beside an
+                  empty cell (`packSheet`). */}
+              <ul className="grid gap-x-10 gap-y-9 md:grid-cols-6">
+                {sheet.map(({ index, span }) => {
+                  const group = skills[index];
+                  if (!group) return null;
                   const plates = separate(group.items);
                   const n = group.items.length;
                   return (
@@ -137,7 +156,7 @@ export default async function AboutPage() {
                       data-scene-item={`skills:${group.id}`}
                       data-scene-label={group.title}
                       data-scene-weight={n}
-                      className="drawdown"
+                      className={cn("drawdown", SPAN_CLASS[span])}
                     >
                       <div aria-hidden className="drawdown-strip">
                         <i
@@ -177,7 +196,10 @@ export default async function AboutPage() {
                     </li>
                   );
                 })}
-                <li aria-hidden className="grid content-end md:col-start-2">
+                <li
+                  aria-hidden
+                  className={cn("grid content-end", SPAN_CLASS[tail])}
+                >
                   <figure className="border-t border-rule pt-3">
                     <ViewSlot
                       id={VIEW.tins}

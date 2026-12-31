@@ -135,6 +135,10 @@ export function SiteIndex({
             }
             hint="Drag to turn · step through the pieces"
             stageClassName="aspect-[16/10] max-sm:aspect-[5/4]"
+            frames={[
+              { aspect: 16 / 10, className: "max-sm:hidden" },
+              { aspect: 5 / 4, className: "sm:hidden" },
+            ]}
           />
           {piece ? (
             // On a phone the vitrine is below the fold: the piece and its door sit right under the stage.

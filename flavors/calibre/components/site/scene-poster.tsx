@@ -28,6 +28,15 @@ function Wheel({
   const pitch = (2 * Math.PI * R) / teeth;
   return (
     <g>
+      {/* The brass: a filled wheel, lit from the upper left as the scene's is. */}
+      <circle
+        cx={px(x)}
+        cy={py(y)}
+        r={R - 1}
+        className="fill-scene-wheel"
+        fillOpacity={0.72}
+      />
+      <circle cx={px(x)} cy={py(y)} r={R - 1} fill="url(#brass)" />
       <circle
         cx={px(x)}
         cy={py(y)}
@@ -137,12 +146,19 @@ export function ScenePoster({
             cx="4.5"
             cy="4.5"
             r="3.6"
-            fill="none"
+            fill="#fff"
+            fillOpacity="0.32"
             className="stroke-scene-case"
             strokeWidth="0.5"
             strokeOpacity="0.45"
           />
         </pattern>
+        {/* The brass sheen over a wheel's fill. */}
+        <radialGradient id="brass" cx="0.35" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="0.55" stopColor="#fff" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.12" />
+        </radialGradient>
         <pattern
           id="geneva"
           width="6"

@@ -143,7 +143,7 @@ describe("the shared camera fit", () => {
 });
 
 describe("the dolly to one piece", () => {
-  it("frames the piece with the plinth's nearer edge, never past the plinth", () => {
+  it("frames the piece in its quarter of the plinth, never past the plinth", () => {
     const hw = PLINTH.w / 2;
     const hd = PLINTH.d / 2;
     for (const block of home.blocks) {
@@ -160,6 +160,11 @@ describe("the dolly to one piece", () => {
       const zEdge =
         Math.min(...zs) <= -hd + 1e-9 || Math.max(...zs) >= hd - 1e-9;
       expect(xEdge && zEdge).toBe(true);
+      // The whole quarter the piece stands in: out to the plinth's middle.
+      expect(Math.min(...xs)).toBeLessThanOrEqual(1e-9);
+      expect(Math.max(...xs)).toBeGreaterThanOrEqual(-1e-9);
+      expect(Math.min(...zs)).toBeLessThanOrEqual(1e-9);
+      expect(Math.max(...zs)).toBeGreaterThanOrEqual(-1e-9);
       // The plinth's foot is in frame too.
       expect(Math.min(...points.map((p) => p.y))).toBeLessThan(0);
     }

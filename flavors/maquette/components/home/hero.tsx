@@ -136,6 +136,11 @@ export function Hero({
           label={`Site model: ${featured.length} pieces in material, ${context} foam context blocks`}
           hint="Drag to turn · sweep across the site to move the sun"
           stageClassName="max-sm:-mx-gutter max-sm:aspect-[5/4] max-sm:w-[calc(100%+2*var(--spacing-gutter))] lg:aspect-[2/1]"
+          frames={[
+            { aspect: 5 / 4, className: "sm:hidden" },
+            { aspect: 16 / 10, className: "max-sm:hidden lg:hidden" },
+            { aspect: 2, className: "max-lg:hidden" },
+          ]}
         />
         <ol
           aria-label="Pieces on the plinth"

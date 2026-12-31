@@ -50,7 +50,13 @@ export function PressLog({
         <span className="text-right">Dates</span>
       </div>
       {roller ? (
-        <div className="grid gap-x-5 lg:grid-cols-[3rem_minmax(15rem,22rem)_minmax(0,1fr)_10rem]">
+        // Only where the axis is drawn (lg): on a phone the runs have no
+        // shared axis to roll along and no pointer to roll it.
+        <figure className="m-0 hidden items-end gap-x-5 pb-1 lg:grid lg:grid-cols-[3rem_minmax(15rem,22rem)_minmax(0,1fr)_10rem]">
+          <figcaption className="col-start-2 pb-2 slug">
+            Fig. 1 &nbsp;The brayer: point at a run and it inks the run from its
+            first month to its last
+          </figcaption>
           <ViewSlot
             id={VIEW.roller}
             data={viewData<typeof VIEW.roller>({
@@ -61,10 +67,10 @@ export function PressLog({
                 current: run.current,
               })),
             })}
-            className="h-10 lg:col-start-3"
+            className="h-16 lg:col-start-3"
             poster={<RollerPoster />}
           />
-        </div>
+        </figure>
       ) : null}
       <ol className="border-t-2 border-ink">
         {log.runs.map((run) => (

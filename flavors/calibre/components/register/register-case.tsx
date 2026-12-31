@@ -29,6 +29,12 @@ export type RegisterJewel = {
 const PER_JEWEL = 34;
 
 /**
+ * The stones' ring radius as a share of the case's width: `.register-stone`
+ * is 6.2% wide, set out 718% of itself from the centre.
+ */
+const STONE_RADIUS = 0.062 * 7.18;
+
+/**
  * The jewel register: every project set as a stone in the case's bezel,
  * the movement turning in the window, and a crown at three o'clock. Turn
  * the crown (drag it up or down, scroll over it, or use the arrow keys on
@@ -69,6 +75,24 @@ export function RegisterCase({
   // sideways) and the stones follow, a click per stone. The crown's slider
   // stays the one control; this is a second handle on the same value.
   const last = Math.max(0, count - 1);
+  // A finger swipes the band sideways: one stone per stone's width of
+  // swipe at the top of the ring, so the stone under the finger stays
+  // under it (the mouse turns the band by angle and ignores this).
+  const [stonePx, setStonePx] = React.useState(PER_JEWEL);
+  React.useEffect(() => {
+    const el = caseRef.current;
+    if (!el) return;
+    const measure = () => {
+      const width = el.getBoundingClientRect().width;
+      if (width > 0) {
+        setStonePx((2 * Math.PI * STONE_RADIUS * width) / Math.max(1, count));
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [count]);
   const { surfaceRef: bandRef, dragging: bandDragging } = useDragValue({
     min: 0,
     max: last,
@@ -81,7 +105,7 @@ export function RegisterCase({
     },
     axis: "angle",
     angleSpan: (360 / Math.max(1, count)) * Math.max(1, last),
-    span: PER_JEWEL * Math.max(1, last),
+    span: stonePx * Math.max(1, last),
   });
 
   // While the band is dragged the stones follow the pointer between
@@ -185,12 +209,16 @@ export function RegisterCase({
   );
 
   // A wheel over the crown turns it a click per notch; the page scrolls
-  // everywhere else.
+  // everywhere else. Only a fine pointer drags the crown: a crown turns
+  // under a thumb rolled up or down, which on a phone is the page's scroll,
+  // so there the crown is left out of the touch (the band under it takes
+  // the swipe) and the band and the turn buttons are the controls.
   const crownEl = React.useRef<HTMLElement | null>(null);
   const attachCrown = React.useCallback(
     (el: HTMLElement | null) => {
       crownEl.current = el;
-      surfaceRef(el);
+      const fine = el === null || window.matchMedia("(pointer: fine)").matches;
+      surfaceRef(fine ? el : null);
     },
     [surfaceRef]
   );
@@ -265,28 +293,33 @@ export function RegisterCase({
               );
             })}
           </svg>
+          {/*
+              The stones, on a ring that turns so the selected one is at XII.
+              Set in the band, so a press on a stone that moves turns the band
+              (a press that doesn't is the stone's click); they sit outside
+              the window, which paints over the band's middle.
+            */}
+          <div aria-hidden className="register-ring absolute inset-0">
+            {jewels.map((jewel, i) => (
+              <button
+                key={jewel.slug}
+                type="button"
+                tabIndex={-1}
+                data-current={i === index ? "" : undefined}
+                onClick={() => setValue(i)}
+                className="register-stone"
+                style={stoneVars(i)}
+              >
+                <span className="register-gem" data-pip={jewel.pip}>
+                  {pad2(jewel.n)}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
         {/* The window, with the movement in it. */}
         <div className="absolute inset-[13%] overflow-hidden rounded-full bg-well">
           {children}
-        </div>
-        {/* The stones, on a ring that turns so the selected one is at XII. */}
-        <div aria-hidden className="register-ring absolute inset-0">
-          {jewels.map((jewel, i) => (
-            <button
-              key={jewel.slug}
-              type="button"
-              tabIndex={-1}
-              data-current={i === index ? "" : undefined}
-              onClick={() => setValue(i)}
-              className="register-stone"
-              style={stoneVars(i)}
-            >
-              <span className="register-gem" data-pip={jewel.pip}>
-                {pad2(jewel.n)}
-              </span>
-            </button>
-          ))}
         </div>
         {/* The index at XII that the selected stone turns under. */}
         <span
@@ -301,7 +334,7 @@ export function RegisterCase({
         <label
           ref={attachCrown}
           className={cn(
-            "register-crown absolute top-1/2 -right-[3.4%] h-[13%] w-[5.4%] -translate-y-1/2 cursor-ns-resize rounded-[3px] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-focus",
+            "register-crown absolute top-1/2 -right-[3.4%] h-[13%] w-[5.4%] -translate-y-1/2 cursor-ns-resize rounded-[3px] focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-focus [@media(pointer:coarse)]:pointer-events-none",
             crown.dragging && "cursor-grabbing"
           )}
         >
@@ -333,7 +366,7 @@ export function RegisterCase({
         </button>
         <p aria-hidden className="hidden spec @[34rem]/register:block">
           <span className="hidden fine:inline">drag the crown</span>
-          <span className="fine:hidden">or swipe the crown</span>
+          <span className="fine:hidden">or swipe the band</span>
         </p>
         <div className="min-w-0 flex-1 @[34rem]/register:hidden">
           <DialCard jewel={current} count={count} />

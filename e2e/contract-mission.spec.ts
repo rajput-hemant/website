@@ -112,6 +112,19 @@ test.describe("Flight Plan", () => {
       await page.waitForTimeout(1_500);
       await expect(page).toHaveTitle(/^Loss of signal/);
     });
+
+    test("a phone's first screen has a figure: the trace losing lock", async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(!isMobile, "the phone's first screen");
+      await page.goto("/nope-xyz");
+      const trace = page.locator(".los-trace");
+      await expect(trace).toBeVisible();
+      const box = await trace.boundingBox();
+      const height = page.viewportSize()?.height ?? 0;
+      expect(box && box.y + box.height <= height).toBeTruthy();
+    });
   });
 
   test.describe("print", () => {
@@ -283,6 +296,25 @@ test.describe("Flight Plan", () => {
       );
       await page.keyboard.press("Home");
       await expect(loop).toHaveAttribute("data-leg", "transmit");
+    });
+
+    test("choosing a leg runs a pulse along it; the transcripts wait as blips", async ({
+      page,
+    }) => {
+      await gotoSettled(page, "/ask");
+      const loop = page.locator("[data-loop]");
+      await expect(loop.locator("[data-pulse]")).toHaveCount(0);
+      await loop.getByRole("radio").nth(1).click();
+      await expect(loop.locator("[data-pulse]")).toHaveAttribute(
+        "data-pulse",
+        "answer"
+      );
+      const blips = Number(
+        await loop.locator("[data-blips]").getAttribute("data-blips")
+      );
+      expect(blips).toBeGreaterThanOrEqual(0);
+      expect(blips).toBeLessThanOrEqual(12);
+      await expect(loop.locator("[data-blips] circle")).toHaveCount(blips);
     });
 
     test("Now plots each log entry as a burn, and reading one lights it", async ({

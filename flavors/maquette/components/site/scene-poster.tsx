@@ -11,15 +11,21 @@ import {
   modelStore,
   type ModelState,
 } from "@/flavors/maquette/lib/model-store";
-import { blockCenter, drawModel } from "@/flavors/maquette/lib/scene/axo";
+import {
+  blockCenter,
+  drawModel,
+  litOf,
+  type Drawing,
+} from "@/flavors/maquette/lib/scene/axo";
 import { placePins } from "@/flavors/maquette/lib/scene/labels";
 import { poses, type SceneRoute } from "@/flavors/maquette/lib/scene/poses";
 import { DEFAULT_MINUTES, lightAt } from "@/flavors/maquette/lib/sun";
 import { sunStore } from "@/flavors/maquette/lib/sun-store";
+import { cn } from "@/flavors/maquette/lib/utils";
 
 import { useRootData } from "@/components/semantic/use-root-data";
 
-import { PinLayer, type Pin, type PinPlace } from "./pin-layer";
+import { PinLayer, type Pin } from "./pin-layer";
 
 export type { Pin };
 
@@ -91,7 +97,12 @@ function usePosterMinutes(follow: boolean) {
  * A value of the model store (the project page's section plane, the work
  * page's storeys built), followed only while the poster is what people see.
  */
-function usePosterModel<T>(follow: boolean, pick: (state: ModelState) => T) {
+function usePosterModel<T>(
+  follow: boolean,
+  pick: (state: ModelState) => T,
+  /** What the server draws (the page's opening state), else the store's initial value. */
+  server?: T
+) {
   const subscribe = React.useCallback(
     (onChange: () => void) =>
       follow ? modelStore.subscribe(onChange) : () => {},
@@ -100,7 +111,7 @@ function usePosterModel<T>(follow: boolean, pick: (state: ModelState) => T) {
   return React.useSyncExternalStore(
     subscribe,
     () => pick(modelStore.getState()),
-    () => pick(modelStore.getInitialState())
+    () => server ?? pick(modelStore.getInitialState())
   );
 }
 
@@ -155,22 +166,55 @@ function usePointedPiece(on: boolean) {
   return on ? piece : null;
 }
 
+/** The section's labels the poster pins to the cut face, as the scene does. */
+export type CutLabels = {
+  /** One label per storey, ground first. */
+  years: readonly string[];
+  /** Over the cut's top edge (the cut bay's tools); none while the piece is whole. */
+  callout?: React.ReactNode;
+};
+
+/**
+ * A stage aspect the server draws for, before the stage is measured, and
+ * the classes that show that drawing only where the stage has that aspect
+ * (`max-sm:hidden`, `sm:hidden`...).
+ */
+export type PosterFrame = { aspect: number; className?: string };
+
+/** The size the server draws at before the stage is measured, for an aspect. */
+const frameFor = (aspect: number) => ({ w: 800, h: Math.round(800 / aspect) });
+
+const DEFAULT_FRAMES: readonly PosterFrame[] = [{ aspect: 16 / 10 }];
+
 /**
  * The model drawn through the scene's own fitted camera, lit by the shadow
  * study's sun (or the lamp at night), so its shadows follow the slider as
- * the scene's do. It is the poster until the canvas is ready, and the whole
- * scene without WebGL, with the scene off, or on low power. While the live
- * canvas covers it, it stops following the sun and the pointer: nobody sees
- * it then, so it costs nothing.
+ * the scene's do: the same materials, trees, scale figure, pins and, on a
+ * project page, the same cut the scene opens on with its year labels. It
+ * is the poster until the canvas is ready, and the whole scene without
+ * WebGL, with the scene off, or on low power. Before the stage is measured
+ * (the server's drawing) it is drawn once per aspect the stage takes
+ * (`frames`, each shown only at its breakpoints), with the pins at the same
+ * fractions of the stage, so the first paint already matches. While
+ * the live canvas covers it, it stops following the sun and the pointer:
+ * nobody sees it then, so it costs nothing.
  */
 export function ScenePoster({
   route,
   board,
   pins = [],
+  frames = DEFAULT_FRAMES,
+  openCut = 1,
+  cutLabels,
 }: {
   route: SceneRoute;
   board: string | null;
   pins?: readonly Pin[];
+  /** The stage's aspects (width over height) by breakpoint; 16 by 10 alone by default. */
+  frames?: readonly PosterFrame[] | undefined;
+  /** Where the section plane stands when the page opens (the project page). */
+  openCut?: number;
+  cutLabels?: CutLabels | undefined;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const size = useStageSize(ref);
@@ -180,7 +224,7 @@ export function ScenePoster({
   const pointed = usePointedPiece(!live);
   const plan = parseBoard(board);
   const cutting = route === "project";
-  const fraction = usePosterModel(cutting && !live, pickCut);
+  const fraction = usePosterModel(cutting && !live, pickCut, openCut);
   // The work page's building stands only up to the storey being read.
   const built = usePosterModel(route === "work" && !live, pickBuilt);
   const lifted = new Set<string>();
@@ -195,54 +239,118 @@ export function ScenePoster({
       (own.cols * BAY) / 2 +
       fraction * own.cols * BAY
     : null;
-  const width = size?.w ?? 800;
-  const height = size?.h ?? 500;
-  const drawing = drawModel(
-    plan,
-    poses[route],
-    lightAt(minutes, night),
-    width,
-    height,
-    lifted,
-    { dolly: route === "projects" ? plan.focus : null, cut, built }
-  );
+  const light = lightAt(minutes, night);
   const uid = React.useId().replace(/:/g, "");
-  const clip = `poster-site-${uid}`;
-  const pool = `poster-pool-${uid}`;
-  const hatch = `poster-hatch-${uid}`;
-
-  // Pins, placed in pixels once the stage is measured.
-  let places: Map<string, PinPlace> | undefined;
-  if (size) {
-    const byId = new Map(drawing.blocks.map((b) => [b.id, b]));
-    const phone = width < 640;
-    const shown = pins.flatMap((pin) => {
-      const block = byId.get(pin.id);
-      return block && !block.planned ? [{ pin, block }] : [];
+  const draw = (width: number, height: number) =>
+    drawModel(plan, poses[route], light, width, height, lifted, {
+      dolly: route === "projects" ? plan.focus : null,
+      cut,
+      built,
+      bare: cutting,
+      lit: litOf(plan, route),
     });
-    const placed = placePins(
-      shown.map(({ pin, block }) => {
-        const on = lifted.has(pin.id);
-        const named = on || (!!pin.named && !phone);
-        return {
-          x: block.pin.x - 12,
-          y: block.pin.y - 38,
-          w: named ? labelWidth(pin.name) : 24,
-          on,
-        };
-      }),
-      width
-    );
-    places = new Map(
-      shown.flatMap(({ pin }, i) => {
-        const place = placed[i];
-        return place ? [[pin.id, place]] : [];
-      })
-    );
-  }
+  const whole = fraction > 0.995;
+  const art = (
+    frame: { w: number; h: number },
+    measured: boolean,
+    key: string,
+    className?: string
+  ) => (
+    <PosterArt
+      key={key}
+      drawing={draw(frame.w, frame.h)}
+      pins={pins}
+      lifted={lifted}
+      measured={measured}
+      night={night}
+      uid={`${uid}${key}`}
+      cutLabels={cutLabels}
+      whole={whole}
+      className={className}
+    />
+  );
+
+  const body = size
+    ? art(size, true, "m")
+    : frames.length === 1
+      ? art(frameFor(frames[0]?.aspect ?? 16 / 10), false, "f0")
+      : frames.map((frame, k) =>
+          art(frameFor(frame.aspect), false, `f${k}`, frame.className)
+        );
 
   return (
     <div ref={ref} className="absolute inset-0">
+      {body}
+    </div>
+  );
+}
+
+/** One drawing of the model, its pins and its cut labels, filling the stage. */
+function PosterArt({
+  drawing,
+  pins,
+  lifted,
+  measured,
+  night,
+  uid,
+  cutLabels,
+  whole,
+  className,
+}: {
+  drawing: Drawing;
+  pins: readonly Pin[];
+  lifted: ReadonlySet<string>;
+  /** Drawn at the stage's measured size; else at a frame of its aspect. */
+  measured: boolean;
+  night: boolean;
+  uid: string;
+  cutLabels: CutLabels | undefined;
+  whole: boolean;
+  className?: string | undefined;
+}) {
+  const { width, height } = drawing;
+  const clip = `poster-site-${uid}`;
+  const pool = `poster-pool-${uid}`;
+  const hatch = `poster-hatch-${uid}`;
+  const frame = measured ? undefined : { w: width, h: height };
+
+  // Pins, placed in pixels (or fractions of the frame, before measuring).
+  const byId = new Map(drawing.blocks.map((b) => [b.id, b]));
+  const phone = width < 640;
+  const shown = pins.flatMap((pin) => {
+    const block = byId.get(pin.id);
+    return block && !block.planned ? [{ pin, block }] : [];
+  });
+  const placed = placePins(
+    shown.map(({ pin, block }) => {
+      const on = lifted.has(pin.id);
+      const named = on || (!!pin.named && !phone);
+      return {
+        x: block.pin.x - 12,
+        y: block.pin.y - 38,
+        w: named ? labelWidth(pin.name) : 24,
+        on,
+      };
+    }),
+    width
+  );
+  const places = new Map(
+    shown.flatMap(({ pin }, i) => {
+      const place = placed[i];
+      return place ? [[pin.id, place]] : [];
+    })
+  );
+  const at = (p: { x: number; y: number }): React.CSSProperties =>
+    measured
+      ? { transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)` }
+      : {
+          left: `${((p.x / width) * 100).toFixed(3)}%`,
+          top: `${((p.y / height) * 100).toFixed(3)}%`,
+        };
+  const marks = drawing.cutMarks;
+
+  return (
+    <div className={cn("absolute inset-0", className)}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
         aria-hidden
@@ -256,7 +364,7 @@ export function ScenePoster({
             <stop offset="1" stopColor="#ffe9c8" stopOpacity="0" />
           </radialGradient>
         ) : null}
-        {cut !== null ? (
+        {marks ? (
           <pattern
             id={hatch}
             width="6"
@@ -296,6 +404,27 @@ export function ScenePoster({
         {drawing.base ? (
           <polygon className="m-wood" strokeWidth={2.2} points={drawing.base} />
         ) : null}
+        {/* Dowel trees with flocked crowns, and the grey card figure for scale. */}
+        {drawing.trees.map((tree, i) => (
+          <g key={i}>
+            <path className="m-wood" strokeWidth={1.4} d={tree.stem} />
+            <ellipse
+              cx={tree.x}
+              cy={tree.y}
+              rx={tree.r}
+              ry={tree.r * 0.86}
+              className="m-flock"
+            />
+          </g>
+        ))}
+        <g className="m-figure">
+          <polygon points={drawing.figure.body} />
+          <circle
+            cx={drawing.figure.head.x}
+            cy={drawing.figure.head.y}
+            r={drawing.figure.head.r}
+          />
+        </g>
         {drawing.blocks.map((block) => (
           <g
             key={block.id}
@@ -347,7 +476,32 @@ export function ScenePoster({
           </g>
         ))}
       </svg>
-      {places ? <PinLayer pins={pins} places={places} /> : null}
+      {places.size > 0 ? (
+        <PinLayer pins={pins} places={places} frame={frame} />
+      ) : null}
+      {marks && cutLabels ? (
+        // The same labels the scene pins to the cut face, in the same place.
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          {cutLabels.years.map((year, k) => {
+            const p = marks.storeys[k];
+            return p ? (
+              <span key={k} className="absolute top-0 left-0" style={at(p)}>
+                <span className="ml-3 inline-block -translate-y-1/2 rounded-[2px] bg-raise/85 px-1 num text-ink">
+                  {year}
+                </span>
+              </span>
+            ) : null;
+          })}
+          {whole || !cutLabels.callout ? null : (
+            <span className="absolute top-0 left-0" style={at(marks.top)}>
+              {cutLabels.callout}
+            </span>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

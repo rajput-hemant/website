@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { posters } from "@/flavors/mission/components/lab/experiments";
+import { StandRig } from "@/flavors/mission/components/lab/stand-rig";
 import { ManualHead } from "@/flavors/mission/components/site/manual-head";
 import { Page } from "@/flavors/mission/components/site/page";
 import { Container } from "@/flavors/mission/components/ui/container";
@@ -62,7 +63,8 @@ export default function LabPage() {
               if (!experiment) {
                 return (
                   <li key={code} className="stand" data-empty="">
-                    <span className="stand-bay">
+                    <span className="stand-bay" data-rig="">
+                      <StandRig empty />
                       <span className="stand-wait">Free</span>
                     </span>
                     <span className="stand-plate">
@@ -76,10 +78,12 @@ export default function LabPage() {
               return (
                 <li key={code} className="stand">
                   <Link href={`/lab/${experiment.slug}`} className="stand-fire">
-                    <span className="stand-bay">
-                      <span aria-hidden className="stand-piece">
-                        <Poster />
-                      </span>
+                    <span className="stand-bay" data-rig="">
+                      <StandRig>
+                        <span aria-hidden className="stand-piece">
+                          <Poster />
+                        </span>
+                      </StandRig>
                       <i aria-hidden className="stand-plume" />
                     </span>
                     <span className="stand-plate">
