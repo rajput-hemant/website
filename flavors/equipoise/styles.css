@@ -1708,14 +1708,14 @@
     pointer-events: none;
     background:
       linear-gradient(
-          to top right,
+          to top left,
           transparent calc(50% - 0.6px),
           var(--color-scene-ink) calc(50% - 0.6px) calc(50% + 0.6px),
           transparent calc(50% + 0.6px)
         )
         left / 50% 100% no-repeat,
       linear-gradient(
-          to top left,
+          to top right,
           transparent calc(50% - 0.6px),
           var(--color-scene-ink) calc(50% - 0.6px) calc(50% + 0.6px),
           transparent calc(50% + 0.6px)
@@ -2010,8 +2010,10 @@
     stroke-width: 2;
   }
 
+  /* A draft is a weight being poured: filled, its edge still dashed. */
   .eq-scale-draft {
-    fill: color-mix(in srgb, var(--color-ink) 12%, transparent);
+    fill: var(--color-ink);
+    fill-opacity: 0.35;
     stroke: var(--color-ink);
     stroke-width: 1.2;
     stroke-dasharray: 2 2;
@@ -2021,9 +2023,13 @@
   .eq-scale-slot {
     fill: none;
     stroke: var(--color-ink);
-    stroke-width: 1;
+    stroke-width: 1.25;
     stroke-dasharray: 1.6 1.6;
-    opacity: 0.75;
+  }
+
+  /* The answers' ring in the answers' red: a letter here, its answer there. */
+  .eq-scale-slot[data-paint="paint-red"] {
+    stroke: var(--color-paint-red);
   }
 
   .eq-scale-count {
@@ -2180,8 +2186,13 @@
       background: var(--color-scene-ink);
     }
 
+    /*
+     * Drawn at 1.5 on a tall wall, smaller on a short one, so the first
+     * sheet on the drying line still ends above the fold: 1.5 from about
+     * 900px of height, 0.95 at 768, never under 0.85.
+     */
     .eq-now-chime .eq-chime {
-      zoom: 1.5;
+      zoom: clamp(0.85, calc((100svh - 34rem) / 14.75rem), 1.5);
     }
   }
 

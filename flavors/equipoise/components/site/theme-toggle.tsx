@@ -19,7 +19,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={dark ? "Lights up (light theme)" : "Lights down (dark theme)"}
       onClick={() => setPrefs({ theme: dark ? "light" : "dark" })}
       className={cn(
-        "group/toggle press inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-soft transition-[color,scale] duration-(--duration-ui) fine:hover:text-ink",
+        "group/toggle press inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium whitespace-nowrap text-soft transition-[color,scale] duration-(--duration-ui) fine:hover:text-ink",
         className
       )}
     >
@@ -27,7 +27,9 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-hidden
         className="size-3 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
       />
-      <span aria-hidden>{dark ? "Lights up" : "Lights down"}</span>
+      <span aria-hidden className="lg:max-[72rem]:hidden">
+        {dark ? "Lights up" : "Lights down"}
+      </span>
     </button>
   );
 }

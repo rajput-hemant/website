@@ -84,6 +84,7 @@ function Pan({
       {slot && count === 0 && draft === 0 && first ? (
         <circle
           className="eq-scale-slot"
+          data-paint={paint}
           cx={first.x * DISC * 1.05}
           cy={HANG - DISC / 2 - first.y * DISC * 0.9}
           r={DISC / 2}
