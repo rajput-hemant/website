@@ -18,6 +18,14 @@ test.use({
       "--ignore-gpu-blocklist",
     ],
   },
+  // The suite records a trace of every test, and its screenshots are a
+  // screencast: each frame the bench draws is copied out and encoded
+  // too, on the same starved cores as SwiftShader. Measured under a load
+  // of 17 to 19: with the trace the bench drew 6 to 8 frames a second at
+  // its least ratio and went to the poster, as its monitor should below
+  // 10; without it 10 to 16, and it held. The trace measured itself, not
+  // the bench, so this file goes without one; what it asserts is unchanged.
+  trace: "off",
 });
 
 /** Counts the live canvas's draw calls from now on, on its own context. */
