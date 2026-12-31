@@ -78,7 +78,17 @@ export function WallLight() {
         passive: true,
       }
     );
+    // Where the torch was last aimed, in the window: the page scrolling
+    // under a still pointer moves the wall, so the pool is aimed again
+    // from there (one write a frame at most, none at rest).
+    let cx0 = 0;
+    let cy0 = 0;
+    // The torch is in a hand (a mouse or pen), not carried to a focus: a
+    // focused sign scrolls with the page, and so does its light.
+    let hand = false;
     const aim = (cx: number, cy: number) => {
+      cx0 = cx;
+      cy0 = cy;
       const r = wall.getBoundingClientRect();
       x = Math.round(cx - r.left);
       y = Math.round(cy - r.top);
@@ -89,7 +99,15 @@ export function WallLight() {
       "pointermove",
       (e) => {
         if (e.pointerType === "touch") return;
+        hand = true;
         aim(e.clientX, e.clientY);
+      },
+      { signal, passive: true }
+    );
+    window.addEventListener(
+      "scroll",
+      () => {
+        if ("torch" in wall.dataset && hand) aim(cx0, cy0);
       },
       { signal, passive: true }
     );
@@ -108,6 +126,7 @@ export function WallLight() {
           e.target instanceof Element ? e.target.closest(ITEM) : null;
         if (!item) return;
         const r = item.getBoundingClientRect();
+        hand = false;
         aim(r.left + r.width / 2, r.top + r.height * 0.35);
       },
       { signal }
