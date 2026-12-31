@@ -92,6 +92,35 @@ describe("useSectionProgress", () => {
     expect(screen.getByRole("status").textContent).toBe("approach 0.4 0.47");
   });
 
+  it("returns to the first section after scrolling back above it", () => {
+    render(<Story />);
+    const [problem, approach, result] = sections();
+    const near = (...shown: (HTMLElement | null | undefined)[]) =>
+      observerCallback(
+        [problem, approach, result].map((el) => ({
+          target: el ?? document.body,
+          isIntersecting: shown.includes(el),
+        }))
+      );
+    tops.set("problem", -2000);
+    tops.set("approach", -1000);
+    tops.set("result", 0);
+    act(() => {
+      near(problem, approach, result);
+      flushFrames();
+    });
+    expect(screen.getByRole("status").textContent).toMatch(/^result /);
+
+    tops.set("problem", 600);
+    tops.set("approach", 1600);
+    tops.set("result", 2600);
+    act(() => {
+      near(problem);
+      flushFrames();
+    });
+    expect(screen.getByRole("status").textContent).toBe("problem 0 0.00");
+  });
+
   it("stops observing on unmount", () => {
     const { unmount } = render(<Story />);
     unmount();
