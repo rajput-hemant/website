@@ -46,13 +46,18 @@ function cablePath(layout: Layout, patched: number | null) {
 /** Side by side from `xl`: only then do the outputs sit beside the jacks. */
 const WIDE = "(min-width: 80rem)";
 
+const f = (n: number) => n.toFixed(1);
+
 /**
  * The output cables, from the patched jack to the lamp of every lit output,
- * in px from the bay's top-left. Drawn only while the outputs stand beside
- * the jacks; stacked, they are a screen away and the lamps say it alone.
+ * in px from the bay's top-left. Side by side they cross straight over;
+ * stacked, they drop off the jack into the bay's left gutter and run down it
+ * as a loom, each leaving it at its own lamp, so the link is still drawn
+ * when the outputs are a screen below.
  */
 function outputWires(bay: HTMLElement, patched: number | null): string[] {
-  if (patched === null || !window.matchMedia(WIDE).matches) return [];
+  if (patched === null) return [];
+  const wide = window.matchMedia(WIDE).matches;
   const box = bay.getBoundingClientRect();
   const jack = bay.querySelectorAll("[data-jack-socket]")[patched];
   if (!jack) return [];
@@ -61,13 +66,18 @@ function outputWires(bay: HTMLElement, patched: number | null): string[] {
   const y1 = j.top + j.height / 2 - box.top;
   return Array.from(
     bay.querySelectorAll("#patch-outputs [data-lit] .led"),
-    (led) => {
+    (led, n) => {
       const r = led.getBoundingClientRect();
       const x2 = r.left + r.width / 2 - box.left;
       const y2 = r.top + r.height / 2 - box.top;
-      const reach = Math.max(40, (x2 - x1) * 0.7);
-      const f = (n: number) => n.toFixed(1);
-      return `M${f(x1)} ${f(y1)} C${f(x1 + reach)} ${f(y1 + 10)}, ${f(x2 - reach * 0.5)} ${f(y2)}, ${f(x2)} ${f(y2)}`;
+      if (wide) {
+        const reach = Math.max(40, (x2 - x1) * 0.7);
+        return `M${f(x1)} ${f(y1)} C${f(x1 + reach)} ${f(y1 + 10)}, ${f(x2 - reach * 0.5)} ${f(y2)}, ${f(x2)} ${f(y2)}`;
+      }
+      // The loom: a few px apart in the gutter, never past the lamp's column.
+      const g = Math.min(6 + n * 2.5, x2 - 4);
+      const turn = Math.min(28, Math.max(8, (y2 - y1) / 4));
+      return `M${f(x1)} ${f(y1)} C${f(x1)} ${f(y1 + turn)}, ${f(g)} ${f(y1 + turn * 0.4)}, ${f(g)} ${f(y1 + turn * 1.4)} L${f(g)} ${f(y2 - 10)} Q${f(g)} ${f(y2)}, ${f(x2)} ${f(y2)}`;
     }
   );
 }
@@ -129,8 +139,9 @@ export function SkillPatch({
     handle.current?.patch(patched);
   }, [handle, patched]);
 
-  // The output cables follow the patch, the bay's reflow and the sticky
-  // outputs on scroll; nothing runs while nothing is patched.
+  // The output cables follow the patch, the bay's reflow, the sticky
+  // outputs on scroll and the bay's breakpoint; nothing runs while nothing
+  // is patched.
   const bayRef = React.useRef<HTMLDivElement>(null);
   const [wires, setWires] = React.useState<string[]>([]);
   React.useLayoutEffect(() => {

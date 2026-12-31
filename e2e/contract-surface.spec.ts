@@ -326,3 +326,33 @@ test.describe("surface: the console", () => {
     ).toHaveCount(1);
   });
 });
+
+// Round 7: with the outputs stacked under the jacks, the patch still draws
+// its cables, as a loom down the bay's gutter.
+test.describe("surface patch bay, stacked", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "surface",
+      `runs on the surface projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("a patched jack draws a cable to every lit output below it", async ({
+    page,
+    isMobile,
+  }) => {
+    if (!isMobile) await page.setViewportSize({ width: 1100, height: 800 });
+    await gotoSettled(page, "/about");
+    const jack = page.getByRole("button", { name: "TypeScript", exact: true });
+    await jack.scrollIntoViewIfNeeded();
+    await jack.click();
+    const lit = await page.locator("#patch-outputs [data-lit]").count();
+    expect(lit).toBeGreaterThan(0);
+    await expect(page.locator("[data-output-wires]")).toHaveAttribute(
+      "data-output-wires",
+      String(lit)
+    );
+    await jack.click();
+    await expect(page.locator("[data-output-wires]")).toHaveCount(0);
+  });
+});
