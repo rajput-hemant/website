@@ -1979,6 +1979,7 @@
   .singles-box ol {
     display: grid;
     grid-auto-flow: column;
+    grid-template-columns: repeat(var(--count, 1), minmax(7.5rem, 1fr));
     grid-auto-columns: minmax(7.5rem, 1fr);
     gap: 1.25rem;
     overflow-x: auto;
@@ -2441,42 +2442,75 @@
    * keyframe run, so nothing runs at rest; with motion off it is all at once.
    */
   .jukebox-mech {
-    --disc: clamp(5rem, 4rem + 4vw, 7.5rem);
+    /* The 45's diameter; everything on the machine is drawn from it. */
+    --disc: clamp(8.5rem, 5rem + 9vw, 14.5rem);
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: clamp(1rem, 0.5rem + 2vw, 2.5rem);
-    height: calc(var(--disc) + 1.5rem);
+    gap: clamp(1.25rem, 0.5rem + 2.5vw, 3rem);
+    margin-block: clamp(0.5rem, 0.2rem + 1vw, 1.5rem);
   }
 
+  /* The magazine: a slotted rack, a groove per slot, most of them empty. */
   .mech-magazine {
     display: flex;
-    align-items: center;
-    gap: 0.25rem;
-    height: 100%;
-    padding: 0 0.5rem;
-    border-radius: 0.5rem;
-    background: var(--color-ground);
-    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    align-items: stretch;
+    gap: calc(var(--disc) * 0.045);
+    padding: calc(var(--disc) * 0.07) calc(var(--disc) * 0.08)
+      calc(var(--disc) * 0.05);
+    border-radius: calc(var(--disc) * 0.06);
+    background:
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) 0
+        calc(100% - var(--disc) * 0.11 - 0.6875rem) / 100% 1px no-repeat,
+      var(--color-ground);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-strong),
+      inset 0 calc(var(--disc) * 0.03) 0 0 rgb(0 0 0 / 0.06);
   }
 
   .mech-slot {
+    position: relative;
     display: grid;
+    grid-template-rows: 1fr auto;
     justify-items: center;
-    gap: 0.25rem;
-    width: 1.5rem;
+    align-items: end;
+    gap: calc(var(--disc) * 0.06);
+    width: calc(var(--disc) * 0.11);
+  }
+
+  .jukebox[data-selectable] .mech-slot[data-slot] {
+    cursor: pointer;
+  }
+
+  /* Each slot's groove in the rack, behind whatever stands in it. */
+  .mech-slot::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: calc(var(--disc) * 0.06 + 0.6875rem);
+    left: 50%;
+    width: calc(var(--disc) * 0.05);
+    translate: -50% 0;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .mech-groove {
+    height: calc(var(--disc) * 0.84);
   }
 
   /* A 45 standing in the rack, seen edge on: a narrow dark ellipse, its label a green fleck. */
   .mech-edge {
     position: relative;
-    width: 0.625rem;
-    height: calc(var(--disc) * 0.72);
+    width: calc(var(--disc) * 0.055);
+    height: calc(var(--disc) * 0.84);
     border-radius: 50%;
-    background: #161616;
+    background: linear-gradient(90deg, #2a2a2a, #111 60%, #262626);
     /* A hairline in the theme's line colour, so a record still reads on the vinyl ground. */
     box-shadow:
-      inset -1px 0 0 rgb(255 255 255 / 0.18),
+      inset -1px 0 0 rgb(255 255 255 / 0.22),
       0 0 0 1px var(--color-line-strong);
     transition: opacity var(--duration-ui);
   }
@@ -2484,59 +2518,112 @@
   .mech-edge::after {
     content: "";
     position: absolute;
-    inset: 36% 22%;
+    inset: 36% 18%;
     border-radius: 50%;
     background: #0e6b58;
   }
 
+  /* Out on the deck: its slot stands empty, only the groove left. */
   .mech-slot[data-out] .mech-edge {
-    opacity: 0.18;
+    opacity: 0;
   }
 
   .mech-code {
+    position: relative;
     font-size: 0.6875rem;
     line-height: 1;
+    color: var(--color-soft);
+  }
+
+  .mech-slot[data-slot] .mech-code {
+    color: var(--color-ink);
+  }
+
+  .mech-slot[data-empty] .mech-code {
+    opacity: 0.45;
   }
 
   .mech-slot[data-out] .mech-code {
     color: var(--color-accent);
   }
 
+  /*
+   * The deck: a turntable seen from above. Its platter is a ribbed rubber
+   * mat in a bright rim with strobe dots, plainly empty; the arm is parked
+   * on its rest, clear of the platter, and swings in over the record.
+   */
   .mech-deck {
     position: relative;
-    display: grid;
-    place-items: center;
-    width: calc(var(--disc) + 2.25rem);
-    height: 100%;
+    width: calc(var(--disc) * 1.5);
+    height: calc(var(--disc) * 1.14);
+    border-radius: calc(var(--disc) * 0.06);
+    background: color-mix(in srgb, var(--color-ink) 4%, var(--color-ground));
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
   }
 
-  .mech-deck > * {
-    grid-area: 1 / 1;
+  .mech-platter,
+  .jukebox-45,
+  .mech-spindle,
+  .mech-rest,
+  .mech-pivot,
+  .mech-arm {
+    position: absolute;
   }
 
   .mech-platter {
-    width: calc(var(--disc) + 0.75rem);
+    left: calc(var(--disc) * 0.03);
+    top: calc(var(--disc) * 0.03);
+    width: calc(var(--disc) * 1.08);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #2a2a2a;
+    background:
+      radial-gradient(circle, #d4d0c6 0 5%, transparent 5.5%),
+      repeating-radial-gradient(
+        circle,
+        #8d897f 0 1px,
+        #a6a297 1px calc(var(--disc) * 0.03)
+      );
     box-shadow:
-      inset 0 0 0 2px #3a3a3a,
-      0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.45);
+      inset 0 0 0 calc(var(--disc) * 0.035) #dcd9d1,
+      inset 0 0 0 calc(var(--disc) * 0.04) #9b978e,
+      0 calc(var(--disc) * 0.04) calc(var(--disc) * 0.08)
+        calc(var(--disc) * -0.03) rgb(0 0 0 / 0.45);
+  }
+
+  /* The strobe dots round the rim. */
+  .mech-platter::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--disc) * 0.008);
+    border-radius: 50%;
+    background: repeating-conic-gradient(#6f6b63 0 2deg, transparent 2deg 6deg);
+    mask: radial-gradient(
+      circle,
+      transparent calc(50% - var(--disc) * 0.02),
+      #000 calc(50% - var(--disc) * 0.018) calc(50% - var(--disc) * 0.008),
+      transparent calc(50% - var(--disc) * 0.006)
+    );
   }
 
   .mech-spindle {
-    width: 0.375rem;
+    left: calc(var(--disc) * 0.57 - var(--disc) * 0.025);
+    top: calc(var(--disc) * 0.57 - var(--disc) * 0.025);
+    width: calc(var(--disc) * 0.05);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #9a978f;
+    background: radial-gradient(circle at 35% 35%, #f2f0ea, #8e8b84 70%);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   }
 
   .jukebox-45 {
     --turns: 0;
+    left: calc(var(--disc) * 0.07);
+    top: calc(var(--disc) * 0.07);
     width: var(--disc);
     aspect-ratio: 1;
     border-radius: 50%;
-    box-shadow: 0 0.5rem 1rem -0.5rem rgb(0 0 0 / 0.5);
+    box-shadow: 0 calc(var(--disc) * 0.03) calc(var(--disc) * 0.06)
+      calc(var(--disc) * -0.02) rgb(0 0 0 / 0.5);
     opacity: 0;
     rotate: calc(var(--turns) * 720deg);
     transition: opacity var(--duration-ui);
@@ -2549,34 +2636,75 @@
       rotate 1.6s cubic-bezier(0.3, 0.1, 0.2, 1) 1.05s;
   }
 
-  /* The arm: pivoted at the deck's top right, out at rest, over the record when playing. */
+  /* The arm's rest: a post clear of the platter, where the arm lies parked. */
+  .mech-rest {
+    left: calc(var(--disc) * 1.32 - var(--disc) * 0.035);
+    top: calc(var(--disc) * 0.84);
+    width: calc(var(--disc) * 0.07);
+    height: calc(var(--disc) * 0.1);
+    border-radius: calc(var(--disc) * 0.02);
+    background: color-mix(in srgb, var(--color-ink) 22%, var(--color-ground));
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+
+  .mech-pivot {
+    left: calc(var(--disc) * 1.32 - var(--disc) * 0.08);
+    top: calc(var(--disc) * 0.13 - var(--disc) * 0.08);
+    width: calc(var(--disc) * 0.16);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 40% 35%,
+      color-mix(in srgb, var(--color-ink) 30%, var(--color-ground)),
+      color-mix(in srgb, var(--color-ink) 70%, var(--color-ground))
+    );
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+  }
+
+  /* The arm: from its pivot, straight down onto the rest when parked; over the record when playing. */
   .mech-arm {
-    position: relative;
-    justify-self: end;
-    align-self: start;
-    width: 0.25rem;
-    height: calc(var(--disc) * 0.62);
-    margin: 0.25rem 0.375rem 0 0;
-    border-radius: 0.25rem;
-    background: var(--color-ink);
-    transform-origin: 50% 0.125rem;
-    rotate: 8deg;
+    left: calc(var(--disc) * 1.32 - var(--disc) * 0.0175);
+    top: calc(var(--disc) * 0.13);
+    width: calc(var(--disc) * 0.035);
+    height: calc(var(--disc) * 0.76);
+    border-radius: 999px;
+    background: linear-gradient(90deg, #d9d6cf, #8e8a82);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+    transform-origin: 50% 0;
+    rotate: 0deg;
     transition: rotate 450ms var(--ease-out);
   }
 
+  /* The counterweight behind the pivot. */
   .mech-arm::before {
     content: "";
     position: absolute;
-    top: -0.25rem;
-    left: -0.25rem;
-    width: 0.75rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: var(--color-ink);
+    left: 50%;
+    top: calc(var(--disc) * -0.16);
+    width: calc(var(--disc) * 0.09);
+    height: calc(var(--disc) * 0.1);
+    translate: -50% 0;
+    border-radius: calc(var(--disc) * 0.02);
+    background: #3a3a3a;
+  }
+
+  /* The headshell at the tip, turned in toward the groove. */
+  .mech-arm::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--disc) * -0.07);
+    width: calc(var(--disc) * 0.075);
+    height: calc(var(--disc) * 0.12);
+    translate: -70% 0;
+    rotate: 18deg;
+    border-radius: calc(var(--disc) * 0.015);
+    background: #2b2b2b;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
   }
 
   .jukebox-mech[data-playing] .mech-arm {
-    rotate: 34deg;
+    rotate: 32deg;
     transition-delay: 0.7s;
   }
 
@@ -2588,11 +2716,11 @@
   @keyframes mech-drop {
     0% {
       translate: var(--from-x, 0) var(--from-y, 0);
-      scale: 0.09 0.72;
+      scale: 0.06 0.84;
     }
 
     55% {
-      translate: 0 -0.75rem;
+      translate: 0 calc(var(--disc) * -0.1);
       scale: 0.6 1.04;
     }
 
@@ -3915,6 +4043,57 @@
   animation: none;
 }
 
+/*
+ * The sleeve carried to the platter (crate-dig.tsx): the opened sleeve and
+ * the release's stage share `ro-stage`, so the sleeve rises from the crate
+ * and grows into the turntable, held whole (contained, never stretched),
+ * and the turntable with its record comes up in it as the sleeve gives way.
+ */
+::view-transition-group(ro-stage) {
+  z-index: 50;
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+
+::view-transition-old(ro-stage),
+::view-transition-new(ro-stage) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+::view-transition-old(ro-stage) {
+  animation: ro-sleeve-out 560ms linear both;
+}
+
+::view-transition-new(ro-stage) {
+  animation: ro-sleeve-in 560ms linear both;
+}
+
+@keyframes ro-sleeve-out {
+  0%,
+  45% {
+    opacity: 1;
+  }
+
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ro-sleeve-in {
+  0%,
+  35% {
+    opacity: 0;
+  }
+
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+
 ::view-transition-old(.ro-page-out) {
   animation: ro-out 140ms var(--ease-in) both;
 }
@@ -4303,4 +4482,10 @@
     border-color: #000 !important;
     box-shadow: none !important;
   }
+}
+
+[data-motion="off"]::view-transition-group(ro-stage),
+[data-motion="off"]::view-transition-old(ro-stage),
+[data-motion="off"]::view-transition-new(ro-stage) {
+  animation: none;
 }

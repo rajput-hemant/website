@@ -201,6 +201,42 @@ export function CrateDig({ id }: { id: string }) {
       if (step) set(current + Number(step.dataset.step));
     };
 
+    // Opening a release carries its sleeve to the platter: the sleeve takes
+    // the release stage's view-transition name, so the page change morphs
+    // it into the turntable (styles.css, `ro-stage`). Only for a plain
+    // click that is really navigating, and only with motion on.
+    const onCarry = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      ) {
+        return;
+      }
+      const link = event.target.closest("a.crate-pull, a[data-project-link]");
+      if (!link) return;
+      const motion =
+        document.documentElement.dataset.motion === "on" &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!motion) return;
+      const li = link.closest("li[data-project]");
+      const card = link.closest<HTMLElement>("[data-card]");
+      const i =
+        li instanceof HTMLElement
+          ? items.indexOf(li)
+          : card
+            ? Number(card.dataset.card)
+            : -1;
+      items.forEach((item, k) => {
+        const face = item.querySelector<HTMLElement>(".crate-face");
+        if (face) face.style.viewTransitionName = k === i ? "ro-stage" : "";
+      });
+    };
+
     const onToggle = () => {
       const list = !listView();
       root.dataset.view = list ? "list" : "crate";
@@ -216,6 +252,7 @@ export function CrateDig({ id }: { id: string }) {
     crate.addEventListener("wheel", onWheel, { passive: false });
     range?.addEventListener("input", onRange);
     root.addEventListener("click", onControls);
+    root.addEventListener("click", onCarry);
     toggle?.addEventListener("click", onToggle);
 
     return () => {
@@ -229,6 +266,7 @@ export function CrateDig({ id }: { id: string }) {
       crate.removeEventListener("wheel", onWheel);
       range?.removeEventListener("input", onRange);
       root.removeEventListener("click", onControls);
+      root.removeEventListener("click", onCarry);
       toggle?.removeEventListener("click", onToggle);
       root.removeAttribute("data-dug");
     };

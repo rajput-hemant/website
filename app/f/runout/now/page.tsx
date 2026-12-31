@@ -24,6 +24,9 @@ const ROWS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const code = (i: number) =>
   `${ROWS[Math.floor(i / 2) % ROWS.length] ?? "A"}${(i % 2) + 1}`;
 
+/** The magazine's slots: the selection and room for more, in fours. */
+const capacity = (items: number) => Math.max(8, Math.ceil((items + 2) / 4) * 4);
+
 /**
  * Now playing, as a jukebox: what is on now is the selection, one title
  * strip each with its button code, and pressing a code takes that 45
@@ -49,17 +52,29 @@ export default async function NowPage() {
             <p className="max-w-[40ch] text-soft">{page.description}</p>
             {/*
              * The mechanism behind the glass: the selection stands in the
-             * magazine as 45s seen edge on, one a strip, its code under it;
-             * the deck beside it is empty until a code is pressed.
+             * magazine as 45s seen edge on, one a strip, its code under it,
+             * among the magazine's empty slots; the deck beside it is an
+             * empty turntable (a ribbed mat, a spindle, the arm parked on
+             * its rest) until a code is pressed. A code under a record
+             * plays it too, by pointer (the strips' buttons are the
+             * keyboard's way in).
              */}
             <div aria-hidden className="jukebox-mech" data-print="hide">
               <div className="mech-magazine">
-                {now.items.map((item, i) => (
-                  <span key={item.text} className="mech-slot" data-slot={i}>
-                    <span className="mech-edge" />
-                    <span className="mech-code mono">{code(i)}</span>
-                  </span>
-                ))}
+                {Array.from({ length: capacity(now.items.length) }, (_, i) => {
+                  const item = now.items[i];
+                  return item ? (
+                    <span key={item.text} className="mech-slot" data-slot={i}>
+                      <span className="mech-edge" />
+                      <span className="mech-code mono">{code(i)}</span>
+                    </span>
+                  ) : (
+                    <span key={`empty-${i}`} className="mech-slot" data-empty>
+                      <span className="mech-groove" />
+                      <span className="mech-code mono">{code(i)}</span>
+                    </span>
+                  );
+                })}
               </div>
               <div className="mech-deck">
                 <span className="mech-platter" />
@@ -73,6 +88,8 @@ export default async function NowPage() {
                   />
                 </div>
                 <span className="mech-spindle" />
+                <span className="mech-rest" />
+                <span className="mech-pivot" />
                 <span className="mech-arm" />
               </div>
             </div>

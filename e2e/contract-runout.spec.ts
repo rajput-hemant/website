@@ -616,6 +616,31 @@ test.describe("runout: singles and the jukebox", () => {
     await expect(display).not.toContainText("Playing");
   });
 
+  test("the deck is empty at rest, and a record's code on the machine plays it", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the strips are the touch way in");
+    await gotoSettled(page, "/now");
+    const mech = page.locator(".jukebox-mech");
+    // More slots than selections, so the magazine reads as a magazine.
+    const records = mech.locator(".mech-slot[data-slot]");
+    const empty = mech.locator(".mech-slot[data-empty]");
+    expect(await empty.count()).toBeGreaterThan(0);
+    // At rest no record is on the deck.
+    expect(
+      await mech
+        .locator(".jukebox-45")
+        .evaluate((el) => getComputedStyle(el).opacity)
+    ).toBe("0");
+    await page.locator(".jukebox[data-selectable]").waitFor();
+    await records.first().click();
+    await expect(
+      page.getByRole("button", { name: /^Play A1$/ })
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(records.first()).toHaveAttribute("data-out", "");
+  });
+
   test("with motion off the 45 is simply on the deck", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await gotoSettled(page, "/now");
@@ -1003,4 +1028,72 @@ test.describe("runout: a swipe that starts on a range scrolls", () => {
       expect(await range.inputValue()).toBe(before);
     });
   }
+});
+
+test.describe("runout: the sleeve carried to the platter", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "runout", "Run-out only");
+  });
+
+  test("pulling a release morphs its sleeve into the turntable", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one viewport is enough");
+    await gotoSettled(page, "/projects");
+    await page.locator("[data-dug]").waitFor({ state: "attached" });
+    await page.evaluate(() => {
+      const w = window as Window & { __carried?: string[] };
+      const poll = () => {
+        const names = document
+          .getAnimations()
+          .map((a) =>
+            a.effect instanceof KeyframeEffect
+              ? (a.effect.pseudoElement ?? "")
+              : ""
+          )
+          .filter((n) => n.includes("(ro-stage)"));
+        if (names.length > 0) {
+          w.__carried = names;
+          return;
+        }
+        requestAnimationFrame(poll);
+      };
+      requestAnimationFrame(poll);
+    });
+    await page.locator("[data-card][data-front] a.crate-pull").click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+    const carried = await page.evaluate(
+      () => (window as Window & { __carried?: string[] }).__carried ?? []
+    );
+    // The sleeve is the old image, the turntable the new.
+    expect(carried).toContain("::view-transition-old(ro-stage)");
+    expect(carried).toContain("::view-transition-new(ro-stage)");
+  });
+
+  test("with reduced motion nothing is carried", async ({ page, isMobile }) => {
+    test.skip(isMobile, "one viewport is enough");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/projects");
+    await page.locator("[data-dug]").waitFor({ state: "attached" });
+    // Read the sleeves as the click reaches the window, after the crate's
+    // own listener has run and before the page changes.
+    await page.evaluate(() => {
+      const w = window as Window & { __named?: number };
+      window.addEventListener(
+        "click",
+        () => {
+          w.__named = [
+            ...document.querySelectorAll<HTMLElement>(".crate-face"),
+          ].filter((el) => el.style.viewTransitionName !== "").length;
+        },
+        { once: true }
+      );
+    });
+    await page.locator("[data-card][data-front] a.crate-pull").click();
+    const named = await page.evaluate(
+      () => (window as Window & { __named?: number }).__named ?? -1
+    );
+    expect(named).toBe(0);
+  });
 });

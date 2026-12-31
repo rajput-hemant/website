@@ -61,7 +61,10 @@ export default async function WorkPage() {
         </header>
 
         <nav aria-label="The singles box" className="singles-box">
-          <ol>
+          {/* The box's columns come from the count, not from how many
+              singles have arrived: a first paint mid-stream lays out the
+              same columns, so nothing shifts as the rest stream in. */}
+          <ol style={cssVars({ "--count": String(roles.length) })}>
             {roles.map(({ role, n, tone, from, to, current }) => (
               <li key={role.id}>
                 <a href={`#${role.id}`} className="box-single">

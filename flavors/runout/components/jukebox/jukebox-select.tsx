@@ -26,7 +26,7 @@ export function JukeboxSelect() {
     const deck = box?.querySelector<HTMLElement>(".jukebox-45");
     const platter = box?.querySelector<HTMLElement>(".mech-platter");
     const slots = Array.from(
-      box?.querySelectorAll<HTMLElement>(".mech-slot") ?? []
+      box?.querySelectorAll<HTMLElement>(".mech-slot[data-slot]") ?? []
     );
     if (!box || !strips || !display) return;
     const idle = display.textContent ?? "";
@@ -89,10 +89,19 @@ export function JukeboxSelect() {
       deck?.style.setProperty("--turns", String(turns));
       if (isSoundOn()) playVoice(voices.needle);
     };
+    // A record's code on the machine presses its strip's button.
+    const onMech = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const slot = event.target.closest<HTMLElement>(".mech-slot[data-slot]");
+      const index = slots.indexOf(slot ?? document.createElement("span"));
+      strips.querySelectorAll<HTMLElement>("[data-cue]")[index]?.click();
+    };
     strips.addEventListener("click", onClick);
+    mech?.addEventListener("click", onMech);
     box.toggleAttribute("data-selectable", true);
     return () => {
       strips.removeEventListener("click", onClick);
+      mech?.removeEventListener("click", onMech);
       box.removeAttribute("data-selectable");
     };
   }, []);
