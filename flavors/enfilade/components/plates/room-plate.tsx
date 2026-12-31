@@ -49,8 +49,22 @@ function lit(material: Material, light: number, patina = 0) {
   // Age weathers the cast toward verdigris, the oldest work most (as the
   // 3D room's PATINA does).
   const aged = Math.round((patina / 9) * 32);
-  const cast = `color-mix(in srgb, var(--color-scene-${material}) ${100 - aged}%, var(--color-scene-verdigris))`;
-  return `color-mix(in srgb, color-mix(in srgb, ${cast} ${100 - warm}%, var(--color-scene-key)) ${keep}%, var(--color-scene-umbra))`;
+  // Short names for the plate's tokens (set on `.room-plate`), as a plate
+  // writes this a few hundred times into the page.
+  const cast = `color-mix(in srgb,var(--p-${material}) ${100 - aged}%,var(--pv))`;
+  return `color-mix(in srgb,color-mix(in srgb,${cast} ${100 - warm}%,var(--pk)) ${keep}%,var(--pu))`;
+}
+
+/** Twice a polygon's area, from its `points` (0 for a face seen edge-on). */
+function area2(d: string) {
+  const xy = d.split(" ").map((pair) => pair.split(",").map(Number));
+  let sum = 0;
+  for (let i = 0; i < xy.length; i++) {
+    const [x0 = 0, y0 = 0] = xy[i] ?? [];
+    const [x1 = 0, y1 = 0] = xy[(i + 1) % xy.length] ?? [];
+    sum += x0 * y1 - x1 * y0;
+  }
+  return Math.abs(sum);
 }
 
 /** The notches in a plinth, as the 3D room cuts them (metres). */
@@ -119,6 +133,8 @@ function Poly({
 }) {
   const d = p.polygon(points);
   if (!d) return null;
+  // A face seen edge-on draws nothing unless it has an edge to stroke.
+  if (!reveal && !className?.includes("stroke") && area2(d) < 0.1) return null;
   return (
     <polygon
       points={d}

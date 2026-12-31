@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import { Plate } from "@/flavors/enfilade/components/plates/lazy-plates";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { linkClass } from "@/flavors/enfilade/components/primitives/link-class";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
@@ -114,7 +114,7 @@ export default async function HomePage() {
             route="home"
             plan={plan}
             poster={
-              <RoomPlate
+              <Plate
                 id="foyer-stage"
                 station={{ kind: "foyer" }}
                 works={works}
@@ -134,7 +134,7 @@ export default async function HomePage() {
           />
         </div>
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-sunk sm:aspect-[16/10] lg:hidden">
-          <RoomPlate
+          <Plate
             id="foyer-plate"
             tight
             station={{ kind: "entrance" }}

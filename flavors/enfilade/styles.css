@@ -98,6 +98,15 @@
      to a thin cone, so the plates do too; by day the north light all but
      drowns them. */
   --plate-beam: 0.3;
+  /* Short names for the casts' tokens, which a plate writes into its lit
+     faces a few hundred times (`lit` in room-plate.tsx). */
+  --p-plaster: var(--color-scene-plaster);
+  --p-bronze: var(--color-scene-bronze);
+  --p-basalt: var(--color-scene-basalt);
+  --p-frame: var(--color-scene-frame);
+  --pv: var(--color-scene-verdigris);
+  --pk: var(--color-scene-key);
+  --pu: var(--color-scene-umbra);
 }
 
 :where([data-theme="dark"]) :is(.room-plate, .rail-picture) {

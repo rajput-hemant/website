@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import {
+  LazyOrbitPlates,
+  Plate,
+} from "@/flavors/enfilade/components/plates/lazy-plates";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { RichText } from "@/flavors/enfilade/components/primitives/rich-text";
 import {
@@ -11,7 +14,6 @@ import {
   type GuideStop,
 } from "@/flavors/enfilade/components/room/guide-map";
 import { LazyGuideDriver } from "@/flavors/enfilade/components/room/lazy-guide-driver";
-import { OrbitPlates } from "@/flavors/enfilade/components/room/orbit-plates";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { Page } from "@/flavors/enfilade/components/site/page";
 import { Collection } from "@/flavors/enfilade/components/works/wall-label";
@@ -102,7 +104,7 @@ export default async function ProjectPage({ params }: Props) {
               route="project"
               plan={plan}
               poster={
-                <OrbitPlates
+                <LazyOrbitPlates
                   n={n}
                   side={side}
                   angles={angles}
@@ -131,7 +133,7 @@ export default async function ProjectPage({ params }: Props) {
             aria-hidden
             className="relative min-h-0 flex-1 overflow-hidden"
           >
-            <OrbitPlates
+            <LazyOrbitPlates
               n={n}
               side={side}
               angles={angles}
@@ -161,7 +163,7 @@ export default async function ProjectPage({ params }: Props) {
 
         {/* On paper, the room as drawn from the first stop heads the entry. */}
         <figure data-print="show" aria-hidden className="print-plate hidden">
-          <RoomPlate
+          <Plate
             id="paper"
             station={{
               kind: "orbit",

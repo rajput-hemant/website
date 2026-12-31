@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import { Plate } from "@/flavors/enfilade/components/plates/lazy-plates";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { FloorPlanGrid } from "@/flavors/enfilade/components/site/floor-plan";
@@ -41,7 +41,7 @@ export default async function NotFound() {
             route="notfound"
             plan={encodePlan({ focus: 0, works })}
             poster={
-              <RoomPlate
+              <Plate
                 id="empty-stage"
                 station={station}
                 works={works}
@@ -57,7 +57,7 @@ export default async function NotFound() {
           />
         </div>
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-sunk sm:aspect-[16/10] lg:hidden">
-          <RoomPlate
+          <Plate
             id="empty-plate"
             tight
             station={station}

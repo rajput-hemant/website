@@ -5,18 +5,6 @@ import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
 import type { PlanWork, Station } from "@/flavors/enfilade/lib/scene/hall";
 import { currentStop, onStop } from "@/flavors/enfilade/lib/scene/walk";
 
-/**
- * A drawn room on the home walk. Home draws a dozen, so they render through
- * this client boundary: the page's RSC payload then carries each plate's few
- * props instead of its hundred polygons a second time. The server still
- * renders the SVG into the HTML, and hydration recomputes the same numbers.
- * Other pages draw one or two and keep the plate a server component, so its
- * code never reaches their bundles.
- */
-export function WalkPlate(props: React.ComponentProps<typeof RoomPlate>) {
-  return <RoomPlate {...props} />;
-}
-
 const entrance = () => "entrance";
 const stopKey = () => String(currentStop());
 

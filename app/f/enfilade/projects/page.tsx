@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import {
+  LazyStationPlates,
+  Plate,
+} from "@/flavors/enfilade/components/plates/lazy-plates";
 import { buttonClass } from "@/flavors/enfilade/components/primitives/button";
 import { Stage } from "@/flavors/enfilade/components/scene/stage";
 import { Page } from "@/flavors/enfilade/components/site/page";
-import { StationPlates } from "@/flavors/enfilade/components/walk/station-plates";
 import { Walkthrough } from "@/flavors/enfilade/components/walk/walkthrough";
 import { Collection } from "@/flavors/enfilade/components/works/wall-label";
 import {
@@ -91,7 +93,7 @@ export default async function ProjectsPage() {
             <Stage
               route="projects"
               plan={plan}
-              poster={<StationPlates stations={stations} works={works} />}
+              poster={<LazyStationPlates stations={stations} works={works} />}
             />
             <div
               aria-hidden
@@ -106,7 +108,7 @@ export default async function ProjectsPage() {
           className="sticky top-0 z-[5] flex h-[calc(38svh+3.5rem)] flex-col border-b border-line bg-sunk lg:hidden"
         >
           <div aria-hidden className="relative min-h-0 flex-1 overflow-hidden">
-            <StationPlates
+            <LazyStationPlates
               stations={stations}
               works={works}
               prefix="band"
@@ -127,7 +129,7 @@ export default async function ProjectsPage() {
           aria-hidden
           className="print-plate mx-gutter hidden"
         >
-          <RoomPlate
+          <Plate
             id="paper"
             station={{ kind: "entrance" }}
             works={works}
