@@ -196,9 +196,10 @@ function FarMoon({ date, night }: { date: AlmanacDate; night: number }) {
       data-print="hide"
       className="italic-serif text-[1rem] text-faint"
     >
-      For {date.label}, the date set on the {date.from}, the moon was{" "}
-      {phaseName(phase).toLowerCase()}, {Math.round(illumination(phase) * 100)}%
-      lit. The dial turns only through the nights near tonight.
+      For {date.label}, the date set on the {date.from}: on {nightLabel(night)}{" "}
+      the moon was {phaseName(phase).toLowerCase()},{" "}
+      {Math.round(illumination(phase) * 100)}% lit. The dial turns only through
+      the nights near tonight.
     </p>
   );
 }

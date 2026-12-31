@@ -149,6 +149,25 @@ function useOrbitDrag(
   return { surfaceRef, dragging };
 }
 
+/** A case of instruments, read: its name, its count of moons and each one. */
+function CaseLine({
+  group,
+}: {
+  group: { title: string; items: readonly string[] };
+}) {
+  return (
+    <>
+      <span className="italic-serif text-accent">{group.title}</span>
+      <span className="text-faint">
+        {" "}
+        · {group.items.length} {group.items.length === 1 ? "moon" : "moons"}
+        :{" "}
+      </span>
+      {group.items.join(", ")}
+    </>
+  );
+}
+
 /**
  * A small orrery of the observer's instruments: a planet per case (skill
  * group), a moon per instrument, drawn in perspective, so the near side of
@@ -422,15 +441,21 @@ export function Orrery({
           ))}
         </div>
         {current ? (
-          <p className="mt-4 text-lead" aria-live="polite">
-            <span className="italic-serif text-accent">{current.title}</span>
-            <span className="text-faint">
-              {" "}
-              · {current.items.length}{" "}
-              {current.items.length === 1 ? "moon" : "moons"}:{" "}
-            </span>
-            {current.items.join(", ")}
-          </p>
+          // Every case's line shares one cell, so it is always as tall as the
+          // longest and the page stays put as the orrery turns.
+          <div className="mt-4 grid text-lead *:col-start-1 *:row-start-1">
+            {groups.map((g) => (
+              <p key={g.id} aria-hidden className="invisible">
+                <CaseLine group={g} />
+              </p>
+            ))}
+            <p aria-live="polite">
+              {/* New text each case, not the old one slid along the line. */}
+              <span key={current.id}>
+                <CaseLine group={current} />
+              </span>
+            </p>
+          </div>
         ) : null}
       </fieldset>
     </div>

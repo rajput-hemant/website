@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Plate } from "@/flavors/almanac/components/plate/plate";
 import { StateMark } from "@/flavors/almanac/components/plate/state-mark";
 import { Page } from "@/flavors/almanac/components/site/page";
+import { PlainImage } from "@/flavors/almanac/components/site/plain-image";
 import { RunningHead } from "@/flavors/almanac/components/site/running-head";
 import { buttonClass } from "@/flavors/almanac/components/ui/button";
 import { RichText } from "@/flavors/almanac/components/ui/rich-text";
 import { catalogue, stateOf } from "@/flavors/almanac/lib/almanac";
+import { cdnSrcSet } from "@/flavors/almanac/lib/cdn-image";
 import {
   hoursUp,
   LATITUDE,
@@ -291,17 +292,24 @@ export default async function ProjectPage({ params }: Props) {
             </ol>
             {project.image ? (
               <figure className="mt-6 border border-line-strong bg-raise p-[clamp(0.5rem,0.3rem+1vw,1.25rem)]">
-                <Image
+                <PlainImage
                   src={project.image.url}
+                  {...cdnSrcSet(project.image.url)}
+                  sizes="(min-width: 64rem) 55vw, 100vw"
                   alt={project.image.alt}
                   width={project.image.width}
                   height={project.image.height}
-                  placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-                  {...(project.image.blurDataUrl !== undefined && {
-                    blurDataURL: project.image.blurDataUrl,
-                  })}
-                  sizes="(min-width: 64rem) 55vw, 100vw"
+                  loading="lazy"
+                  decoding="async"
                   className="h-auto w-full"
+                  style={
+                    project.image.blurDataUrl
+                      ? {
+                          backgroundImage: `url(${project.image.blurDataUrl})`,
+                          backgroundSize: "cover",
+                        }
+                      : undefined
+                  }
                 />
               </figure>
             ) : null}
@@ -310,12 +318,15 @@ export default async function ProjectPage({ params }: Props) {
                 key={fig.id}
                 className="mt-6 border border-line-strong bg-raise p-[clamp(0.5rem,0.3rem+1vw,1.25rem)]"
               >
-                <Image
+                <PlainImage
                   src={fig.image.url}
+                  {...cdnSrcSet(fig.image.url)}
+                  sizes="(min-width: 64rem) 55vw, 100vw"
                   alt={fig.image.alt}
                   width={fig.image.width}
                   height={fig.image.height}
-                  sizes="(min-width: 64rem) 55vw, 100vw"
+                  loading="lazy"
+                  decoding="async"
                   className="h-auto w-full"
                 />
                 {fig.caption ? (

@@ -40,7 +40,7 @@ export default async function NowPage() {
 
         <section
           aria-labelledby="tonight-heading"
-          className="mt-6 grid gap-x-14 gap-y-8 lg:grid-cols-12"
+          className="now-observing mt-6 grid gap-x-14 gap-y-8 lg:grid-cols-12"
         >
           <div className="min-w-0 lg:col-span-4">
             <h1 id="tonight-heading" className="text-title">
@@ -118,7 +118,7 @@ export default async function NowPage() {
         <section
           id="log"
           aria-labelledby="log-heading"
-          className="mt-section scroll-mt-8 lg:grid lg:grid-cols-12 lg:gap-x-14"
+          className="now-log mt-section scroll-mt-8 lg:grid lg:grid-cols-12 lg:gap-x-14"
         >
           <div className="lg:col-span-3">
             <div className="lg:sticky lg:top-6">

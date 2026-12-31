@@ -148,6 +148,7 @@ export function Plate({
   const base = aimFor(sky, aimed, route);
   // The field the dome shows now, live or still.
   const field = Math.round(Math.min(MAX_FOV, base.fov * view.zoom));
+  const centred = view.look.ra === 0 && view.look.dec === 0 && view.zoom === 1;
   // Without the live sky the ranges turn the engraved plate in steps: it is
   // drawn again where the dome would look (as sky-world.ts points it).
   const aim = view.live
@@ -417,11 +418,10 @@ export function Plate({
           </label>
           <button
             type="button"
-            disabled={
-              view.look.ra === 0 && view.look.dec === 0 && view.zoom === 1
-            }
-            onClick={recentre}
-            className="inline-flex min-h-11 items-center caps text-ink disabled:text-faint fine:enabled:hover:text-accent"
+            // Not `disabled`: that would drop the focus it was pressed with.
+            aria-disabled={centred}
+            onClick={centred ? undefined : recentre}
+            className="inline-flex min-h-11 items-center caps text-ink aria-disabled:cursor-default aria-disabled:text-faint fine:not-aria-disabled:hover:text-accent"
           >
             Back to the figure
           </button>

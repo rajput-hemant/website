@@ -1184,14 +1184,16 @@ test.describe("almanac: one date, a turned moon, a tilted orrery, the land outsi
         (await line.locator(".text-ink").first().textContent()) ?? "";
       await expect(caption).toContainText(`Centred on ${name}`);
       await line.getByRole("button", { name: /^Back to / }).click();
-      await expect(line).toHaveCount(0);
+      // The line stays, saying so, and takes the focus its button had.
+      await expect(line.getByText(/^Back on /)).toBeFocused();
+      await expect(line.getByRole("button")).toHaveCount(0);
       await expect(caption).not.toContainText(`Centred on ${name}`);
     }
     // The moon dial cannot turn back years: it reads that night beside it.
     await go("/ask");
     await expect(page.locator("p[data-carried]")).toContainText(
       new RegExp(
-        `For ${year}, the date set on the sundial, the moon was .+% lit`
+        `For ${year}, the date set on the sundial: on .+ ${year} the moon was .+% lit`
       )
     );
   });
@@ -1214,10 +1216,16 @@ test.describe("almanac: one date, a turned moon, a tilted orrery, the land outsi
     await expect(page.locator("figcaption").first()).toContainText(
       "Turned away from"
     );
-    await page.getByRole("button", { name: "Back to the figure" }).click();
+    const figureButton = page.getByRole("button", {
+      name: "Back to the figure",
+    });
+    await figureButton.focus();
+    await page.keyboard.press("Enter");
     await expect(page.locator("figcaption").first()).toContainText(
       "Centred on"
     );
+    await expect(figureButton).toHaveAttribute("aria-disabled", "true");
+    await expect(figureButton).toBeFocused();
     await page.waitForTimeout(500);
     expect(await framesOver(page, 1_500)).toBe(0);
   });
@@ -1248,6 +1256,23 @@ test.describe("almanac: one date, a turned moon, a tilted orrery, the land outsi
     // A fresh load starts from the instrument's own default.
     await page.reload();
     await expect(page.locator("[data-carried]")).toHaveCount(0);
+  });
+
+  test("turning the orrery leaves the page where it is", async ({ page }) => {
+    await gotoSettled(page, "/about");
+    const turn = page
+      .locator("svg.orrery")
+      .locator('xpath=ancestor::div[contains(@class,"grid")][1]')
+      .getByRole("slider")
+      .first();
+    const height = () =>
+      page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await height();
+    await turn.focus();
+    for (let i = 0; i < 24; i++) {
+      await page.keyboard.press("ArrowRight");
+      expect(await height()).toBe(before);
+    }
   });
 
   test("outside, the sky runs the window's width over engraved land", async ({
