@@ -470,6 +470,11 @@
   main .bg-sign * {
     color: black !important;
   }
+
+  main .bg-sign {
+    background: none !important;
+    border: 1.5pt solid black;
+  }
 }
 
 @property --rx {

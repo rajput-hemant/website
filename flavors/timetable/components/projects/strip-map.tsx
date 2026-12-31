@@ -144,15 +144,19 @@ export function StripMap({
             })}
           </ol>
           {/* The train rides a track-wide box moved by transform, not by
-              its left edge, so its run is never a layout shift. */}
+              its left edge, so its run is never a layout shift. The outer
+              box clips it: at the end of the line it hangs a whole track
+              past the edge and would otherwise widen the page. */}
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-x-3 top-[0.3125rem] h-[1.125rem] translate-x-[calc(var(--at)*100%)] motion:transition-transform motion:duration-300"
+            className="pointer-events-none absolute -inset-x-1 inset-y-0 overflow-x-clip"
           >
-            <span
-              data-train
-              className="absolute top-0 left-0 h-full w-7 -translate-x-1/2 rounded-[4px] border-2 border-ink bg-(--c)"
-            />
+            <span className="absolute inset-x-4 top-[0.3125rem] h-[1.125rem] translate-x-[calc(var(--at)*100%)] motion:transition-transform motion:duration-300">
+              <span
+                data-train
+                className="absolute top-0 left-0 h-full w-7 -translate-x-1/2 rounded-[4px] border-2 border-ink bg-(--c)"
+              />
+            </span>
           </span>
         </div>
       </div>

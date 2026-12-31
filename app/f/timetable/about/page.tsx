@@ -124,19 +124,19 @@ export default async function AboutPage() {
                   key={group.id}
                   data-scene-item={`facility:${group.id}`}
                   data-scene-label={`${group.title}|${group.items.length} on shift`}
-                  className="border-b border-rule align-top max-md:grid max-md:grid-cols-[3rem_minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-2 max-md:py-4 fine:hover:bg-surface"
+                  className="break-inside-avoid border-b border-rule align-top max-md:grid max-md:grid-cols-[3rem_minmax(0,1fr)_auto] max-md:gap-x-3 max-md:gap-y-2 max-md:py-4 fine:hover:bg-surface"
                 >
-                  <td className="py-4 pr-4 font-mono text-mono-sm font-bold max-md:p-0">
+                  <td className="py-4 pr-4 font-mono text-mono-sm font-bold max-md:p-0 print:py-2">
                     {String.fromCharCode(65 + (i % 26))}
                     {String(i + 1).padStart(2, "0")}
                   </td>
                   <th
                     scope="row"
-                    className="py-4 pr-4 text-lead font-extrabold max-md:p-0"
+                    className="py-4 pr-4 text-lead font-extrabold max-md:p-0 print:py-2"
                   >
                     {group.title}
                   </th>
-                  <td className="py-4 pr-4 max-md:col-span-3 max-md:row-start-2 max-md:p-0">
+                  <td className="py-4 pr-4 max-md:col-span-3 max-md:row-start-2 max-md:p-0 print:py-2">
                     <ul className="flex flex-wrap gap-1.5">
                       {group.items.map((item) => (
                         <li
@@ -148,7 +148,7 @@ export default async function AboutPage() {
                       ))}
                     </ul>
                   </td>
-                  <td className="py-4 text-right font-mono text-mono font-bold max-md:col-start-3 max-md:row-start-1 max-md:p-0">
+                  <td className="py-4 text-right font-mono text-mono font-bold max-md:col-start-3 max-md:row-start-1 max-md:p-0 print:py-2">
                     {group.items.length}
                   </td>
                 </tr>
@@ -173,7 +173,7 @@ export default async function AboutPage() {
                 key={entry.id}
                 data-scene-item={`history:${entry.id}`}
                 data-scene-label={`${entry.degree}|${years(entry.startYear, entry.endYear)}`}
-                className="relative grid gap-x-6 gap-y-1 py-5 pl-11 sm:grid-cols-[9rem_minmax(0,1fr)_auto]"
+                className="relative grid break-inside-avoid gap-x-6 gap-y-1 py-5 pl-11 sm:grid-cols-[9rem_minmax(0,1fr)_auto] print:py-2"
               >
                 {/* The old line runs down past every station it called at. */}
                 <span

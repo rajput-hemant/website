@@ -1,11 +1,43 @@
 import { expect, test } from "@playwright/test";
 
+import { projects } from "@/content/fallback";
+
 import { editionContract } from "./support/edition-contract";
-import { editionFromTestInfo, gotoSettled } from "./support/site";
+import {
+  editionFromTestInfo,
+  gotoSettled,
+  waitForAnimationsSettled,
+} from "./support/site";
 
 // The network map's stations are the index's links, in tab order; the
 // departure board behind the "Departures" switch is the same list as a table.
 editionContract("timetable");
+
+test("a project page never scrolls sideways as the ride runs", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    editionFromTestInfo(testInfo) !== "timetable",
+    "runs on the timetable projects"
+  );
+  await gotoSettled(page, `/projects/${projects[0]?.slug ?? ""}`);
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  );
+  // The train is at the end of the line, past where it widened the page.
+  await expect(page.locator("[data-strip-map] a").last()).toHaveAttribute(
+    "aria-current",
+    "location"
+  );
+  await waitForAnimationsSettled(page);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth
+    )
+  ).toBeLessThanOrEqual(0);
+});
 
 test.describe("timetable: the network", () => {
   test.beforeEach(({ isMobile }, testInfo) => {

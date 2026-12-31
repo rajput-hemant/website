@@ -321,7 +321,7 @@ export function PlatformSection({
       id={id}
       aria-labelledby={title ? headingId : undefined}
       className={cn(
-        "mt-section scroll-mt-[calc(var(--header-height)+1rem)]",
+        "mt-section scroll-mt-[calc(var(--header-height)+1rem)] print:mt-6",
         className
       )}
     >
@@ -335,7 +335,7 @@ export function PlatformSection({
             aside={aside}
           />
         ) : null}
-        <div className={title ? "mt-10" : undefined}>{children}</div>
+        <div className={title ? "mt-10 print:mt-3" : undefined}>{children}</div>
       </Container>
     </section>
   );
