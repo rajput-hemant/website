@@ -97,12 +97,19 @@ export function ThrowAgain({ className }: { className?: string }) {
       <span className="underline decoration-current/40 underline-offset-[0.3em] fine:group-hover:decoration-current">
         {standing && live && motion ? "Finish the throw" : "Throw it again"}
       </span>
-      {live && motion ? (
-        // A mouse's hint only: a finger's press is a tap.
-        <span aria-hidden className="-ml-2 hidden text-soft fine:inline">
-          {standing ? ", or hold to raise it" : ", or hold it"}
-        </span>
-      ) : null}
+      {/*
+        A mouse's hint only: a finger's press is a tap. It holds its width
+        before the live pot arrives, so the button does not move when it does.
+      */}
+      <span
+        aria-hidden
+        className={cn(
+          "-ml-2 hidden text-soft motion:fine:inline",
+          !(live && motion) && "invisible"
+        )}
+      >
+        {standing && live && motion ? ", or hold to raise it" : ", or hold it"}
+      </span>
     </button>
   );
 }

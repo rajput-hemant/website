@@ -144,13 +144,16 @@ export function HandleHint({ className }: { className?: string }) {
         className
       )}
     >
-      {/* One run of text: the hint is a flex box, which would part spans. */}
-      <span>
+      {/* One run of text: the hint is a flex box, which would part spans.
+          The state hangs under it, so the sentence never moves sideways. */}
+      <span className="relative">
         <span className="hidden fine:inline">
           Drag to turn it, down to look in, up for eye level
         </span>
         <span className="fine:hidden">Drag sideways to turn it</span>
-        {where ? ` · ${where}` : null}
+        {where ? (
+          <span className="absolute inset-x-0 top-full">{where}</span>
+        ) : null}
       </span>
     </p>
   );

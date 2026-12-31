@@ -90,7 +90,9 @@ export function WheelBench({
             <p className="label" aria-hidden>
               On the wheel
             </p>
-            <div className="pointer-events-auto flex flex-col items-end">
+            {/* Both buttons' height from the start: the second arrives with
+                the live pot and moves nothing. */}
+            <div className="pointer-events-auto flex min-h-22 flex-col items-end">
               <ThrowAgain />
               <LookInside />
             </div>

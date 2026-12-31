@@ -302,9 +302,12 @@ void main() {
     vec2 at = (cameraPosition - vView).xz * MM_PER_WORLD;
     float rise = (uHeight - y) / r.y;
     float exitR = length(at + r.xz * rise) / max(uMouth, 1.0);
-    float mouth = 1.0 - smoothstep(0.86, 1.0, exitR);
+    float mouth = 1.0 - smoothstep(0.5, 1.0, exitR);
     float pool = smoothstep(uFloorY + 14.0, uFloorY + 3.0, y) * glazed * fire;
-    color += hemi * mouth * pool * gloss * mix(0.18, 0.6, fresnel);
+    // Only a whole pot's flat floor: on the fillet, and in a cut, one thin
+    // arc sent its ray straight up and printed a hard grey dash.
+    float level = smoothstep(0.9, 0.99, n.y);
+    color += hemi * mouth * pool * level * closed * gloss * mix(0.18, 0.6, fresnel);
   }
 
   // Firing: the pot glows from inside the kiln, then cools to its glaze.

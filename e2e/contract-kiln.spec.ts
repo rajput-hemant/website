@@ -141,7 +141,9 @@ test.describe("kiln: the studio shelf", () => {
     const look = stage.getByRole("button", { name: "Look inside" });
     await expect(look).toBeVisible({ timeout: 20_000 });
     // The stage says how to handle it.
-    await expect(stage.getByText("down to look in")).toBeVisible();
+    const hint = stage.getByText("down to look in");
+    await expect(hint).toBeVisible();
+    const hintX = (await hint.boundingBox())?.x;
     const box = await stage.boundingBox();
     if (!box) throw new Error("no stage");
     const x = box.x + box.width / 2;
@@ -161,6 +163,8 @@ test.describe("kiln: the studio shelf", () => {
     const levelIt = stage.getByRole("button", { name: "Level it" });
     await expect(levelIt).toBeVisible();
     await expect(stage.getByText("looking in")).toBeVisible();
+    // The sentence stays put: the state is set under it, not after it.
+    expect((await hint.boundingBox())?.x).toBe(hintX);
     await levelIt.click();
     await expect(look).toBeVisible();
     // An upward drag brings the eye down to the pot's height.
