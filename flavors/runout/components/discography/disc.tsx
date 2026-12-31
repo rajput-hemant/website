@@ -1,7 +1,25 @@
 import { ArtShapes } from "@/flavors/runout/components/art/art-shapes";
-import { ACCENT, recordArt } from "@/flavors/runout/lib/art";
+import { ACCENT, recordArt, type Shape } from "@/flavors/runout/lib/art";
 import { bandsFor, hash, type Track } from "@/flavors/runout/lib/release";
 import { cn } from "@/flavors/runout/lib/utils";
+
+const round = (v: number, places: number) => Number(v.toFixed(places));
+
+/**
+ * A drawn record's numbers to a tenth of a unit (of 1000) and its opacities to
+ * a thousandth: unrounded, they are a third of the page's markup.
+ */
+const trimmed = (shape: Shape): Shape =>
+  shape.kind === "circle"
+    ? {
+        ...shape,
+        r: round(shape.r, 1),
+        ...(shape.width === undefined ? {} : { width: round(shape.width, 1) }),
+        ...(shape.opacity === undefined
+          ? {}
+          : { opacity: round(shape.opacity, 3) }),
+      }
+    : shape;
 
 /**
  * A role as a small record: one band per calendar year, cut by the same
@@ -40,7 +58,9 @@ export function Disc({
       className={cn("block", className)}
     >
       <ArtShapes
-        shapes={recordArt(bandsFor(tracks, hash(names ? `${id}|B` : id)))}
+        shapes={recordArt(bandsFor(tracks, hash(names ? `${id}|B` : id))).map(
+          trimmed
+        )}
       />
       <circle cx="500" cy="500" r="170" fill={current ? ACCENT : "#e8e6df"} />
       <circle cx="500" cy="500" r="14" fill="#0b0b0b" />

@@ -634,11 +634,41 @@ test.describe("runout: singles and the jukebox", () => {
         .evaluate((el) => getComputedStyle(el).opacity)
     ).toBe("0");
     await page.locator(".jukebox[data-selectable]").waitFor();
+    const label = records.first().locator(".mech-code");
+    const colour = () => label.evaluate((el) => getComputedStyle(el).color);
+    const resting = await colour();
+    await records.first().hover();
+    await expect.poll(colour).not.toBe(resting);
     await records.first().click();
     await expect(
       page.getByRole("button", { name: /^Play A1$/ })
     ).toHaveAttribute("aria-pressed", "true");
     await expect(records.first()).toHaveAttribute("data-out", "");
+  });
+
+  test("on a phone the machine takes no taps; the strips do", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a narrow screen");
+    await gotoSettled(page, "/now");
+    await page.locator(".jukebox[data-selectable]").waitFor();
+    await expect(
+      page.locator(".jukebox-mech .mech-slot[data-slot]").first()
+    ).toHaveCSS("pointer-events", "none");
+  });
+
+  test("on paper no name is printed over a small sleeve", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/work");
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.locator(".single-sleeve .seven-print:visible")
+    ).toHaveCount(0);
+    await expect(page.locator(".single h2").first()).toBeVisible();
   });
 
   test("with motion off the 45 is simply on the deck", async ({ page }) => {
@@ -1042,33 +1072,38 @@ test.describe("runout: the sleeve carried to the platter", () => {
     test.skip(isMobile, "one viewport is enough");
     await gotoSettled(page, "/projects");
     await page.locator("[data-dug]").waitFor({ state: "attached" });
+    // Read the animations as the transition reports ready: polling frames
+    // can miss the whole carry on a loaded machine.
     await page.evaluate(() => {
-      const w = window as Window & { __carried?: string[] };
-      const poll = () => {
-        const names = document
-          .getAnimations()
-          .map((a) =>
-            a.effect instanceof KeyframeEffect
-              ? (a.effect.pseudoElement ?? "")
-              : ""
-          )
-          .filter((n) => n.includes("(ro-stage)"));
-        if (names.length > 0) {
-          w.__carried = names;
-          return;
-        }
-        requestAnimationFrame(poll);
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (update) => {
+        const transition = start(update);
+        void transition.ready.then(() => {
+          document.documentElement.dataset.carried = document
+            .getAnimations()
+            .map((a) =>
+              a.effect instanceof KeyframeEffect
+                ? (a.effect.pseudoElement ?? "")
+                : ""
+            )
+            .filter((n) => n.includes("(ro-stage)"))
+            .join(" ");
+        });
+        return transition;
       };
-      requestAnimationFrame(poll);
     });
     await page.locator("[data-card][data-front] a.crate-pull").click();
     await expect(page).toHaveURL(/\/projects\/[^/]+$/);
-    const carried = await page.evaluate(
-      () => (window as Window & { __carried?: string[] }).__carried ?? []
-    );
     // The sleeve is the old image, the turntable the new.
-    expect(carried).toContain("::view-transition-old(ro-stage)");
-    expect(carried).toContain("::view-transition-new(ro-stage)");
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute(
+      "data-carried",
+      /::view-transition-old\(ro-stage\)/
+    );
+    await expect(root).toHaveAttribute(
+      "data-carried",
+      /::view-transition-new\(ro-stage\)/
+    );
   });
 
   test("with reduced motion nothing is carried", async ({ page, isMobile }) => {
@@ -1079,21 +1114,19 @@ test.describe("runout: the sleeve carried to the platter", () => {
     // Read the sleeves as the click reaches the window, after the crate's
     // own listener has run and before the page changes.
     await page.evaluate(() => {
-      const w = window as Window & { __named?: number };
       window.addEventListener(
         "click",
         () => {
-          w.__named = [
-            ...document.querySelectorAll<HTMLElement>(".crate-face"),
-          ].filter((el) => el.style.viewTransitionName !== "").length;
+          document.documentElement.dataset.named = String(
+            [...document.querySelectorAll<HTMLElement>(".crate-face")].filter(
+              (el) => el.style.viewTransitionName !== ""
+            ).length
+          );
         },
         { once: true }
       );
     });
     await page.locator("[data-card][data-front] a.crate-pull").click();
-    const named = await page.evaluate(
-      () => (window as Window & { __named?: number }).__named ?? -1
-    );
-    expect(named).toBe(0);
+    await expect(page.locator("html")).toHaveAttribute("data-named", "0");
   });
 });

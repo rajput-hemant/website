@@ -2483,6 +2483,20 @@
     cursor: pointer;
   }
 
+  @media (hover: hover) {
+    .jukebox[data-selectable] .mech-slot[data-slot]:hover .mech-code {
+      color: var(--color-accent);
+    }
+  }
+
+  /* On a phone a slot is too thin to aim at: the strips' codes are the
+     control, so the magazine takes no taps. */
+  @media (width < 40rem) {
+    .jukebox[data-selectable] .mech-slot[data-slot] {
+      pointer-events: none;
+    }
+  }
+
   /* Each slot's groove in the rack, behind whatever stands in it. */
   .mech-slot::before {
     content: "";
@@ -2515,6 +2529,14 @@
     transition: opacity var(--duration-ui);
   }
 
+  /* On the vinyl ground a black record needs a lit edge to read at all. */
+  [data-theme="dark"] .mech-edge {
+    background: linear-gradient(90deg, #4a4a4a, #262626 60%, #444);
+    box-shadow:
+      inset -1px 0 0 rgb(255 255 255 / 0.4),
+      0 0 0 1px var(--color-line-strong);
+  }
+
   .mech-edge::after {
     content: "";
     position: absolute;
@@ -2528,11 +2550,12 @@
     opacity: 0;
   }
 
+  /* `mono` applied here, not as a class: a utility would outrank the slot's
+     state colours below. */
   .mech-code {
+    @apply mono;
+
     position: relative;
-    font-size: 0.6875rem;
-    line-height: 1;
-    color: var(--color-soft);
   }
 
   .mech-slot[data-slot] .mech-code {
@@ -4366,6 +4389,12 @@
     width: 3.75rem;
     max-width: none;
     padding: 0;
+  }
+
+  /* The company is the heading beside it: printed on a sleeve this small it
+     runs over the edge and the line beside. */
+  .single-sleeve .seven-print {
+    display: none;
   }
 
   .single-a > p:first-child,

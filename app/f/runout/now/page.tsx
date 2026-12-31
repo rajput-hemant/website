@@ -66,12 +66,12 @@ export default async function NowPage() {
                   return item ? (
                     <span key={item.text} className="mech-slot" data-slot={i}>
                       <span className="mech-edge" />
-                      <span className="mech-code mono">{code(i)}</span>
+                      <span className="mech-code">{code(i)}</span>
                     </span>
                   ) : (
                     <span key={`empty-${i}`} className="mech-slot" data-empty>
                       <span className="mech-groove" />
-                      <span className="mech-code mono">{code(i)}</span>
+                      <span className="mech-code">{code(i)}</span>
                     </span>
                   );
                 })}
