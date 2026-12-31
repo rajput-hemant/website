@@ -791,36 +791,104 @@ test.describe("almanac: the horizon outside and the dome's coast", () => {
     isMobile,
   }) => {
     test.skip(isMobile, "a mouse fling");
-    await page.setViewportSize({ width: 1440, height: 900 });
+    // A smaller sky draws faster in software GL, so the monitor keeps it.
+    await page.setViewportSize({ width: 1024, height: 720 });
     await gotoSettled(page, "/");
     const ew = page.getByRole("slider", { name: "East and west" });
-    await expect(ew).toBeEnabled({ timeout: 20_000 });
+    // The ranges also turn the still plate, so wait for the live sky itself.
+    await expect(
+      page.getByText(/^Turn the dome: drag the sky/).first()
+    ).toBeVisible({ timeout: 20_000 });
     const slot = page.locator("[data-scene-slot]").first();
     await slot.scrollIntoViewIfNeeded();
-    const box = await slot.boundingBox();
-    if (!box) throw new Error("no plate");
-    const y = box.y + box.height / 2;
-    await page.mouse.move(box.x + box.width * 0.3, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 6; i++) {
-      await page.mouse.move(box.x + box.width * (0.3 + i * 0.05), y);
+    /**
+     * One mouse drag across the plate, dispatched in the page with its own
+     * clock: six moves stamped 16ms apart, then the release stamped `pause`
+     * ms after the last. Playwright's own moves are a round trip each, and
+     * on a loaded machine their gaps ran past the 100ms that tells a fling
+     * from a release after a pause. The stamps are set on each event rather
+     * than waited for, so the main thread is never held up (a held thread
+     * reads to the scene's monitor as a slow device, and it drops the sky).
+     */
+    const drag = (pause: number) =>
+      slot.evaluate((el, pause) => {
+        const box = el.getBoundingClientRect();
+        const y = box.top + box.height / 2;
+        const x0 = box.left + box.width * 0.3;
+        // The drag listens on the live host inside the slot: aim at what
+        // is under the press, as a real pointer would, and let it bubble.
+        const target = document.elementFromPoint(x0, y) ?? el;
+        const t0 = performance.now();
+        const fire = (type: string, x: number, buttons: number, t: number) => {
+          const event = new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+            pointerId: 7,
+            pointerType: "mouse",
+            isPrimary: true,
+            button: 0,
+            buttons,
+            clientX: x,
+            clientY: y,
+          });
+          Object.defineProperty(event, "timeStamp", { value: t0 + t });
+          target.dispatchEvent(event);
+        };
+        fire("pointerdown", x0, 1, 0);
+        for (let i = 1; i <= 6; i++)
+          fire("pointermove", x0 + i * 30, 1, i * 16);
+        fire("pointerup", x0 + 180, 0, 96 + pause);
+      }, pause);
+    const settled = async () => {
+      await expect
+        .poll(
+          async () => {
+            const before = await ew.inputValue();
+            await page.waitForTimeout(400);
+            return before === (await ew.inputValue());
+          },
+          { timeout: 10_000, intervals: [0] }
+        )
+        .toBe(true);
+      return Number(await ew.inputValue());
+    };
+    const liveSky = page.locator("[data-scene-slot] [data-scene-live]");
+    /**
+     * Under SwiftShader on a loaded machine the shared scene monitor can
+     * read the coast's frames as a slow device and step the sky down to the
+     * still plate, which ends the drag and the coast with it. That is the
+     * monitor at work, not the coast: when it happens the page is loaded
+     * again and the gesture tried afresh (three times at most); the
+     * assertions themselves are only ever made on a sky still live.
+     */
+    let measured: { dragged: number; coasted: number } | null = null;
+    for (let attempt = 0; attempt < 3 && !measured; attempt++) {
+      if (attempt > 0) {
+        await gotoSettled(page, "/");
+        await expect(
+          page.getByText(/^Turn the dome: drag the sky/).first()
+        ).toBeVisible({ timeout: 20_000 });
+        await slot.scrollIntoViewIfNeeded();
+      }
+      const start = await settled();
+      // A drag released after a pause stops where it was let go...
+      await drag(160);
+      const held = await settled();
+      if ((await liveSky.count()) === 0) continue;
+      // ...and the same drag released on the move carries on past it.
+      await drag(0);
+      const end = await settled();
+      if ((await liveSky.count()) === 0) continue;
+      measured = {
+        dragged: Math.abs(held - start),
+        coasted: Math.abs(end - held),
+      };
     }
-    await page.mouse.up();
-    const released = Number(await ew.inputValue());
-    // It carries on a little past the release, then stops.
-    await expect
-      .poll(async () => Number(await ew.inputValue()))
-      .not.toBe(released);
-    await expect
-      .poll(
-        async () => {
-          const before = await ew.inputValue();
-          await page.waitForTimeout(400);
-          return before === (await ew.inputValue());
-        },
-        { timeout: 10_000, intervals: [0] }
-      )
-      .toBe(true);
+    if (!measured)
+      throw new Error("the scene monitor stepped the sky down 3 times");
+    expect(measured.dragged).toBeGreaterThan(5);
+    expect(measured.coasted).toBeGreaterThan(measured.dragged + 10);
     await expect
       .poll(() => framesOver(page, 1_500), { timeout: 20_000, intervals: [0] })
       .toBeLessThan(5);
@@ -1089,6 +1157,69 @@ test.describe("almanac: one date, a turned moon, a tilted orrery, the land outsi
       const v = Number(await tilt.inputValue());
       expect(v).toBeLessThan(64);
     }
+  });
+
+  test("a date carried to Home turns the dome, and the moon dial reads that night", async ({
+    page,
+  }) => {
+    const go = async (href: string) => {
+      await page.evaluate((h) => {
+        document.querySelector<HTMLAnchorElement>(`a[href="${h}"]`)?.click();
+      }, href);
+      await page.waitForURL((u) => u.pathname === href);
+    };
+    await gotoSettled(page, "/now");
+    const sun = page.getByRole("slider", { name: /Turn the sun to a year/ });
+    await sun.focus();
+    await page.keyboard.press("Home");
+    const year = ((await sun.getAttribute("aria-valuetext")) ?? "").slice(0, 4);
+    await go("/");
+    const caption = page.locator("figcaption").first();
+    const line = page.locator("p[data-carried]");
+    // Home's own figure is the latest; the oldest year turns it elsewhere,
+    // unless the catalogue dates only one figure.
+    if ((await line.count()) > 0) {
+      await expect(line).toContainText(`${year}, the date set on the sundial`);
+      const name =
+        (await line.locator(".text-ink").first().textContent()) ?? "";
+      await expect(caption).toContainText(`Centred on ${name}`);
+      await line.getByRole("button", { name: /^Back to / }).click();
+      await expect(line).toHaveCount(0);
+      await expect(caption).not.toContainText(`Centred on ${name}`);
+    }
+    // The moon dial cannot turn back years: it reads that night beside it.
+    await go("/ask");
+    await expect(page.locator("p[data-carried]")).toContainText(
+      new RegExp(
+        `For ${year}, the date set on the sundial, the moon was .+% lit`
+      )
+    );
+  });
+
+  test("with motion reduced the ranges turn the still plate in steps", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/");
+    await expect(
+      page.getByText("Turn the plate in steps with these")
+    ).toBeVisible();
+    const drawing = page.locator("[data-scene-slot] [data-scene-poster] svg");
+    const before = await drawing.innerHTML();
+    const ew = page.getByRole("slider", { name: "East and west" });
+    await expect(ew).toBeEnabled();
+    await ew.focus();
+    for (let i = 0; i < 8; i++) await page.keyboard.press("ArrowRight");
+    await expect.poll(() => drawing.innerHTML()).not.toBe(before);
+    await expect(page.locator("figcaption").first()).toContainText(
+      "Turned away from"
+    );
+    await page.getByRole("button", { name: "Back to the figure" }).click();
+    await expect(page.locator("figcaption").first()).toContainText(
+      "Centred on"
+    );
+    await page.waitForTimeout(500);
+    expect(await framesOver(page, 1_500)).toBe(0);
   });
 
   test("a date set on one instrument opens the next on it", async ({

@@ -10,6 +10,7 @@ import {
   carryDate,
   instantOf,
   yearOf,
+  type AlmanacDate,
 } from "@/flavors/almanac/lib/almanac-date";
 import {
   illumination,
@@ -183,6 +184,25 @@ function useRimTurn(
   return { surfaceRef, dragging };
 }
 
+/**
+ * The moon of a date carried from another instrument that lies past the
+ * dial's reach: read beside the dial, as a second and fainter reading.
+ */
+function FarMoon({ date, night }: { date: AlmanacDate; night: number }) {
+  const phase = moonPhase(nightDate(night));
+  return (
+    <p
+      data-carried=""
+      data-print="hide"
+      className="italic-serif text-[1rem] text-faint"
+    >
+      For {date.label}, the date set on the {date.from}, the moon was{" "}
+      {phaseName(phase).toLowerCase()}, {Math.round(illumination(phase) * 100)}%
+      lit. The dial turns only through the nights near tonight.
+    </p>
+  );
+}
+
 /** A tick or numeral's angle on the disc for a moon age, degrees. */
 const ageAngle = (age: number) => 90 - (age / SYNODIC) * 180;
 
@@ -213,13 +233,16 @@ export function MoonDial({
   const tonight = React.useSyncExternalStore(subscribe, readNight, () => built);
   const range = dialRange(letters, tonight);
   // It opens on the almanac's date when another instrument set one within
-  // the dial's reach; otherwise it follows tonight.
-  const [carried] = React.useState(() => {
+  // the dial's reach; otherwise it follows tonight, and reads that night's
+  // moon beside it (`far`), which the dial cannot turn to.
+  const [{ carried, far }] = React.useState(() => {
     const date = carriedDate("moon dial");
-    if (!date) return null;
+    if (!date) return { carried: null, far: null };
     const n = nightOf(instantOf(date.year));
     const reach = dialRange(letters, nightOf(Date.now()));
-    return n >= reach.min && n <= reach.max ? { date, night: n } : null;
+    return n >= reach.min && n <= reach.max
+      ? { carried: { date, night: n }, far: null }
+      : { carried: null, far: { date, night: n } };
   });
   const [moved, setMoved] = React.useState(false);
   // Null until the reader turns the dial (or a carried date), so it follows tonight.
@@ -422,6 +445,7 @@ export function MoonDial({
           date={moved ? null : (carried?.date ?? null)}
           shown={nightLabel(night)}
         />
+        {far && !moved ? <FarMoon date={far.date} night={far.night} /> : null}
       </div>
       <div className="grid min-w-0 content-start gap-3">
         {/* Two lines kept, so a long reading moves nothing under it. */}

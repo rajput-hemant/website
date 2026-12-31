@@ -5,6 +5,7 @@ import {
   carriedNote,
   carryDate,
   clearDate,
+  figureFor,
   instantOf,
   nearestIndex,
   yearOf,
@@ -60,5 +61,21 @@ describe("one almanac, one date", () => {
     expect(instantOf(yearOf(ms))).toBeCloseTo(ms, -1);
     expect(yearOf(Date.UTC(2023, 0, 1))).toBe(2023);
     expect(Math.floor(yearOf(Date.UTC(2023, 11, 31, 23)))).toBe(2023);
+  });
+
+  test("a year turns the dome to the figure dated nearest it, and none when undated", () => {
+    const figures = [
+      { slug: "a", year: 2021 },
+      { slug: "b", year: null },
+      { slug: "c", year: 2023 },
+      { slug: "d", year: 2023 },
+    ];
+    expect(figureFor(figures, 2021.4)?.slug).toBe("a");
+    expect(figureFor(figures, 2022.5)?.slug).toBe("d");
+    expect(figureFor(figures, 2030)?.slug).toBe("d");
+    expect(figureFor([{ slug: "b", year: null }], 2021)).toBeNull();
+    // The dome follows a date and never sets one, so it carries nothing back.
+    carryDate(2021.5, "sundial", "2021");
+    expect(carriedDate("dome")?.from).toBe("sundial");
   });
 });

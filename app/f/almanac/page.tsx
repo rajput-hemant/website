@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EphemerisTable } from "@/flavors/almanac/components/almanac/ephemeris-table";
 import { FigureCard } from "@/flavors/almanac/components/almanac/figure-card";
+import { CarriedSky } from "@/flavors/almanac/components/plate/carried-sky";
 import { PageWidth } from "@/flavors/almanac/components/plate/page-width";
 import { Plate } from "@/flavors/almanac/components/plate/plate";
 import { StateLegend } from "@/flavors/almanac/components/plate/state-mark";
@@ -123,6 +124,15 @@ export default async function HomePage() {
           outside
           // On paper the plate shares the first leaf with the name.
           className="min-w-0 lg:col-span-7 print:mx-auto print:w-[91%]"
+        />
+        <CarriedSky
+          figures={sky.constellations.map((c) => ({
+            slug: c.slug,
+            name: c.name,
+            year: c.year,
+          }))}
+          aim={aim}
+          className="-mt-8 lg:col-span-7 lg:col-start-6"
         />
       </Container>
 

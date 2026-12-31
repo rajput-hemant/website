@@ -145,7 +145,24 @@ export function Plate({
     chosen !== null && sky.constellations.some((c) => c.slug === chosen)
       ? chosen
       : slug;
-  const aim = aimFor(sky, aimed, route);
+  const base = aimFor(sky, aimed, route);
+  // The field the dome shows now, live or still.
+  const field = Math.round(Math.min(MAX_FOV, base.fov * view.zoom));
+  // Without the live sky the ranges turn the engraved plate in steps: it is
+  // drawn again where the dome would look (as sky-world.ts points it).
+  const aim = view.live
+    ? base
+    : {
+        ra:
+          (base.ra +
+            view.look.ra /
+              15 /
+              Math.max(0.25, Math.cos((base.dec * Math.PI) / 180)) +
+            24) %
+          24,
+        dec: Math.min(86, Math.max(-86, base.dec + view.look.dec)),
+        fov: field,
+      };
   const target =
     route === "void"
       ? null
@@ -156,17 +173,13 @@ export function Plate({
     corners: cornerTexts(plate, epoch, aim.fov),
     selected: target ? target.index : -1,
   });
-  // The field the live dome shows now; the poster keeps the plate's own.
-  const field = view.live
-    ? Math.round(Math.min(MAX_FOV, aim.fov * view.zoom))
-    : aim.fov;
   const labels = sky.constellations.map((c) => ({
     con: c.index,
     name: c.name,
   }));
   const id = React.useId();
   // Outside, the reader faces the figure as it transits, due south.
-  const facing = facingFor(view.live ? view.look.ra : 0);
+  const facing = facingFor(view.look.ra);
 
   // Stepping out or back: with motion on, the plate moves there by a view
   // transition (the engraved poster stands in for the live sky while it
@@ -269,7 +282,7 @@ export function Plate({
         <span className="italic-serif text-soft">
           {target ? (
             <>
-              {view.live && (view.look.ra !== 0 || view.look.dec !== 0)
+              {view.look.ra !== 0 || view.look.dec !== 0
                 ? "Turned away from "
                 : "Centred on "}
               <span className="text-ink">{target.name}</span> ({target.abbr})
@@ -285,7 +298,7 @@ export function Plate({
         </span>
         <span className="flex items-baseline gap-x-6">
           <span className="mono text-faint">
-            α {formatRa(aim.ra)} · δ {formatDec(aim.dec)}
+            α {formatRa(base.ra)} · δ {formatDec(base.dec)}
           </span>
           {outside ? (
             <button
@@ -328,17 +341,16 @@ export function Plate({
         </fieldset>
       ) : null}
       {look ? (
-        // Always set, so the page does not shift when the live sky arrives;
-        // disabled (and saying why) until it does, and wherever it cannot.
+        // Always set, so the page does not shift when the live sky arrives.
+        // Live, the dome glides there; still, the plate is redrawn in steps.
         <fieldset
-          disabled={!view.live}
           data-print="hide"
-          className="grid min-w-0 gap-x-6 gap-y-1 disabled:opacity-60 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+          className="grid min-w-0 gap-x-6 gap-y-1 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
         >
           <legend className="caps">
             {view.live
               ? "Turn the dome: drag the sky, pinch to open the field, or use these"
-              : "Turn the dome: only with the live sky"}
+              : "Turn the plate in steps with these"}
           </legend>
           <label className="grid gap-0.5 text-[1rem] text-soft">
             East and west
@@ -406,8 +418,7 @@ export function Plate({
           <button
             type="button"
             disabled={
-              !view.live ||
-              (view.look.ra === 0 && view.look.dec === 0 && view.zoom === 1)
+              view.look.ra === 0 && view.look.dec === 0 && view.zoom === 1
             }
             onClick={recentre}
             className="inline-flex min-h-11 items-center caps text-ink disabled:text-faint fine:enabled:hover:text-accent"

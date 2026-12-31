@@ -16,6 +16,7 @@ import {
   TILT_RANGE,
   type OrreryGroup,
 } from "@/flavors/almanac/lib/orrery";
+import { placeLabels } from "@/flavors/almanac/lib/orrery-labels";
 import { cn } from "@/flavors/almanac/lib/utils";
 
 const TURNS = 4;
@@ -26,6 +27,23 @@ const TILT_PER_PX = 0.22;
 const SLOP_MOUSE = 4;
 const SLOP_TOUCH = 10;
 const RAD = Math.PI / 180;
+/** The names' size in drawing units (styles.css `.orrery-name`), larger on a phone. */
+const NAME_SIZE = 22;
+const NAME_SIZE_NARROW = 34;
+const NARROW = "(width < 40rem)";
+
+/** Whether the names are set at the phone's size; the server draws the desk's. */
+function useNarrow() {
+  return React.useSyncExternalStore(
+    (change) => {
+      const query = matchMedia(NARROW);
+      query.addEventListener("change", change);
+      return () => query.removeEventListener("change", change);
+    },
+    () => matchMedia(NARROW).matches,
+    () => false
+  );
+}
 
 /**
  * Handling the orrery like a model on the desk: a drag across turns it,
@@ -191,14 +209,37 @@ export function Orrery({
   const top = -Math.round(frame.up + 46);
   const bottom = Math.round(frame.down + 66);
   const tiltSin = Math.sin(view.tilt * RAD);
+  const sun = 30 * view.fit;
+  const narrow = useNarrow();
+  // Each name takes the first clear place round its planet (lib/orrery-labels.ts).
+  const names = new Map(
+    placeLabels(
+      placed.map(({ p, at }) => ({
+        index: p.index,
+        x: at.x,
+        y: at.y,
+        reach: p.moons > 0 ? (p.size + 12 + 3.4) * at.k : p.size * at.k,
+        title: p.title,
+        depth: at.depth,
+      })),
+      {
+        size: narrow ? NAME_SIZE_NARROW : NAME_SIZE,
+        sun: sun * 1.27,
+        bounds: {
+          x: -ORRERY_R - 20,
+          y: top,
+          w: ORRERY_R * 2 + 40,
+          h: bottom - top,
+        },
+        chosen,
+      }
+    ).map((place) => [place.index, place])
+  );
 
   const planet = ({ p, at }: (typeof placed)[number]) => {
     const r = p.size * at.k;
     const on = p.index === chosen;
-    // Near the sun, set the name away from it so the two never overlap.
-    const inner = Math.abs(at.x) < 200;
-    const side = inner ? Math.sign(at.x || 1) * -1 : 0;
-    const anchor = !inner ? "middle" : at.x < 0 ? "end" : "start";
+    const name = names.get(p.index);
     // The lit side faces the sun: the gradient's bright focus leans toward it.
     const d = Math.hypot(at.x, at.y) || 1;
     const lx = 0.5 - (at.x / d) * 0.32;
@@ -244,14 +285,16 @@ export function Orrery({
           r={f(r)}
           style={{ fill: `url(#${shade})` }}
         />
-        <text
-          className="orrery-name"
-          x={f(at.x + side * r)}
-          y={f(at.y + r + 30)}
-          textAnchor={anchor}
-        >
-          {p.title}
-        </text>
+        {name ? (
+          <text
+            className="orrery-name"
+            x={f(name.x)}
+            y={f(name.y)}
+            textAnchor={name.anchor}
+          >
+            {p.title}
+          </text>
+        ) : null}
       </g>
     );
   };
@@ -265,8 +308,6 @@ export function Orrery({
     }
     return d;
   };
-  const sun = 30 * view.fit;
-
   return (
     <div className={cn("grid gap-5", className)}>
       <div

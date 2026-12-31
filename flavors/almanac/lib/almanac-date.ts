@@ -8,7 +8,13 @@
  */
 
 export type Instrument =
-  "sundial" | "sextant" | "moon dial" | "planisphere" | "transit needle";
+  | "sundial"
+  | "sextant"
+  | "moon dial"
+  | "planisphere"
+  | "transit needle"
+  /** The dome on Home: it follows a date, and never sets one. */
+  | "dome";
 
 export type AlmanacDate = {
   /** A decimal year: 2023.5 is the middle of 2023. */
@@ -65,6 +71,27 @@ export function carriedNote(
   if (date.label.includes(shown) || shown.includes(date.label))
     return `Opened on ${shown}, for ${date.label}, ${set}.`;
   return `Opened on ${shown}, the nearest it reads to ${date.label}, ${set}.`;
+}
+
+/**
+ * The figure a year turns the dome to: the one dated nearest it (its middle,
+ * as the sundial reads a year), the later on a tie; null when none is dated.
+ */
+export function figureFor<T extends { year: number | null }>(
+  figures: readonly T[],
+  year: number
+): T | null {
+  let best: T | null = null;
+  let gap = Infinity;
+  for (const f of figures) {
+    if (f.year === null) continue;
+    const d = Math.abs(f.year + 0.5 - year);
+    if (d <= gap) {
+      gap = d;
+      best = f;
+    }
+  }
+  return best;
 }
 
 /** The decimal year of an instant (UTC). */
