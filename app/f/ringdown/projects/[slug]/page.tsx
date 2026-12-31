@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -13,8 +12,10 @@ import {
 } from "@/flavors/ringdown/components/reader/envelope";
 import { PenReader } from "@/flavors/ringdown/components/reader/pen-reader";
 import { Page } from "@/flavors/ringdown/components/site/page";
+import { PlainImage } from "@/flavors/ringdown/components/site/plain-image";
 import { buttonClass } from "@/flavors/ringdown/components/ui/button";
 import { RichText } from "@/flavors/ringdown/components/ui/rich-text";
+import { cdnSrcSet } from "@/flavors/ringdown/lib/cdn-image";
 import { collection, projectHref } from "@/flavors/ringdown/lib/collection";
 import { figureItem } from "@/flavors/ringdown/lib/harmonograph/board";
 import {
@@ -254,17 +255,25 @@ export default async function ProjectPage({ params }: Props) {
           </div>
 
           {project.image ? (
-            <Image
+            // A plain image with the CDN's own widths: no image runtime.
+            <PlainImage
               src={project.image.url}
+              {...cdnSrcSet(project.image.url)}
+              sizes="(min-width: 64rem) 50vw, 100vw"
               alt={project.image.alt}
               width={project.image.width}
               height={project.image.height}
-              placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-              {...(project.image.blurDataUrl !== undefined && {
-                blurDataURL: project.image.blurDataUrl,
-              })}
-              sizes="(min-width: 64rem) 50vw, 100vw"
+              loading="lazy"
+              decoding="async"
               className="mt-12 h-auto w-full"
+              style={
+                project.image.blurDataUrl
+                  ? {
+                      backgroundImage: `url(${project.image.blurDataUrl})`,
+                      backgroundSize: "cover",
+                    }
+                  : undefined
+              }
             />
           ) : null}
 
@@ -295,12 +304,15 @@ export default async function ProjectPage({ params }: Props) {
             <div className="mt-14 grid gap-10">
               {pictures.map((p) => (
                 <figure key={p.id}>
-                  <Image
+                  <PlainImage
                     src={p.image.url}
+                    {...cdnSrcSet(p.image.url)}
+                    sizes="(min-width: 64rem) 50vw, 100vw"
                     alt={p.image.alt}
                     width={p.image.width}
                     height={p.image.height}
-                    sizes="(min-width: 64rem) 50vw, 100vw"
+                    loading="lazy"
+                    decoding="async"
                     className="h-auto w-full"
                   />
                   {p.caption ? (
