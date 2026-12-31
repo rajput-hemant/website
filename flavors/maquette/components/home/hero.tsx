@@ -85,7 +85,7 @@ export function Hero({
             </a>
           </div>
         </div>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 border-t border-line pt-4.5">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-2 border-t border-line pt-4.5 [section:not(:has(>[data-hero-end]))_&]:invisible">
           {profile.availability ? (
             <>
               <dt className="caps">Status</dt>
@@ -126,7 +126,7 @@ export function Hero({
         </dl>
       </div>
 
-      <figure className="m-0 grid min-h-0 content-end lg:col-span-8 lg:row-start-1">
+      <figure className="m-0 grid min-h-0 content-end lg:col-span-8 lg:row-start-1 [section:not(:has(>[data-hero-end]))_&]:invisible">
         <SceneSlot
           id="model-stage"
           route="home"
@@ -186,7 +186,7 @@ export function Hero({
         id="phasing"
         role="group"
         aria-labelledby="phasing-h"
-        className="min-w-0 lg:col-span-8 lg:row-start-2 lg:self-end"
+        className="min-w-0 lg:col-span-8 lg:row-start-2 lg:self-end [section:not(:has(>[data-hero-end]))_&]:invisible"
       >
         <div className="mb-2.5 flex items-baseline justify-between">
           <h2 id="phasing-h" className="caps text-ink">
@@ -205,8 +205,11 @@ export function Hero({
 
       <ShadowStudy
         scope="model-stage"
-        className="border-t border-line pt-4.5 lg:col-span-4 lg:row-start-2 lg:self-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6"
+        className="border-t border-line pt-4.5 lg:col-span-4 lg:row-start-2 lg:self-end lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6 [section:not(:has(>[data-hero-end]))_&]:invisible"
       />
+      {/* Row 1 takes the whole min-height until the rows after it are parsed,
+          so what hangs from its foot waits for this before it shows. */}
+      <span hidden data-hero-end />
     </section>
   );
 }

@@ -29,8 +29,15 @@ export function ThemeToggle({ className }: { className?: string }) {
         aria-hidden
         className="size-3 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)]"
       />
-      <span aria-hidden className="max-sm:hidden">
-        {night ? "Day" : "Night"}
+      {/* Both words share one cell, so the toggle is as wide as the longer
+          either way and never shifts after hydration. */}
+      <span aria-hidden className="grid max-sm:hidden">
+        <span className={cn("col-start-1 row-start-1", !night && "invisible")}>
+          Day
+        </span>
+        <span className={cn("col-start-1 row-start-1", night && "invisible")}>
+          Night
+        </span>
       </span>
     </button>
   );

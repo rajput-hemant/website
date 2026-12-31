@@ -99,7 +99,7 @@ export default async function AboutPage() {
         <Container
           as="section"
           aria-labelledby="shelf-heading"
-          className="mt-section"
+          className="mt-section print:break-inside-avoid"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-3">
             <h2
@@ -163,7 +163,7 @@ export default async function AboutPage() {
         <Container
           as="section"
           aria-labelledby="school-heading"
-          className="mt-section"
+          className="mt-section print:break-inside-avoid"
         >
           <div className="grid gap-x-12 gap-y-6 lg:grid-cols-12">
             <div className="lg:col-span-4">

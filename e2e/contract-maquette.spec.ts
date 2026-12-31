@@ -397,3 +397,34 @@ test.describe("maquette: the shadow study under a finger and a mouse", () => {
       .not.toBe(left);
   });
 });
+
+test("nothing shifts on a slow parse of the home or a project page", async ({
+  page,
+}, testInfo) => {
+  test.skip(editionFromTestInfo(testInfo) !== "maquette", "Maquette-only UI");
+  await page.addInitScript(() => {
+    let total = 0;
+    Object.defineProperty(window, "mqShift", {
+      get: () => total,
+      configurable: true,
+    });
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (Reflect.get(entry, "hadRecentInput") !== true) {
+          total += Number(Reflect.get(entry, "value"));
+        }
+      }
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  for (const path of ["/", `/projects/${first?.slug ?? ""}`]) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(2_000);
+    const shift = Number(
+      await page.evaluate((): unknown => Reflect.get(window, "mqShift"))
+    );
+    expect(shift, path).toBeLessThanOrEqual(0.001);
+  }
+});

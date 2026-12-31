@@ -340,13 +340,13 @@ function PosterArt({
       return place ? [[pin.id, place]] : [];
     })
   );
-  const at = (p: { x: number; y: number }): React.CSSProperties =>
-    measured
-      ? { transform: `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)` }
-      : {
-          left: `${((p.x / width) * 100).toFixed(3)}%`,
-          top: `${((p.y / height) * 100).toFixed(3)}%`,
-        };
+  // The cut's labels move by transform on a stage-sized box, never by
+  // left and top, so redrawing at the measured size is not a layout shift.
+  const slide = (p: { x: number; y: number }): React.CSSProperties => ({
+    transform: measured
+      ? `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
+      : `translate(${((p.x / width) * 100).toFixed(3)}%, ${((p.y / height) * 100).toFixed(3)}%)`,
+  });
   const marks = drawing.cutMarks;
 
   return (
@@ -488,7 +488,7 @@ function PosterArt({
           {cutLabels.years.map((year, k) => {
             const p = marks.storeys[k];
             return p ? (
-              <span key={k} className="absolute top-0 left-0" style={at(p)}>
+              <span key={k} className="absolute inset-0" style={slide(p)}>
                 <span className="ml-3 inline-block -translate-y-1/2 rounded-[2px] bg-raise/85 px-1 num text-ink">
                   {year}
                 </span>
@@ -496,7 +496,7 @@ function PosterArt({
             ) : null;
           })}
           {whole || !cutLabels.callout ? null : (
-            <span className="absolute top-0 left-0" style={at(marks.top)}>
+            <span className="absolute inset-0" style={slide(marks.top)}>
               {cutLabels.callout}
             </span>
           )}

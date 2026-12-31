@@ -1029,6 +1029,12 @@
     display: none !important;
   }
 
+  /* A sample board or a stratum is never cut across two sheets. */
+  .mq-sample,
+  .mq-stratum {
+    break-inside: avoid;
+  }
+
   html,
   body {
     background: white;
