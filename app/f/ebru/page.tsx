@@ -101,7 +101,11 @@ export default async function HomePage() {
           <h2 id="samples-heading" className="text-h2">
             The samples
           </h2>
-          <Link href="/projects" className={actionLinkClass}>
+          <Link
+            href="/projects"
+            data-print="hide"
+            className={actionLinkClass}
+          >
             Spread them as a fan
           </Link>
         </div>

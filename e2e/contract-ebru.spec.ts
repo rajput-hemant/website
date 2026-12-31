@@ -689,6 +689,42 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect(rest.locator(".eb-rest-art").first()).toBeVisible();
     await expect(rest.locator(".eb-rest-rail")).toHaveAttribute("inert", "");
     await expect(rest).toContainText("kept still");
+    // Drawn as a picture, not as tools ready to be taken.
+    await expect(rest.locator(".eb-rest-tool").first()).toHaveCSS(
+      "opacity",
+      "0.55"
+    );
+    await expect(rest.locator(".eb-rest-name").first()).toBeHidden();
+  });
+
+  test("picking up a tool moves nothing below the rest", async ({ page }) => {
+    await gotoSettled(page, "/");
+    const rest = page.locator(".eb-rest");
+    const live = await rest
+      .and(page.locator("[data-rest-live]"))
+      .waitFor({ timeout: 20_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "No live bath in this browser");
+    const height = () =>
+      page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await height();
+    for (const name of ["Stylus", "Comb", "Drops"]) {
+      await rest.getByRole("button", { name, exact: true }).click();
+      expect(await height()).toBe(before);
+    }
+  });
+
+  test("the lab prints its board and its whole pattern book on two sheets", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/lab");
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const sheets = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(sheets.length).toBe(2);
   });
 
   test("the comb rack has a comb for each group of skills, drawn from the keyboard", async ({
@@ -958,6 +994,9 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     const open = page.getByRole("button", { name: "Take a comb down" });
     if (isMobile) {
       await expect(page.locator(".eb-rack-rail")).toBeHidden();
+      // Folded, the rack is short enough for the sheet's name to show.
+      const name = await sheet.getByRole("heading").first().boundingBox();
+      expect((name?.y ?? fold) + (name?.height ?? 0)).toBeLessThan(fold);
       await open.click();
       await expect(page.locator(".eb-rack-rail")).toBeVisible();
       await expect(

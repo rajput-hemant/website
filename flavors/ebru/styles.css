@@ -792,6 +792,11 @@
     break-inside: avoid;
   }
 
+  /* A shelf's label and heading never sit alone at the foot of a sheet. */
+  .eb-shelf-head {
+    break-after: avoid;
+  }
+
   .eb-pbook-wrap > div:first-child {
     break-after: avoid;
   }
