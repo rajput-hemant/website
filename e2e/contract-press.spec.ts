@@ -459,21 +459,42 @@ test.describe("press edition", () => {
   }) => {
     test.skip(isMobile, "callouts are drawn from sm up");
     await gotoSettled(page, "/");
-    const figure = page.locator("figure:has([data-scene-slot])").first();
-    await expect(figure.locator("[data-scene-live]")).toHaveCount(1, {
-      timeout: 30_000,
-    });
-    const slot = await figure.locator("[data-scene-slot]").boundingBox();
-    if (!slot) throw new Error("the press has no slot");
+    // One in-page read, the moment the press is live with every callout
+    // placed. On software GL under load it draws about 20 to 25 fps, and its
+    // monitor rightly steps down to the poster 2.5 to 3.5 s after going
+    // live; a round trip per box did not fit in that. Measured on 4 shared
+    // cores, load 12 to 18: 0/10 passed with tracing on, 5/10 with it off.
+    const press = await page.waitForFunction(
+      (ids) => {
+        const figure = document.querySelector("figure:has([data-scene-slot])");
+        if (!figure?.querySelector("[data-scene-live]")) return null;
+        // Visible as Playwright means it: a box, and not visibility: hidden.
+        const boxOf = (selector: string) => {
+          const el = figure.querySelector(selector);
+          if (!el || getComputedStyle(el).visibility !== "visible") return null;
+          const { x, y, width, height } = el.getBoundingClientRect();
+          return width > 0 && height > 0 ? { x, y, width, height } : null;
+        };
+        const slot = boxOf("[data-scene-slot]");
+        if (!slot) return null;
+        const callouts = [];
+        for (const id of ids) {
+          // The leader starts at the point on the press.
+          const dot = boxOf(`[data-callout="${id}"] .press-callout-line`);
+          const label = boxOf(`[data-callout="${id}"] .press-callout-text`);
+          if (!dot || !label) return null;
+          callouts.push({ dot, label });
+        }
+        return { slot, callouts };
+      },
+      ["p1", "p2", "sheet"],
+      { timeout: 30_000 }
+    );
+    const shot = await press.jsonValue();
+    if (!shot) throw new Error("the press was never read");
+    const { slot, callouts } = shot;
     const ends: number[] = [];
-    for (const id of ["p1", "p2", "sheet"]) {
-      const callout = figure.locator(`[data-callout="${id}"]`);
-      // The leader starts at the point on the press.
-      const line = callout.locator(".press-callout-line");
-      await expect(line).toBeVisible();
-      const dot = await line.boundingBox();
-      const label = await callout.locator(".press-callout-text").boundingBox();
-      if (!dot || !label) throw new Error(`callout ${id} is not placed`);
+    for (const { dot, label } of callouts) {
       // The point is on the press, inside its slot.
       expect(dot.x).toBeGreaterThan(slot.x);
       expect(dot.x).toBeLessThan(slot.x + slot.width);
@@ -482,8 +503,10 @@ test.describe("press edition", () => {
       ends.push(label.x);
     }
     // Every label starts on the one column, as on the poster.
+    expect(ends).toHaveLength(3);
     expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(1.5);
   });
+
   test("the make-ready sheet leaves no drawdown beside an empty cell", async ({
     page,
     isMobile,
