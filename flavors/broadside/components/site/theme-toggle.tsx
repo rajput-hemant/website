@@ -33,7 +33,14 @@ export function ThemeToggle({ className }: { className?: string }) {
       >
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full border border-current bg-[linear-gradient(90deg,currentColor_50%,transparent_50%)] max-sm:size-4" />
-          <span className="max-sm:hidden">{dark ? "Ink" : "Bone"}</span>
+          {/* Both words in one cell, the theme showing its own: right before
+              hydration, and as wide by either light. */}
+          <span className="grid max-sm:hidden">
+            <span className="col-start-1 row-start-1 dark:invisible">Bone</span>
+            <span className="invisible col-start-1 row-start-1 dark:visible">
+              Ink
+            </span>
+          </span>
         </span>
       </span>
     </button>

@@ -32,6 +32,23 @@ function clearCarry() {
   document.documentElement.removeAttribute("data-carry");
 }
 
+/** Holds `copy` over the page at `at`, named for the carry, and waits. */
+function layCopy(copy: Element, at: DOMRect, extra = "") {
+  const holder = document.createElement("div");
+  holder.setAttribute("data-carry-copy", "");
+  holder.setAttribute("aria-hidden", "true");
+  holder.className = `carry-copy${extra}`;
+  holder.style.left = `${at.left}px`;
+  holder.style.top = `${at.top}px`;
+  holder.style.width = `${at.width}px`;
+  holder.style.height = `${at.height}px`;
+  holder.style.viewTransitionName = NAME;
+  holder.append(copy);
+  document.body.append(holder);
+  document.documentElement.setAttribute("data-carry", "out");
+  cleared = setTimeout(clearCarry, WAIT_MS);
+}
+
 /** Lays a copy of the drawn plate `g` over the page, named for the carry. */
 export function carryPlate(g: SVGGElement | undefined) {
   const root = document.documentElement;
@@ -56,19 +73,7 @@ export function carryPlate(g: SVGGElement | undefined) {
   copy.style.left = `${box.left - plate.left}px`;
   copy.style.top = `${box.top - plate.top}px`;
 
-  const holder = document.createElement("div");
-  holder.setAttribute("data-carry-copy", "");
-  holder.setAttribute("aria-hidden", "true");
-  holder.className = "carry-copy";
-  holder.style.left = `${plate.left}px`;
-  holder.style.top = `${plate.top}px`;
-  holder.style.width = `${plate.width}px`;
-  holder.style.height = `${plate.height}px`;
-  holder.style.viewTransitionName = NAME;
-  holder.append(copy);
-  document.body.append(holder);
-  root.setAttribute("data-carry", "out");
-  cleared = setTimeout(clearCarry, WAIT_MS);
+  layCopy(copy, plate);
 }
 
 /**
@@ -86,19 +91,7 @@ export function carryPoster(poster: Element | null, at: DOMRect | null) {
   const copy = poster.cloneNode(true);
   if (!(copy instanceof Element)) return;
   for (const el of copy.querySelectorAll("[id]")) el.removeAttribute("id");
-  const holder = document.createElement("div");
-  holder.setAttribute("data-carry-copy", "");
-  holder.setAttribute("aria-hidden", "true");
-  holder.className = "carry-copy carry-poster";
-  holder.style.left = `${at.left}px`;
-  holder.style.top = `${at.top}px`;
-  holder.style.width = `${at.width}px`;
-  holder.style.height = `${at.height}px`;
-  holder.style.viewTransitionName = NAME;
-  holder.append(copy);
-  document.body.append(holder);
-  root.setAttribute("data-carry", "out");
-  cleared = setTimeout(clearCarry, WAIT_MS);
+  layCopy(copy, at, " carry-poster");
 }
 
 /** On the sheet's commit: the copy goes and the title panel takes the name. */

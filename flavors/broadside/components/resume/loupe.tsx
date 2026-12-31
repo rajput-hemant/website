@@ -84,11 +84,21 @@ export function Loupe() {
     // whose text stands there (by its line boxes, so the sheet need not be
     // scrolled into view), none on blank paper.
     const textAt = (x: number, y: number) => {
-      const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+      // Text only, and never the glass's own copy of the sheet.
+      const walker = document.createTreeWalker(
+        sheet,
+        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        (node) =>
+          node === root
+            ? NodeFilter.FILTER_REJECT
+            : node instanceof Text
+              ? NodeFilter.FILTER_ACCEPT
+              : NodeFilter.FILTER_SKIP
+      );
       const range = document.createRange();
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const el = node.parentElement;
-        if (!el || root.contains(el) || !node.textContent?.trim()) continue;
+        if (!el || !node.textContent?.trim()) continue;
         range.selectNodeContents(node);
         for (const r of range.getClientRects())
           if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom)

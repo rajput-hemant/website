@@ -579,6 +579,12 @@ test.describe("broadside showcase", () => {
       "rgb(12, 13, 11)"
     );
     await expect(page.locator(".forme-wet").first()).toBeAttached();
+    // The type under it takes the night's source colours, which the mirror's
+    // filter turns to black on pale furniture.
+    await expect(page.locator(".forme-mirror .text-soft").first()).toHaveCSS(
+      "color",
+      "rgb(248, 246, 238)"
+    );
   });
 
   test("on Projects the travelling plate stays under the sheet's top", async ({
@@ -603,6 +609,51 @@ test.describe("broadside showcase", () => {
         { timeout: 10_000 }
       )
       .toBe(true);
+  });
+
+  test("the header names the stock from the first paint, the same width by either light", async ({
+    page,
+    request,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the word is dropped on a phone");
+    // The server prints both words; the theme shows one.
+    const served = await (await request.get("/f/broadside/about")).text();
+    expect(served).toMatch(/>Bone<\/span>/);
+    expect(served).toMatch(/>Ink<\/span>/);
+    const widths: number[] = [];
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await gotoSettled(page, "/about");
+      const header = page.locator("header").first();
+      const shown = scheme === "light" ? "Bone" : "Ink";
+      const other = scheme === "light" ? "Ink" : "Bone";
+      await expect(header.getByText(shown, { exact: true })).toBeVisible();
+      await expect(header.getByText(other, { exact: true })).toBeHidden();
+      const box = await header
+        .getByRole("button", { name: /stock/ })
+        .boundingBox();
+      widths.push(box?.width ?? 0);
+    }
+    expect(widths[0]).toBe(widths[1]);
+  });
+
+  test("paper leaves off Ask's slip and the proof's instruction", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".letter-slip")).toBeHidden();
+    await expect(
+      page.getByRole("link", { name: "Write on the slip" })
+    ).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+    await gotoSettled(page, "/lab");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".forme figcaption").first()).toContainText(
+      "Proof 01."
+    );
+    await expect(page.getByText("Draw the roller back").first()).toBeHidden();
   });
 
   test("on a phone the cover's caption link is a finger tall", async ({

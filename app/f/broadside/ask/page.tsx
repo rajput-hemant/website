@@ -63,7 +63,7 @@ export default async function AskPage() {
             aria-label="Ask a question"
             className="mt-10 scroll-mt-8"
           >
-            <div className="letter-slip max-w-4xl">
+            <div data-print="hide" className="letter-slip max-w-4xl">
               <Composer
                 handle={site.handle}
                 label="Ask a question"

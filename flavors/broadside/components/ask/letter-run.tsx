@@ -52,7 +52,7 @@ export function LetterRun({
         Between {askFieldLimits.body.min} and {askFieldLimits.body.max}{" "}
         characters. Sign it, or it prints as Anonymous.
       </p>
-      <p>
+      <p data-print="hide">
         <a href="#start" className="lr-link">
           Write on the slip
         </a>

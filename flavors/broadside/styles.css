@@ -2651,6 +2651,16 @@ html[data-carry="in"] [data-carry-to] {
     --color-ground: light-dark(#f8f6ee, #0b0c0a);
   }
 
+  /*
+   * By day the type is inked black on pale furniture: the mirror takes the
+   * night's source colours, which its filter turns to that.
+   */
+  [data-theme="light"] .forme-mirror {
+    --color-well: #050604;
+    --color-soft: #f8f6ee;
+    --color-ground: #0b0c0a;
+  }
+
   @media screen {
     .forme-proof .forme-slug {
       color: light-dark(#0c0d0b, #f8f6ee);

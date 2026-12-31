@@ -61,8 +61,11 @@ export function Forme({
         </div>
       </Pull>
       <figcaption className="mt-5 meta">
-        Proof {number}. Draw the roller back to lift it off the type that
-        printed it.
+        Proof {number}.
+        <span data-print="hide">
+          {" "}
+          Draw the roller back to lift it off the type that printed it.
+        </span>
       </figcaption>
     </figure>
   );
