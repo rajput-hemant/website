@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { editionContract } from "./support/edition-contract";
 import { editionFromTestInfo, gotoSettled } from "./support/site";
+import { touchSwipe } from "./support/touch";
 
 // The showcase contract on Calibre: the parts list under the register is the
 // server-rendered list, and axe also reads the inner pages rebuilt for it.
@@ -326,6 +327,83 @@ test("the band follows the hand from the first degree, wherever it is taken, and
   await page.mouse.up();
   await expect(caseEl).not.toHaveAttribute("data-band-drag", "");
   await expect.poll(nudge).toBe("");
+});
+
+test("a band drag that starts on a stone turns the band; a click on a stone still selects it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "a mouse drag");
+  await gotoSettled(page, "/projects");
+  const crown = page.getByRole("slider", {
+    name: "Turn the crown to choose a jewel",
+  });
+  const band = page.locator("[data-register-band]");
+  await band.scrollIntoViewIfNeeded();
+  const count = Number(await crown.getAttribute("aria-valuemax")) + 1;
+  test.skip(count < 3, "needs a few stones");
+  const box = await band.boundingBox();
+  expect(box).not.toBeNull();
+  const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+  const cx = b.x + b.width / 2;
+  const cy = b.y + b.height / 2;
+  // On the stones' ring: the press lands on the stone at XII.
+  const r = b.width * 0.062 * 7.18;
+  const at = (deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r };
+  };
+  const stone = page.locator(".register-stone[data-current]");
+  const start = at(-90);
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document.elementFromPoint(x, y)?.closest(".register-stone") !== null,
+      start
+    )
+  ).toBe(true);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  // Anticlockwise, a stone and a half: the next jewel comes up to XII.
+  const turn = (360 / count) * 1.4;
+  for (let d = 0; d <= turn; d += 3) {
+    const p = at(-90 - d);
+    await page.mouse.move(p.x, p.y);
+  }
+  await page.mouse.up();
+  await expect(crown).toHaveAttribute("aria-valuetext", /^Jewel 02 of/);
+  // The click after the drag was the drag's, not the stone's.
+  await expect(stone).toHaveCount(1);
+  // A plain click on another stone turns it to XII.
+  await page.locator(".register-stone").nth(2).click();
+  await expect(crown).toHaveAttribute("aria-valuetext", /^Jewel 03 of/);
+});
+
+test.describe("calibre: the band under a finger", () => {
+  test("a sideways swipe turns a stone per stone's width, as the finger moves", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a finger");
+    await gotoSettled(page, "/projects");
+    const crown = page.getByRole("slider", {
+      name: "Turn the crown to choose a jewel",
+    });
+    const band = page.locator("[data-register-band]");
+    await band.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(300);
+    const count = Number(await crown.getAttribute("aria-valuemax")) + 1;
+    test.skip(count < 3, "needs a few stones");
+    const box = await band.boundingBox();
+    expect(box).not.toBeNull();
+    const b = box ?? { x: 0, y: 0, width: 0, height: 0 };
+    const r = b.width * 0.062 * 7.18;
+    const stonePx = (2 * Math.PI * r) / count;
+    const from = { x: b.x + b.width / 2, y: b.y + b.height / 2 - r };
+    // A stone and a bit to the left: one stone, not four.
+    await touchSwipe(page, from, { x: from.x - stonePx * 1.3, y: from.y }, 12);
+    await expect(crown).toHaveAttribute("aria-valuetext", /^Jewel 02 of/);
+  });
 });
 
 test("Ask's caseback sits beside the book in the first screen", async ({
