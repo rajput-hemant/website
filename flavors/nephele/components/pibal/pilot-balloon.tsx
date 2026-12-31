@@ -11,6 +11,7 @@ import {
   PB_R,
   PB_SIZE,
   polar,
+  ringBearing,
   sightOf,
   soundingAscents,
   soundingsOf,
@@ -115,6 +116,7 @@ export function PilotBalloon({
   const rings = Array.from({ length: reach }, (_, i) => i + 1)
     .filter((k) => reach <= 4 || k % 2 === 0)
     .map((k) => ({ k, r: step * k }));
+  const numbered = ringBearing(plots.map((plot) => plot.ascent));
   const first = plots[0];
   const { min, max } = askFieldLimits.body;
   const sun = polar(0, PB_R - 36);
@@ -172,8 +174,9 @@ export function PilotBalloon({
                 className="nf-pb-ring"
               />
               <text
-                x={PB_C + 3}
-                y={(PB_C - r - 2).toFixed(1)}
+                x={polar(numbered, r + 7).x}
+                y={polar(numbered, r + 7).y + 3}
+                textAnchor="middle"
                 className="nf-pb-min"
               >
                 {k}

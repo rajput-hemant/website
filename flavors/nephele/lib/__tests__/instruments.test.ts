@@ -10,6 +10,7 @@ import {
   stateOf,
   tracksOf,
 } from "@/flavors/nephele/lib/chamber";
+import { hourOf } from "@/flavors/nephele/lib/hour";
 import {
   ascentsOf,
   balloonR,
@@ -22,7 +23,9 @@ import {
   PB_C,
   PB_R,
   PB_STEP,
+  polar,
   readyAt,
+  ringBearing,
   sightOf,
   stepFor,
   trackOf,
@@ -388,5 +391,29 @@ describe("the chamber's works and the letter's readings", () => {
     expect(kept[0]?.year).toBe("2019");
     const { ascents } = soundingAscents(soundingsOf(log));
     expect(ascents.map((a) => a.readings)).toEqual([2, 1]);
+  });
+});
+
+describe("the hour's sky", () => {
+  test("the day theme has a sun only when the clock can have one", () => {
+    expect(hourOf("12:15", false).sky).toBe("day");
+    for (const clock of ["06:17", "18:17", "22:46"])
+      expect(hourOf(clock, false).sky).toBe("lamp");
+    expect(hourOf("22:46", true).sky).toBe("night");
+  });
+});
+
+describe("the board's ring numerals", () => {
+  test("they stand off the compass points and clear of every track", () => {
+    expect(ringBearing([])).toBe(135);
+    const ascents = [0, 45, 90, 135].map((bearing) => ({
+      slug: String(bearing),
+      bearing,
+      readings: 1,
+      points: [polar(bearing, 80)],
+    }));
+    const at = ringBearing(ascents);
+    for (const a of ascents)
+      expect(bearingGap(at, a.bearing)).toBeGreaterThanOrEqual(45);
   });
 });

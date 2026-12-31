@@ -67,22 +67,24 @@ export default async function AskPage() {
             aria-label="Ask a question"
             className="nf-post-form scroll-mt-8"
           >
-            <div className="nf-post-card">
-              <p className="nf-post-to label">
-                To the observer, at the station
-              </p>
-              <Composer
-                handle={site.handle}
-                label="Ask a question"
-                placeholder="Write your letter…"
-                expandedPlaceholder="A question, a thought, or just hello."
-                collapsible
-              />
-              <ModerationStrip className="mt-6" />
-            </div>
-            <div className="nf-post-side">
-              <PilotBalloon letters={items} startNumber={total} log={log} />
-              <aside aria-labelledby="how-heading" className="nf-post-how">
+            <div>
+              <div className="nf-post-card" data-print="hide">
+                <p className="nf-post-to label">
+                  To the observer, at the station
+                </p>
+                <Composer
+                  handle={site.handle}
+                  label="Ask a question"
+                  placeholder="Write your letter…"
+                  expandedPlaceholder="A question, a thought, or just hello."
+                  collapsible
+                />
+                <ModerationStrip className="mt-6" />
+              </div>
+              <aside
+                aria-labelledby="how-heading"
+                className="nf-post-how mt-10"
+              >
                 <h2 id="how-heading" className="label">
                   How letters are kept
                 </h2>
@@ -93,9 +95,14 @@ export default async function AskPage() {
                 </ol>
               </aside>
             </div>
+            <div className="nf-post-side">
+              <PilotBalloon letters={items} startNumber={total} log={log} />
+            </div>
           </section>
 
+          {/* With no letter kept there is nothing here for paper. */}
           <section
+            data-print={total === 0 ? "hide" : undefined}
             aria-labelledby="requests-heading"
             className="nf-log-section"
           >

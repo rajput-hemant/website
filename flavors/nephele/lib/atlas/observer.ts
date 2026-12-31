@@ -8,7 +8,7 @@ import { clockText, lightAt, localHour, type Light } from "./light";
  */
 let snapshot: string | null = null;
 const listeners = new Set<() => void>();
-let timer: ReturnType<typeof setInterval> | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
 let observer: MutationObserver | null = null;
 
 const isNight = () => document.documentElement.dataset.theme === "dark";
@@ -24,11 +24,34 @@ function refresh() {
   for (const listener of listeners) listener();
 }
 
+/**
+ * One timeout to the next minute, none while the tab is hidden; coming back
+ * reads the clock once and takes up the minute again.
+ */
+function arm() {
+  if (timer) clearTimeout(timer);
+  timer = document.hidden
+    ? null
+    : setTimeout(
+        () => {
+          refresh();
+          arm();
+        },
+        60_000 - (Date.now() % 60_000)
+      );
+}
+
+function onVisibility() {
+  if (!document.hidden) refresh();
+  arm();
+}
+
 export function subscribeObserver(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
     snapshot = read();
-    timer = setInterval(refresh, 20_000);
+    arm();
+    document.addEventListener("visibilitychange", onVisibility);
     observer = new MutationObserver(refresh);
     observer.observe(document.documentElement, {
       attributes: true,
@@ -38,8 +61,9 @@ export function subscribeObserver(listener: () => void) {
   return () => {
     listeners.delete(listener);
     if (listeners.size === 0) {
-      if (timer) clearInterval(timer);
+      if (timer) clearTimeout(timer);
       timer = null;
+      document.removeEventListener("visibilitychange", onVisibility);
       observer?.disconnect();
       observer = null;
     }

@@ -644,6 +644,79 @@ test.describe("Nephele", () => {
     ).toHaveText("Read at 02:31 local time, by the day lamp");
   });
 
+  for (const clock of ["22:46", "18:17", "06:17"])
+    test(`at ${clock} by day no drawing shows a sun`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date(`2026-06-01T${clock}:00`));
+      await page.emulateMedia({ colorScheme: "light" });
+      await gotoSettled(page, "/ask");
+      await expect(page.locator("html")).toHaveAttribute(
+        "data-nf-hour",
+        "lamp"
+      );
+      await expect(page.locator("[data-pb-sun]")).toBeHidden();
+      await gotoSettled(page, "/resume");
+      await expect(page.locator(".nf-sun-today-ember").first()).toBeHidden();
+    });
+
+  test("the board's ring numerals keep off the soundings", async ({ page }) => {
+    await gotoSettled(page, "/ask");
+    const hits = await page.locator(".nf-pb-svg").evaluate((svg) => {
+      const boxes = (selector: string) =>
+        [...svg.querySelectorAll(selector)].map((el) =>
+          el.getBoundingClientRect()
+        );
+      const marks = boxes(".nf-pb-reading, .nf-pb-no, .nf-pb-point");
+      return boxes(".nf-pb-min").filter((n) =>
+        marks.some(
+          (m) =>
+            n.left < m.right &&
+            m.left < n.right &&
+            n.top < m.bottom &&
+            m.top < n.bottom
+        )
+      ).length;
+    });
+    expect(hits).toBe(0);
+  });
+
+  test("on a phone the barograph holds one height and its links are a finger tall", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone layout");
+    await gotoSettled(page, "/work");
+    await bound(page, "[data-barograph]");
+    const range = page.getByRole("slider", { name: /Wind the drum/ });
+    const tall = () =>
+      page
+        .locator("[data-baro-panel]")
+        .evaluate((el) => el.getBoundingClientRect().height);
+    const most = await tall();
+    const max = Number(await range.getAttribute("max"));
+    for (let month = 0; month <= max; month++) {
+      await range.fill(String(month));
+      expect(await tall()).toBe(most);
+    }
+    const links: [string, string][] = [
+      ["/ask", ".nf-pb-letters a"],
+      ["/resume", ".nf-sun-list a"],
+    ];
+    for (const [path, link] of links) {
+      await gotoSettled(page, path);
+      const box = await visible(page.locator(link)).boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("on paper the empty composer and empty book are left off", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/ask");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".nf-post-card")).toBeHidden();
+    await expect(page.locator(".nf-pb-board")).toBeVisible();
+  });
+
   test("the instruments carry the hour on their faces", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-06-01T16:40:00"));
     await page.emulateMedia({ colorScheme: "light" });

@@ -24,6 +24,12 @@ export type Hour = {
   bearing: number;
   /** How much of the day's light has gone by, 0 at 07:00 to 1 at 17:00. */
   day: number;
+  /**
+   * What lights the station: a sun the clock can have, the day lamp (the
+   * day theme outside those hours), or the night sky. The drawings follow
+   * it, so none shows a sun the note denies.
+   */
+  sky: "day" | "lamp" | "night";
 };
 
 /** The clock an instrument shows before the visitor's is read: an unread dial. */
@@ -59,12 +65,13 @@ export function hourOf(clock: string, night: boolean): Hour {
   const hour = Number(hh) + Number(mm) / 60;
   const { elevation } = lightAt(hour, night);
   const height = Math.round(elevation);
+  const sky = night ? "night" : sunUp(hour) ? "day" : "lamp";
   // The moon keeps no clock, so the night never states a height.
-  const where = night
-    ? "under the night sky"
-    : sunUp(hour)
-      ? `the sun ${height}° up`
-      : "by the day lamp";
+  const where = {
+    night: "under the night sky",
+    day: `the sun ${height}° up`,
+    lamp: "by the day lamp",
+  }[sky];
   const warm = night ? 0 : Math.min(1, Math.max(0, (50 - elevation) / 36));
   const local = night ? (hour + 12) % 24 : hour;
   const day = (Math.min(17, Math.max(7, local)) - 7) / 10;
@@ -74,5 +81,6 @@ export function hourOf(clock: string, night: boolean): Hour {
     line: `Read at ${clock} local time, ${where}`,
     bearing: Math.round(105 + day * 150),
     day: Math.round(day * 1000) / 1000,
+    sky,
   };
 }

@@ -204,3 +204,24 @@ export function soundingAscents(soundings: readonly Sounding[]): {
     ascents: soundings.map((s) => trackOf(`log-${s.year}`, s.entries, step)),
   };
 }
+
+/**
+ * The bearing the rings are numbered on: clear of the compass points, and
+ * of those left the one farthest from every plotted reading, so a numeral
+ * never sits on a track.
+ */
+export function ringBearing(ascents: readonly Ascent[]): number {
+  const plotted = ascents.flatMap((a) =>
+    a.points.map((p) => bearingOf(p.x, p.y))
+  );
+  let best = 135;
+  let room = -1;
+  for (const b of [135, 45, 225, 315, 112.5, 157.5, 67.5, 22.5]) {
+    const gap = Math.min(180, ...plotted.map((t) => bearingGap(t, b)));
+    if (gap > room) {
+      best = b;
+      room = gap;
+    }
+  }
+  return best;
+}

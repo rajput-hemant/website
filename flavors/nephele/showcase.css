@@ -2004,7 +2004,25 @@
   }
 
   .nf-baro-panel {
+    display: grid;
+    align-content: start;
     min-height: 7rem;
+  }
+
+  /* The fullest months, unseen in the one cell, so on a phone the panel
+     holds the tallest reading and the sheet never grows under the finger. */
+  .nf-baro-panel > div {
+    grid-area: 1 / 1;
+  }
+
+  .nf-baro-ghost {
+    visibility: hidden;
+  }
+
+  @media (width >= 40rem) {
+    .nf-baro-ghost {
+      display: none;
+    }
   }
 
   .nf-baro-when {
@@ -2016,7 +2034,7 @@
     margin-top: 0.5rem;
   }
 
-  .nf-baro-held a {
+  .nf-baro-held :is(a, li > span) {
     display: grid;
     padding-block: 0.4rem;
     border-bottom: 1px solid var(--color-line);
@@ -2963,6 +2981,11 @@
     stroke: #aab6c8;
   }
 
+  /* By the day lamp there is no sun to stand on the rim. */
+  :root[data-nf-hour="lamp"] .nf-pb-sun {
+    display: none;
+  }
+
   .nf-pb-clock {
     font-family: var(--font-sans);
     font-size: 13px;
@@ -3758,6 +3781,11 @@
     opacity: 1;
   }
 
+  /* The trace stays burnt, but nothing glows once the sun is off the glass. */
+  :root[data-nf-hour="lamp"] .nf-sun-today-ember {
+    display: none;
+  }
+
   .nf-sun-range {
     display: grid;
     gap: 0.4rem;
@@ -3817,6 +3845,17 @@
   .nf-sun-list a,
   .nf-sun-title {
     font-size: var(--text-lead);
+  }
+
+  /* A finger's height on a phone; the unseen titles keep the same box. */
+  @media (width < 40rem) {
+    .nf-pb-letters a,
+    .nf-sun-list a,
+    .nf-sun-title {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -3896,7 +3935,8 @@
 
   /* The board's and the register's small figures print at 8pt or larger. */
   .nf-pb-min,
-  .nf-pb-no {
+  .nf-pb-no,
+  .nf-pb-clock {
     font-size: 15px;
   }
 
