@@ -80,6 +80,11 @@ const keptRake = new Map<string, RakeField>();
 const AMPLITUDE = 0.011;
 /** Bite of a passing mouse, and of a held button or a finger. */
 const BITE_HOVER = 0.55;
+/**
+ * The plan's trough shade, as a share of the gravel's tone: enough that the
+ * rows read at every turn, whichever way the turned light runs.
+ */
+const PLAN_CAVITY = 0.32;
 const BITE_PRESS = 1;
 
 const LIGHTING_GLSL = /* glsl */ `
@@ -125,6 +130,7 @@ uniform vec3 uAccent;
 uniform int uActive;
 uniform float uAmp;
 uniform vec2 uWave;
+uniform float uCavity;
 varying vec3 vWorld;
 varying float vDepth;
 
@@ -213,6 +219,10 @@ void main() {
 
   // Close to a stone the gravel lies in its shade.
   color *= mix(0.64, 1.0, smoothstep(-0.005, 0.13, d));
+
+  // The troughs hold a little shade of their own (the plan: its light turns
+  // with the eye, and when it runs along the rows they would go flat).
+  color *= 1.0 - uCavity * (1.0 - h) * (amp / max(uAmp, 1e-6));
 
   // Grains: a fine, fixed speckle, gone before it can alias.
   float grain = hash12(floor(p * 260.0)) - 0.5;
@@ -411,6 +421,7 @@ export function createGardenWorld() {
     uActive: { value: -1 },
     uAmp: { value: AMPLITUDE },
     uWave: { value: new Vector2(0, 1) },
+    uCavity: { value: 0 },
   };
   const gravelMaterial = new ShaderMaterial({
     uniforms,
@@ -518,6 +529,7 @@ export function createGardenWorld() {
     if (pattern === "waves") uniforms.uWave.value.set(WAVE_AMP, WAVE_LENGTH);
     else uniforms.uWave.value.set(0, 1);
     const isPlan = board.view === "plan";
+    uniforms.uCavity.value = isPlan ? PLAN_CAVITY : 0;
     const area = visibleGround(frame);
     let plane: PlaneGeometry;
     if (isPlan) {

@@ -3703,6 +3703,61 @@
     rotate: var(--spin);
   }
 
+  /*
+   * The drawn plan in the live plan's values, so a step-down is a change of
+   * texture and not of tone: rock near black with its faces lit and
+   * weathered, the rows cut as deep as the live gravel's (dark grooves by
+   * moonlight, not bright lines).
+   */
+  .rl-plan-still .rl-stone {
+    fill: light-dark(#262420, #101214);
+  }
+
+  .rl-plan-still .rl-stone-lit {
+    fill: light-dark(#5a564e, #3a4047);
+    opacity: 0.38;
+  }
+
+  /* The weathering, blended into the rock's own tone (its group composites). */
+  .rl-plan-still .rl-stone-weather {
+    mix-blend-mode: overlay;
+    opacity: 0.45;
+  }
+
+  .rl-plan-still .rl-stop-gravel {
+    stop-color: light-dark(
+      color-mix(in srgb, var(--color-gravel) 95%, var(--color-crest)),
+      var(--color-gravel)
+    );
+  }
+
+  .rl-plan-still .rl-ridge {
+    opacity: 0.5;
+  }
+
+  .rl-plan-still .rl-ridge-shade {
+    stroke-width: 3.2;
+    opacity: 0.42;
+  }
+
+  .rl-plan-still .rl-ridge-lit {
+    opacity: 0.55;
+  }
+
+  [data-theme="dark"] .rl-plan-still .rl-ridge {
+    stroke: #1d2126;
+    opacity: 0.4;
+  }
+
+  [data-theme="dark"] .rl-plan-still .rl-ridge-shade {
+    stroke: #101316;
+    opacity: 0.35;
+  }
+
+  [data-theme="dark"] .rl-plan-still .rl-ridge-lit {
+    opacity: 0.3;
+  }
+
   /* The names' layer keeps the stage's middle 70.5%, and turns with the picture. */
   .rl-plan-layer {
     position: absolute;

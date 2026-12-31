@@ -273,6 +273,7 @@ export function StonePlan({
                 focus: shown.rings[picked] ?? null,
               }}
               id="rl-plan-drawn"
+              grain
               className="rl-plan-still"
             />
           </div>

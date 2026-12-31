@@ -11,11 +11,17 @@ import { cn } from "@/flavors/raking/lib/utils";
 export function PlateDrawing({
   drawing,
   id,
+  grain = false,
   className,
 }: {
   drawing: Drawing;
   /** Unique per page: the gradients', filters' and clips' ids. */
   id: string;
+  /**
+   * Weathering on the stones, as the live rock's mottling: a fine noise
+   * laid over every stone at once (the stone plan, seen close).
+   */
+  grain?: boolean;
   className?: string;
 }) {
   const { width, height, horizon, px } = drawing;
@@ -76,6 +82,31 @@ export function PlateDrawing({
             <path d={stone.outline} />
           </clipPath>
         ))}
+        {grain ? (
+          <>
+            <clipPath id={`${id}-rock`}>
+              {drawing.stones.map((stone) => (
+                <path key={stone.index} d={stone.outline} />
+              ))}
+            </clipPath>
+            <filter
+              id={`${id}-grain`}
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency={r(0.11 / px)}
+                numOctaves={3}
+                seed={7}
+              />
+              <feColorMatrix values="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 1" />
+            </filter>
+          </>
+        ) : null}
       </defs>
       {groundTop > 0 ? (
         <rect x="0" y="0" width={width} height={groundTop} className="rl-sky" />
@@ -122,6 +153,17 @@ export function PlateDrawing({
           </g>
         </g>
       ))}
+      {grain ? (
+        <g clipPath={`url(#${id}-rock)`} className="rl-stone-weather">
+          <rect
+            x="0"
+            y="0"
+            width={width}
+            height={height}
+            filter={`url(#${id}-grain)`}
+          />
+        </g>
+      ) : null}
     </svg>
   );
 }

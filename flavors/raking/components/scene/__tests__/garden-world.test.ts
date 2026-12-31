@@ -64,6 +64,17 @@ afterEach(() => {
 const meshes = (root: { children: unknown[] }) =>
   root.children.filter((c) => c instanceof Mesh);
 
+/** The gravel shader's trough shade. */
+const cavity = (root: { children: unknown[] }) => {
+  for (const m of meshes(root)) {
+    if (!(m instanceof Mesh) || !(m.material instanceof ShaderMaterial))
+      continue;
+    const u: unknown = m.material.uniforms.uCavity?.value;
+    if (typeof u === "number") return u;
+  }
+  return null;
+};
+
 describe("the garden world", () => {
   it("attaches, detaches and attaches again, building from nothing each time", () => {
     const subscribe = vi.spyOn(sceneStore, "subscribe");
@@ -245,6 +256,9 @@ describe("the garden world", () => {
     world.frame(camera, 600, 600, 1 / 60);
     expect(camera.fov).toBe(26);
     expect(meshes(world.root)).toHaveLength(2);
+    // The plan's troughs keep a shade of their own, so its rows read at
+    // every turn of its light; a plate's gravel has none.
+    expect(cavity(world.root)).toBeGreaterThan(0);
     expect(camera.position.z).toBeGreaterThan(0);
     expect(Math.abs(camera.position.x)).toBeLessThan(1e-6);
     // The picked stone is ringed.
@@ -258,6 +272,9 @@ describe("the garden world", () => {
     expect(camera.position.x).toBeGreaterThan(partway);
     expect(Math.abs(camera.position.z)).toBeLessThan(1e-3);
     setPlan({ turn: 0, picked: 0 });
+    sceneStore.setState({ board: encodeBoard(sources, -1) });
+    world.frame(camera, 600, 600, 1 / 60);
+    expect(cavity(world.root)).toBe(0);
     world.detach();
   });
 });
