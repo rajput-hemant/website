@@ -28,11 +28,14 @@ export function PosterView({
   route,
   view,
   swapped = false,
+  deferWarp = false,
 }: {
   route: SceneRoute;
   view: PlateView;
   /** Swapped in after load: it fades up (with motion on). */
   swapped?: boolean;
+  /** Serve the warp without its profile, drawn on the client (`LoupeWarp`). */
+  deferWarp?: boolean;
 }) {
   const stretch = view.fit?.stretch ?? 1;
   const form = parseForm(view.form);
@@ -54,17 +57,20 @@ export function PosterView({
             anywhere, the drawn glass shows what lies under it. The warp
             keeps the clear aperture evenly magnified and eases the rim
             down to the plate's own size at the edge, so type carried
-            under the edge is pressed together there, never cut. */}
+            under the edge is pressed together there, never cut. The
+            loupe's box is square (the glass's width both ways): a filter
+            in box units then bends the same across as down in every
+            browser, whatever the glass's stretch. */}
         <div
           className="loupe loupe-warp"
-          data-clear={clipPolygon(form, pose, stretch, CLEAR)}
+          data-clear={clipPolygon(form, pose, stretch, CLEAR, stretch)}
           style={{
-            clipPath: clipPolygon(form, pose, stretch),
+            clipPath: clipPolygon(form, pose, stretch, 1, stretch),
             ...cssVars({
               "--warp": `url(#${warp})`,
               "--warp-carried": `url(#${warp}-carried)`,
               "--glass-w": `${glass * stretch}cqmin`,
-              "--glass-h": `${glass}cqmin`,
+              "--glass-h": `${glass * stretch}cqmin`,
             }),
           }}
         >
@@ -76,11 +82,13 @@ export function PosterView({
         </div>
         <LoupeWarp
           id={warp}
+          stretch={stretch}
+          deferred={deferWarp}
           outline={outlinePoints(form, 1, pose, stretch)
             .filter((_, i) => i % 2 === 0)
             .map(([x, y]): [number, number] => [
               share(0.5 + (x / stretch) * 0.5),
-              share(0.5 - y * 0.5),
+              share(0.5 - (y / stretch) * 0.5),
             ])}
         />
         <span className="poster-caustic" />

@@ -852,6 +852,51 @@ test.describe("lens instruments", () => {
   });
 });
 
+test.describe("lens: what every page carries", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "lens", "Lens only");
+  });
+
+  test("the 404's warp is served without its profile and drawn on hydration", async ({
+    page,
+    isMobile,
+    baseURL,
+  }) => {
+    test.skip(isMobile, "one check is enough");
+    // Every page carries the 404's tree in its data, but not its profile
+    // (the outline stamped as a path; the two small ramps stay).
+    const about = await (
+      await page.request.get(`${baseURL}/f/lens/about`)
+    ).text();
+    expect(about).toContain("%3ClinearGradient");
+    expect(about).not.toContain("%3Cpath id=%22o%22");
+    await page.goto("/no-plate-here");
+    const profile = page.locator(".bench filter[data-warp] [data-profile]");
+    await expect(profile).toHaveAttribute("href", /^data:image\/svg\+xml,/);
+  });
+
+  test("the loupe's box is square, so its bend is the same across and down", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const box = await page.locator(".loupe-warp").first().boundingBox();
+    expect(box).not.toBeNull();
+    expect(Math.abs((box?.width ?? 0) - (box?.height ?? 1))).toBeLessThan(1);
+  });
+
+  test("Projects is served in under 300 KB of HTML", async ({
+    page,
+    isMobile,
+    baseURL,
+  }) => {
+    test.skip(isMobile, "one check is enough");
+    const html = await (
+      await page.request.get(`${baseURL}/f/lens/projects`)
+    ).text();
+    expect(html.length).toBeLessThan(300_000);
+  });
+});
+
 test.describe("lens: the stage on Lab and the path of a note on Ask", () => {
   test.beforeEach(({}, testInfo) => {
     test.skip(editionFromTestInfo(testInfo) !== "lens", "lens only");

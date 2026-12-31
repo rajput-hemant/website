@@ -15,7 +15,9 @@ export const metadata: Metadata = {
  * A 404 as the empty rack: the frame where a plate should stand, nothing in
  * it but the glass turned edge on, and the scale run out to infinity. Every
  * page is listed under it. Unlike the projects rack it never changes with
- * the motion setting, so its layout is final from the first paint.
+ * the motion setting, so its layout is final from the first paint. Every
+ * page carries this tree in its data, so the drawn glass's warp is served
+ * without its profile and drawn on hydration.
  */
 export default function NotFound() {
   return (
@@ -41,6 +43,7 @@ export default function NotFound() {
             <Bench
               route="notfound"
               className="size-full"
+              deferWarp
               plate={pageView({
                 id: "notfound",
                 kicker: "No plate",

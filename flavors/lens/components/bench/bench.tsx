@@ -25,11 +25,17 @@ export function Bench({
   plate,
   plates,
   className,
+  deferWarp = false,
 }: {
   route: SceneRoute;
   plate: PlateView;
   plates?: readonly PlateView[];
   className?: string;
+  /**
+   * Serve the drawn glass's warp without its profile, drawn on hydration:
+   * for the 404, whose bench every page carries in its data.
+   */
+  deferWarp?: boolean;
 }) {
   // Each plate's title is set to sit whole inside its glass on this bench.
   // and its addresses inside the same glass, clear of the title.
@@ -57,7 +63,7 @@ export function Bench({
         base={base}
         {...(shown ? { plates: shown } : {})}
       >
-        <PosterView route={route} view={base} />
+        <PosterView route={route} view={base} deferWarp={deferWarp} />
       </BenchPoster>
       <SceneGate route={route} />
       <GlassGrip />

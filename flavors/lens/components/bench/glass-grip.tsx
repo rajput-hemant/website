@@ -32,6 +32,12 @@ export function GlassGrip() {
     let x = 0;
     let y = 0;
     let carried = false;
+    // A warp served without its profile (the 404's) is drawn now.
+    if (bench.querySelector("[data-profile]:not([href])")) {
+      void import("./carried-warp").then((warps) =>
+        warps.addDeferredProfiles(bench)
+      );
+    }
 
     /** The bench, the glass's home (from the bench's centre) and its size, now. */
     const measure = () => {
@@ -66,9 +72,10 @@ export function GlassGrip() {
       carried = held && (x !== 0 || y !== 0);
       if (!carried) delete bench.dataset.carried;
       else {
-        void import("./carried-warp").then(({ addCarriedWarps }) => {
+        void import("./carried-warp").then((warps) => {
           if (!carried) return;
-          addCarriedWarps(bench);
+          warps.addDeferredProfiles(bench);
+          warps.addCarriedWarps(bench);
           bench.dataset.carried = "";
         });
       }

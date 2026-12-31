@@ -10,7 +10,24 @@ import {
 } from "@/flavors/lens/lib/scene/pose";
 
 const STEPS = 120;
-const f = (n: number) => n.toFixed(4);
+
+/**
+ * A coordinate as short as it can be written and still land within a
+ * thousandth of a radius (a tenth of a pixel on the largest glass): every
+ * plate on Projects carries several outlines of 120 points, twice over
+ * (in the markup and in the page's data).
+ */
+const f = (n: number) => {
+  const r = Math.round(n * 1000) / 1000;
+  return String(r === 0 ? 0 : r).replace(/^(-?)0\./, "$1.");
+};
+
+/** Numbers run together, a space only where no minus sign parts them. */
+const run = (values: readonly string[]) =>
+  values.reduce(
+    (out, v, i) => (i === 0 || v.startsWith("-") ? out + v : `${out} ${v}`),
+    ""
+  );
 const DISTANCE = cameraDistance(GLASS_SHARE, GLASS_FOV);
 
 /**
@@ -35,26 +52,35 @@ export function outlinePoints(
   });
 }
 
-/** The outline as an SVG path, y flipped for the screen. */
-const pathOf = (points: [number, number][]) =>
-  points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("") + "Z";
+/**
+ * An open stretch of outline as an SVG path, y flipped for the screen: a
+ * move to the first point, and every pair after it a line to the next.
+ */
+export const lineOf = (points: readonly [number, number][]) =>
+  points.length === 0
+    ? ""
+    : `M${run(points.flatMap(([x, y]) => [f(x), f(-y)]))}`;
 
-/** An open stretch of outline as an SVG path, y flipped for the screen. */
-const lineOf = (points: [number, number][]) =>
-  points.map(([x, y], i) => `${i ? "L" : "M"}${f(x)} ${f(-y)}`).join("");
+/** The outline as a closed SVG path, y flipped for the screen. */
+export const pathOf = (points: readonly [number, number][]) =>
+  `${lineOf(points)}Z`;
 
 /**
  * The outline as a CSS `polygon()` in percent of its box (`stretch` radii
- * wide, one tall), drawn in to `scale` of itself (the clear aperture, say).
+ * wide, `tall` radii tall), drawn in to `scale` of itself (the clear
+ * aperture, say).
  */
 export function clipPolygon(
   form: Form,
   pose?: Pose,
   stretch = 1,
-  scale = 1
+  scale = 1,
+  tall = 1
 ): string {
   return `polygon(${outlinePoints(form, scale, pose, stretch)
-    .map(([x, y]) => `${f(50 + (x / stretch) * 50)}% ${f(50 - y * 50)}%`)
+    .map(
+      ([x, y]) => `${f(50 + (x / stretch) * 50)}% ${f(50 - (y / tall) * 50)}%`
+    )
     .join(", ")})`;
 }
 
@@ -125,6 +151,7 @@ export function LensDrawing({
       className={className}
     >
       <defs>
+        <path id={`${id}-outline`} d={pathOf(outer)} />
         <linearGradient id={`${id}-light`} x1="0" y1="0" x2="0.7" y2="1">
           <stop
             offset="0"
@@ -160,8 +187,10 @@ export function LensDrawing({
           />
         </radialGradient>
       </defs>
-      <path d={pathOf(outer)} fill={`url(#${id}-rim)`} />
-      <path d={pathOf(outer)} fill={`url(#${id}-light)`} />
+      {/* The outline is written once (unpainted, in the defs) and drawn
+          three times: its rim, its light and, last, its edge. */}
+      <use href={`#${id}-outline`} fill={`url(#${id}-rim)`} />
+      <use href={`#${id}-outline`} fill={`url(#${id}-light)`} />
       {hollow ? (
         <path
           d={pathOf(hollow)}
@@ -170,20 +199,16 @@ export function LensDrawing({
         />
       ) : null}
       {seam ? (
-        <>
-          <path
-            d={pathOf(seam)}
-            style={{ fill: "var(--color-glass-key)" }}
-            fillOpacity="0.08"
-          />
-          <path
-            d={pathOf(seam)}
-            fill="none"
-            style={{ stroke: "var(--color-glass-edge)" }}
-            strokeOpacity="0.5"
-            strokeWidth="0.01"
-          />
-        </>
+        <path
+          d={pathOf(seam)}
+          style={{
+            fill: "var(--color-glass-key)",
+            stroke: "var(--color-glass-edge)",
+          }}
+          fillOpacity="0.08"
+          strokeOpacity="0.5"
+          strokeWidth="0.01"
+        />
       ) : null}
       {rings.map((ring, i) => (
         <path
@@ -230,8 +255,8 @@ export function LensDrawing({
         strokeOpacity="0.45"
         strokeWidth="0.012"
       />
-      <path
-        d={pathOf(outer)}
+      <use
+        href={`#${id}-outline`}
         fill="none"
         style={{ stroke: "var(--color-glass-edge)" }}
         strokeOpacity="0.62"

@@ -24,6 +24,10 @@ import { CLEAR, GLASS_MAG } from "@/flavors/lens/lib/scene/aperture";
  * outline as the poster draws it, so the plate meets itself at the edge.
  */
 
+/** A share of the box to four places, without the leading zero. */
+const short = (v: number) =>
+  String(Math.round(v * 1e4) / 1e4).replace(/^(-?)0\./, "$1.");
+
 /** The rim's profile at `t` of the way from the clear aperture to the edge. */
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -62,26 +66,42 @@ export function profileImage(
 ): string {
   const d =
     outline
-      .map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(4)} ${y.toFixed(4)}`)
+      .map(([x, y], i) => `${i ? "L" : "M"}${short(x)} ${short(y)}`)
       .join("") + "Z";
   const band = (1 - from) / BANDS;
+  // The outline, centred on the box's middle (`c`), is stamped at each
+  // band's scale about that middle.
   const stamps = Array.from({ length: BANDS + 1 }, (_, i) => {
     // From the outline in: band i spans scales 1 - i*band to 1 - (i+1)*band.
+    // The outermost band is white, so the softening blur cannot pull the
+    // profile under 1 at the outline itself, where the plate must meet.
     const k = 1 - i * band;
     const grey =
-      i === BANDS ? 0 : Math.round(smooth(1 - (i + 0.5) / BANDS) * 255);
-    return `<use href="#o" fill="rgb(${grey},${grey},${grey})" transform="translate(.5 .5) scale(${k.toFixed(4)}) translate(-.5 -.5)"/>`;
+      i === BANDS ? 0 : Math.round(smooth(1 - i / (BANDS - 1)) * 255);
+    const hex = grey.toString(16).padStart(2, "0");
+    return `<use href="#c" fill="#${hex}${hex}${hex}" transform="scale(${short(k)})"/>`;
   }).join("");
   return svg(
-    `<defs><path id="o" d="${d}"/><filter id="b" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="${(band * 0.6).toFixed(4)}"/></filter></defs><rect width="1" height="1" fill="#fff"/><g filter="url(#b)">${stamps}</g>`
+    `<defs><path id="o" d="${d}"/><g id="c" transform="translate(-.5 -.5)"><use href="#o"/></g><filter id="b" x="-.1" y="-.1" width="1.2" height="1.2"><feGaussianBlur stdDeviation="${short(band * 0.6)}"/></filter></defs><rect width="1" height="1" fill="#fff"/><g filter="url(#b)"><g transform="translate(.5 .5)">${stamps}</g></g>`
   );
 }
 
 /** How far past the loupe's box the filter may read: the edge reads `GLASS_MAG` out. */
 const REACH = (GLASS_MAG - 1) / 2 + 0.02;
 
-/** The rim's softening, in the loupe's box (about two pixels on a desktop glass). */
+/**
+ * The rim's softening, as a share of the glass's height (about two pixels
+ * on a desktop glass), where the rim presses the plate hardest.
+ */
 const SOFT = 0.003;
+
+/**
+ * How much of the softened copy the rim shows, by the profile: none over
+ * the clear aperture, all of it mid rim, where the plate is pressed
+ * hardest, and none again at the outline, where the plate is at its own
+ * size and must meet the sharp plate beyond the glass in weight.
+ */
+const RIM_SOFT = "0 0.8 1 1 1 0.8 0";
 
 /**
  * Carried, the glass no longer holds the title clear: like the live one,
@@ -100,19 +120,42 @@ export const CARRIED_FROM = 0.6;
 export function LoupeWarp({
   id,
   outline,
+  stretch = 1,
+  deferred = false,
 }: {
   id: string;
-  /** The glass's silhouette in its box, 0 to 1 across and down. */
+  /** The glass's silhouette in its (square) box, 0 to 1 across and down. */
   outline: readonly [number, number][];
+  /** The glass's width over its height: the box is that many heights tall. */
+  stretch?: number;
+  /**
+   * Leave the profile out of the page: the client draws it from the loupe's
+   * outline on hydration (`carried-warp.ts`). For the 404, whose bench is
+   * in every page's data: until then the loupe magnifies evenly to its
+   * edge, as a plain loupe does, with the title well inside it.
+   */
+  deferred?: boolean;
 }) {
   return (
     <svg aria-hidden focusable="false" className="loupe-warp-defs">
-      <WarpFilter id={id} profile={profileImage(outline)} />
+      <WarpFilter
+        id={id}
+        profile={deferred ? null : profileImage(outline)}
+        soft={Math.round((SOFT / stretch) * 1e5) / 1e5}
+      />
     </svg>
   );
 }
 
-function WarpFilter({ id, profile }: { id: string; profile: string }) {
+function WarpFilter({
+  id,
+  profile,
+  soft,
+}: {
+  id: string;
+  profile: string | null;
+  soft: number;
+}) {
   return (
     <filter
       id={id}
@@ -157,7 +200,7 @@ function WarpFilter({ id, profile }: { id: string; profile: string }) {
       />
       <feImage
         data-profile=""
-        href={profile}
+        {...(profile ? { href: profile } : {})}
         x="0"
         y="0"
         width="1"
@@ -190,8 +233,13 @@ function WarpFilter({ id, profile }: { id: string; profile: string }) {
       />
       {/* Across the rim the plate is pressed together, so a stroke read
             there would break into dots: the rim reads a softened copy
-            instead, as much as the profile says, like the live rim's blur. */}
-      <feGaussianBlur in="SourceGraphic" stdDeviation={SOFT} result="soft" />
+            instead, most where it presses hardest, like the live rim's blur. */}
+      <feGaussianBlur
+        data-soft=""
+        in="SourceGraphic"
+        stdDeviation={soft}
+        result="soft"
+      />
       <feDisplacementMap
         in="soft"
         in2="map"
@@ -200,7 +248,10 @@ function WarpFilter({ id, profile }: { id: string; profile: string }) {
         yChannelSelector="G"
         result="pressed"
       />
-      <feColorMatrix in="profile" type="luminanceToAlpha" result="rim" />
+      <feColorMatrix in="profile" type="luminanceToAlpha" result="depth" />
+      <feComponentTransfer in="depth" result="rim">
+        <feFuncA type="table" tableValues={RIM_SOFT} />
+      </feComponentTransfer>
       <feComposite in="pressed" in2="rim" operator="in" result="edge" />
       <feMerge>
         <feMergeNode in="sharp" />
