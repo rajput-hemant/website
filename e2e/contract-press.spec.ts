@@ -484,4 +484,41 @@ test.describe("press edition", () => {
     // Every label starts on the one column, as on the poster.
     expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(1.5);
   });
+  test("the make-ready sheet leaves no drawdown beside an empty cell", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the six-column sheet is md and up");
+    await gotoSettled(page, "/about");
+    const sheet = page.locator(".make-ready > ul");
+    const box = await sheet.boundingBox();
+    if (!box) throw new Error("no make-ready sheet");
+    const cells = await sheet.locator(":scope > li").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { top: Math.round(r.top), right: r.right };
+      })
+    );
+    const rows = new Map<number, number>();
+    for (const c of cells)
+      rows.set(c.top, Math.max(rows.get(c.top) ?? 0, c.right));
+    // Every row, the tins' included, runs out to the sheet's right edge.
+    for (const right of rows.values()) {
+      expect(box.x + box.width - right).toBeLessThan(2);
+    }
+  });
+
+  test("the fountain carries a key per slip, and each slip names its key", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/now");
+    const slips = page.locator("[data-scene-item^='now:']");
+    const n = await slips.count();
+    test.skip(n === 0, "nothing on press");
+    const strip = page.locator(
+      "section[aria-labelledby=current-heading] figure ol li"
+    );
+    await expect(strip).toHaveCount(Math.min(n, 8));
+    await expect(slips.first()).toContainText("key 01");
+  });
 });

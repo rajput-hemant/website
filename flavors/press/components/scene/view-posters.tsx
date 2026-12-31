@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { FOUNTAIN_SPAN, fountainKeys } from "@/flavors/press/lib/fountain";
 
 /**
  * The press views drawn flat: each is its view's poster until the view has
@@ -67,12 +68,15 @@ export function SignaturesPoster({ solid }: { solid: readonly boolean[] }) {
   );
 }
 
+/** Experience: the brayer parked at the axis's first month, as the view rests. */
 export function RollerPoster() {
   return svg(
-    "0 0 400 40",
+    "0 0 400 64",
     <g className={LINE}>
-      <circle className="fill-pink" cx="14" cy="30" r="8" />
-      <path className="fill-none" d="M14 30 4 12" />
+      <path className="fill-none [stroke-width:3]" d="M22 38 8 16" />
+      <circle className="fill-pink" cx="26" cy="42" r="13" />
+      <circle className="fill-ink" cx="26" cy="42" r="2" />
+      <path className="fill-none" d="M0 54.5H400" opacity="0.35" />
     </g>,
     "xMinYMid"
   );
@@ -99,22 +103,39 @@ export function PilePoster({ runs }: { runs: number }) {
   );
 }
 
+/**
+ * Now: the fountain across the row, drawn in boxes so the duct spans the
+ * same share of the slot as the view's and each key stands over its number.
+ */
 export function FountainPoster({ items }: { items: number }) {
-  const level = Math.max(2, Math.min(1, items / 6) * 16);
-  return svg(
-    "0 0 96 48",
-    <g className={LINE}>
-      <rect className="fill-shade" x="8" y="18" width="80" height="22" />
-      <rect
-        className="fill-yellow"
-        x="11"
-        y={40 - level}
-        width="74"
-        height={level - 2}
-      />
-      <path className="fill-ink-soft" d="M30 16l44 4v2l-44-4Z" />
-      <path className="fill-none" d="M10 13l20 3" />
-    </g>
+  const keys = fountainKeys(items);
+  const level = Math.max(0.12, Math.min(1, items / 6));
+  return (
+    <div
+      className="absolute inset-y-[22%] left-1/2 -translate-x-1/2"
+      style={{ width: `${FOUNTAIN_SPAN * 100}%` }}
+    >
+      <div className="absolute inset-x-0 top-[18%] bottom-[20%] border-[1.5px] border-ink bg-shade">
+        <div
+          className="absolute inset-x-[2px] bottom-[2px] bg-yellow"
+          style={{ height: `${(level * 80).toFixed(1)}%` }}
+        />
+      </div>
+      <div
+        className="absolute inset-x-0 top-[8%] grid gap-x-[6px]"
+        style={{ gridTemplateColumns: `repeat(${keys}, minmax(0, 1fr))` }}
+      >
+        {Array.from({ length: keys }, (_, k) => (
+          <span
+            key={k}
+            className="relative h-2 border-[1.5px] border-ink bg-ink-soft"
+          >
+            <span className="absolute -top-1.5 left-1/2 size-2 -translate-x-1/2 rounded-full bg-ink" />
+          </span>
+        ))}
+      </div>
+      <div className="absolute inset-x-0 bottom-0 h-2 rounded-full bg-ink" />
+    </div>
   );
 }
 
