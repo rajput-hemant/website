@@ -63,6 +63,7 @@ export default function LabPage() {
             label={`${labExperiments.length} test ${labExperiments.length === 1 ? "block" : "blocks"} on the bench`}
             hint="Point at a test to lift it · click one to run it"
             stageClassName="aspect-[4/3]"
+            frames={[{ aspect: 4 / 3 }]}
           />
         </div>
         <ul className="grid content-start gap-x-10 gap-y-14 sm:max-lg:grid-cols-2 lg:col-span-5 lg:pt-6">

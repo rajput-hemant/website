@@ -76,6 +76,10 @@ export default async function NowPage() {
             hint="Drag to turn the site"
             className="lg:col-span-7"
             stageClassName="aspect-[16/10] max-sm:aspect-[5/4]"
+            frames={[
+              { aspect: 16 / 10, className: "max-sm:hidden" },
+              { aspect: 5 / 4, className: "sm:hidden" },
+            ]}
           />
         </div>
       </Container>

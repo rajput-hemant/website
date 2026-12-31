@@ -18,6 +18,9 @@ import type { Pose } from "./poses";
  * size. No DOM, no three.js.
  */
 
+/** A board as the helpers below read it: blocks may be a read-only list. */
+type LooseBoard = { blocks: readonly Block[]; site?: Site };
+
 /** Model units, shared with the scene. */
 export const STOREY = 0.3;
 /** The recessed reveal under each storey's slab, so storeys can be counted. */
@@ -71,13 +74,97 @@ export const blockHeight = (b: Pick<Block, "storeys">) => b.storeys * STOREY;
 export const blockFloor = (b: Pick<Block, "base">) =>
   CARD + (b.base ?? 0) * STOREY;
 
+/** Trees on the full 16 by 11 site; a smaller site plants fewer. */
+export const TREES = 6;
+
+/** A seeded jitter in -0.5..0.5, so trees stand where they stood last visit. */
+export const jitter = (k: number) => {
+  const x = Math.sin(k * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x) - 0.5;
+};
+
+/** One dowel tree on the card: where it stands, model units, and its height. */
+export type Tree = { x: number; z: number; h: number };
+
+/**
+ * The site's dowel trees, the scene's and the poster's alike: on bays at
+ * least one clear of every block, spread by a stride, as many as the
+ * site's area allows, a little off the bay grid so they read as planted.
+ * None on the project page's turntable (`none`). Also where the scale
+ * figure stands when no piece is chosen: beside the first tree.
+ */
+export function treesOf(
+  board: LooseBoard,
+  none = false
+): { trees: Tree[]; rest: { x: number; z: number } } {
+  const site = siteOf(board);
+  const blocks = board.blocks;
+  const count = none ? 0 : Math.round((TREES * site.w * site.d) / (16 * 11));
+  const taken = (i: number, j: number) =>
+    blocks.some(
+      (b) =>
+        i >= b.i - 1 && i <= b.i + b.cols && j >= b.j - 1 && j <= b.j + b.rows
+    );
+  const free: [number, number][] = [];
+  for (let j = 1; j < site.d - 1; j += 2)
+    for (let i = 1; i < site.w - 1; i += 3) if (!taken(i, j)) free.push([i, j]);
+  const step = Math.max(1, Math.floor(free.length / Math.max(1, count)));
+  const { w: sw, d: sd } = siteSize(site);
+  const cells = free.filter((_, k) => k % step === 0).slice(0, count);
+  const trees = cells.map(([i, j], k) => ({
+    x: (i + 0.5 + jitter(i * 31 + j) * 0.7) * BAY - sw / 2,
+    z: (j + 0.5 + jitter(j * 17 + i * 3) * 0.7) * BAY - sd / 2,
+    h: 0.3 + ((k * 37) % 10) / 100,
+  }));
+  const [ti, tj] = cells[0] ?? [1, site.d - 2];
+  return {
+    trees,
+    rest: { x: (ti + 1.1) * BAY - sw / 2, z: (tj + 0.6) * BAY - sd / 2 },
+  };
+}
+
+/**
+ * Half the scale figure's outline (1.8 m at 1:100, 0.18 units), mirrored:
+ * feet, legs, hips, arms, shoulders, neck. The head is a circle on top.
+ */
+export const FIGURE_HALF: readonly (readonly [number, number])[] = [
+  [0.004, 0],
+  [0.013, 0],
+  [0.012, 0.085],
+  [0.019, 0.088],
+  [0.02, 0.1],
+  [0.021, 0.14],
+  [0.016, 0.152],
+  [0.005, 0.154],
+  [0.004, 0.158],
+];
+/** The figure's head: centre height and radius, model units. */
+export const FIGURE_HEAD = { y: 0.168, r: 0.011 };
+
+/** Where the scale figure stands: by the chosen piece's south-east corner, or at rest. */
+export function figureAt(
+  board: LooseBoard & Pick<Board, "focus">,
+  rest: { x: number; z: number }
+) {
+  const site = siteOf(board);
+  const near = board.focus
+    ? board.blocks.find((b) => b.id === board.focus)
+    : undefined;
+  if (!near) return rest;
+  const c = blockCenter(near, site);
+  return {
+    x: c.x + (near.cols * BAY) / 2 + 0.14,
+    z: c.z + (near.rows * BAY) / 2 + 0.08,
+  };
+}
+
 /**
  * What the camera fits for a board: the plinth's eight corners and the
  * site's footprint raised to the tallest roof plus room for its pins. An
  * empty site fits the plinth and a low band over it.
  */
 export function boundsOf(
-  board: Pick<Board, "blocks" | "site">,
+  board: LooseBoard,
   /** Fit this block with room round it instead (a dolly to one piece). */
   dolly: string | null = null
 ): V3[] {
@@ -92,17 +179,19 @@ export function boundsOf(
     const w = ((near.cols + 2 * pad) * BAY) / 2;
     const d = ((near.rows + 2 * pad) * BAY) / 2;
     const top = blockFloor(near) + blockHeight(near) + LIFT + PIN_ROOM * 1.6;
-    // The frame also reaches the plinth's edge on the piece's nearer side
-    // (and its foot), so the piece is seen standing on its site, the
-    // model's edge in view, never a crop of card with no edge to read it
-    // by; and it never runs past the plinth into the empty room.
+    // The frame also takes in the whole quarter of the plinth the piece
+    // stands in (and its foot): the nearer corner with both its edges out
+    // to the plinth's middle, so the piece is seen standing on its corner
+    // of the site and the plinth's edges leave the stage only half way
+    // along, never just past the corner. It never runs past the plinth
+    // into the empty room.
     const plinth = plinthOf(site);
     const hw = plinth.w / 2;
     const hd = plinth.d / 2;
-    const x0 = Math.max(-hw, c.x < 0 ? Math.min(c.x - w, -hw) : c.x - w);
-    const x1 = Math.min(hw, c.x < 0 ? c.x + w : Math.max(c.x + w, hw));
-    const z0 = Math.max(-hd, c.z < 0 ? Math.min(c.z - d, -hd) : c.z - d);
-    const z1 = Math.min(hd, c.z < 0 ? c.z + d : Math.max(c.z + d, hd));
+    const x0 = Math.max(-hw, Math.min(c.x - w, c.x < 0 ? -hw : 0));
+    const x1 = Math.min(hw, Math.max(c.x + w, c.x < 0 ? 0 : hw));
+    const z0 = Math.max(-hd, Math.min(c.z - d, c.z < 0 ? -hd : 0));
+    const z1 = Math.min(hd, Math.max(c.z + d, c.z < 0 ? 0 : hd));
     const points: V3[] = [];
     for (const x of [x0, x1])
       for (const z of [z0, z1])
@@ -129,6 +218,21 @@ export function boundsOf(
   return points;
 }
 
+/**
+ * The pieces a page lights while the rest stand back as foam: on Now, the
+ * pieces under revision (the basswood frames still going up), so the
+ * month's work reads against a ghosted site. Null where nothing is set
+ * back (another page, or nothing going up this month).
+ */
+export function litOf(
+  board: Pick<LooseBoard, "blocks">,
+  route: string
+): ReadonlySet<string> | null {
+  if (route !== "now") return null;
+  const going = board.blocks.filter((b) => b.material === "wood");
+  return going.length > 0 ? new Set(going.map((b) => b.id)) : null;
+}
+
 /** How far the guided move swings the plinth toward a chosen piece, radians at most. */
 const SWING = 0.38;
 
@@ -138,11 +242,7 @@ const SWING = 0.38;
  * the near side of the site and shows its long face, as a guide turns a
  * model to the piece under discussion.
  */
-export function focusYaw(
-  board: Pick<Board, "blocks" | "site">,
-  yaw: number,
-  dolly: string | null
-) {
+export function focusYaw(board: LooseBoard, yaw: number, dolly: string | null) {
   const near = dolly ? board.blocks.find((b) => b.id === dolly) : undefined;
   if (!near) return yaw;
   const site = siteOf(board);
@@ -186,6 +286,19 @@ export type Drawing = {
   base: string;
   /** The site's centre on the stage, where the night lamp's pool falls. */
   centre: { x: number; y: number; rx: number; ry: number };
+  /** The dowel trees: each stem as a path and its crown's centre and radius, far first. */
+  trees: { stem: string; x: number; y: number; r: number }[];
+  /** The scale figure cut from grey card, as a polygon, and its head. */
+  figure: { body: string; head: { x: number; y: number; r: number } };
+  /**
+   * Where the section's labels stand on the cut face, as the scene places
+   * them: beside each storey band (ground first), and over the cut's top
+   * edge. Null when no plane cuts the page's piece.
+   */
+  cutMarks: {
+    storeys: { x: number; y: number }[];
+    top: { x: number; y: number };
+  } | null;
 };
 
 const f = (n: number) => n.toFixed(1);
@@ -206,6 +319,8 @@ export function drawModel(
     dolly = null,
     cut = null,
     built = Number.POSITIVE_INFINITY,
+    bare = false,
+    lit = null,
   }: {
     /** Fit the camera to this piece and its neighbours, as the index's dolly does. */
     dolly?: string | null;
@@ -213,6 +328,10 @@ export function drawModel(
     cut?: number | null;
     /** Storeys standing: a block whose base is at or above this is drawn as planned, in dashes. */
     built?: number;
+    /** No trees on the card (the project page's turntable). */
+    bare?: boolean;
+    /** Only these pieces in their material; the rest ghosted (`litOf`). */
+    lit?: ReadonlySet<string> | null;
   } = {}
 ): Drawing {
   const site = siteOf(board);
@@ -364,7 +483,7 @@ export function drawModel(
   const standing = (b: Board["blocks"][number]) => (b.base ?? 0) < built;
   const chosen = dolly ? board.blocks.find((b) => b.id === dolly) : undefined;
   const isGhost = (b: Board["blocks"][number]) =>
-    !!chosen && b.id !== chosen.id;
+    chosen ? b.id !== chosen.id : !!lit && !lit.has(b.id);
   let base = "";
   if (chosen) {
     const c = blockCenter(chosen, site);
@@ -539,6 +658,75 @@ export function drawModel(
       };
     });
 
+  // Trees and the scale figure, placed as the scene places them.
+  const { trees: planted, rest } = treesOf(board, bare);
+  const trees = planted
+    .map((t) => {
+      const foot = project({ x: t.x, y: CARD, z: t.z });
+      const top = project({ x: t.x, y: CARD + t.h, z: t.z });
+      const crown = project({ x: t.x, y: CARD + t.h + 0.06, z: t.z });
+      const edge = project({ x: t.x + 0.12, y: CARD + t.h + 0.06, z: t.z });
+      return {
+        depth: foot.depth,
+        stem: `M${f(foot.x)} ${f(foot.y)}L${f(top.x)} ${f(top.y)}`,
+        x: crown.x,
+        y: crown.y,
+        r: Math.hypot(edge.x - crown.x, edge.y - crown.y),
+      };
+    })
+    .sort((a, b) => b.depth - a.depth)
+    .map(({ stem, x, y, r }) => ({ stem, x, y, r }));
+  const stand = figureAt(board, rest);
+  const silhouette = [
+    ...FIGURE_HALF.map(([x, y]): readonly [number, number] => [-x, y]),
+    ...[...FIGURE_HALF].reverse(),
+  ];
+  const figurePoints = silhouette
+    .map(([x, y]) => project({ x: stand.x + x, y: CARD + y, z: stand.z }))
+    .map((p) => `${f(p.x)},${f(p.y)}`)
+    .join(" ");
+  const headAt = project({ x: stand.x, y: CARD + FIGURE_HEAD.y, z: stand.z });
+  const headEdge = project({
+    x: stand.x + FIGURE_HEAD.r,
+    y: CARD + FIGURE_HEAD.y,
+    z: stand.z,
+  });
+  const figure = {
+    body: figurePoints,
+    head: {
+      x: headAt.x,
+      y: headAt.y,
+      r: Math.hypot(headEdge.x - headAt.x, headEdge.y - headAt.y),
+    },
+  };
+
+  // The section's labels, where the scene pins them on the cut face.
+  const focus = board.blocks.find((b) => b.id === board.focus);
+  let cutMarks: Drawing["cutMarks"] = null;
+  if (focus && cut !== null) {
+    const c = blockCenter(focus, site);
+    const d = (focus.rows * BAY) / 2;
+    const floor = blockFloor(focus);
+    cutMarks = {
+      storeys: Array.from({ length: focus.storeys }, (_, k) => {
+        const p = project({
+          x: cut,
+          y: floor + (k + 0.5) * STOREY,
+          z: c.z + d,
+        });
+        return { x: p.x, y: p.y };
+      }),
+      top: (() => {
+        const p = project({
+          x: cut,
+          y: floor + blockHeight(focus) + 0.04,
+          z: c.z,
+        });
+        return { x: p.x, y: p.y };
+      })(),
+    };
+  }
+
   const mid = project({ x: 0, y: CARD, z: 0 });
   const east = project({ x: hw, y: CARD, z: 0 });
   const south = project({ x: 0, y: CARD, z: hd });
@@ -554,5 +742,8 @@ export function drawModel(
     blocks,
     base,
     centre: { x: mid.x, y: mid.y, rx, ry },
+    trees,
+    figure,
+    cutMarks,
   };
 }

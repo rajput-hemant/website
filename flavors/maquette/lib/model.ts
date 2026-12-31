@@ -469,8 +469,10 @@ const TABLE_ACROSS = 5;
 /**
  * A review table: things of one size set out in rows on a site cut to fit
  * them, a bay of card between each, first at the north-west corner, as
- * cards are pinned to a model at a crit. An empty table is a small bare
- * site. Items past what the full 16 by 11 site takes are left off.
+ * cards are pinned to a model at a crit. The site is only as big as its
+ * rows and a bay round them, so a table of one is a small base; an empty
+ * table is a bare base the size of one item. Items past what the full 16
+ * by 11 site takes are left off.
  */
 export function tableBoard(
   items: readonly TableItem[],
@@ -485,9 +487,11 @@ export function tableBoard(
   const shown = items.slice(0, across * deep);
   const perRow = Math.max(1, Math.min(across, shown.length));
   const lines = Math.max(1, Math.ceil(shown.length / perRow));
+  // A bay of card round the row at least, never more: one test block (or
+  // the one blank card) stands on a small base, not alone on a wide one.
   const site = {
-    w: Math.max(6, perRow * (cols + 1) + 1),
-    d: Math.max(4, lines * (rows + 1) + 1),
+    w: Math.max(cols + 2, perRow * (cols + 1) + 1),
+    d: Math.max(rows + 2, lines * (rows + 1) + 1),
   };
   // Centred across a site wider than the row (an empty or near-empty table).
   const left = Math.floor((site.w - (perRow * (cols + 1) + 1)) / 2);
