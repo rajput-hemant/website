@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { setPrefs, usePrefs } from "@/flavors/ringdown/lib/prefs-store";
+import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
 /**
@@ -9,7 +10,9 @@ import { cn } from "@/flavors/ringdown/lib/utils";
  * heard: a two-way key, Silent and Heard, wired to the site's own sound
  * preference (off until the visitor turns it on, as in Customize), so the
  * quiet default stays and the sound is offered where it means something.
- * One switch (`aria-pressed`), named for what it does; never printed.
+ * Turning it to Heard strikes the reference fork once, so the visitor
+ * hears that it works. One switch (`aria-pressed`), named "Sound"; never
+ * printed.
  */
 export function SoundKey({ className }: { className?: string }) {
   const { sound } = usePrefs();
@@ -17,7 +20,11 @@ export function SoundKey({ className }: { className?: string }) {
     <button
       type="button"
       aria-pressed={sound}
-      onClick={() => setPrefs({ sound: !sound })}
+      aria-label="Sound"
+      onClick={() => {
+        setPrefs({ sound: !sound });
+        if (!sound) hear((m) => m.strikeFork([1, 1], true));
+      }}
       data-print="hide"
       data-sound-key
       className={cn("rd-sound-key", className)}
@@ -33,14 +40,21 @@ export function SoundKey({ className }: { className?: string }) {
         <path d="M12 5.5a3.5 3.5 0 0 1 0 5" className="rd-sound-ring" />
         <path d="M14.5 3.5a6.5 6.5 0 0 1 0 9" className="rd-sound-ring" />
       </svg>
-      <span className="sr-only">Sound: </span>
-      <span className="rd-sound-way" data-on={sound ? undefined : ""}>
+      <span
+        aria-hidden
+        className="rd-sound-way"
+        data-on={sound ? undefined : ""}
+      >
         Silent
       </span>
       <span aria-hidden className="rd-sound-slash">
         /
       </span>
-      <span className="rd-sound-way" data-on={sound ? "" : undefined}>
+      <span
+        aria-hidden
+        className="rd-sound-way"
+        data-on={sound ? "" : undefined}
+      >
         Heard
       </span>
     </button>

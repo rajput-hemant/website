@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { SoundKey } from "@/flavors/ringdown/components/sound/sound-key";
 import {
   balanceAngle,
   DIVISIONS,
@@ -365,6 +366,7 @@ export function LetterBalance({
       </div>
       <figcaption id="balance-caption" className="rd-bal-caption">
         <span className="label">Fig. 8. The letter balance</span>
+        <SoundKey />
         <span className="rd-bal-read" aria-live="polite">
           {letter ? (
             <>

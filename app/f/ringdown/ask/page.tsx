@@ -88,6 +88,7 @@ export default async function AskPage() {
         >
           <section
             id="start"
+            data-print="hide"
             aria-label="Ask a question"
             className="rd-letters-compose scroll-mt-8"
           >
@@ -100,14 +101,17 @@ export default async function AskPage() {
             />
             <ModerationStrip className="mt-8" />
           </section>
-          <section aria-labelledby="requests-heading" className="mt-16">
+          <section
+            aria-labelledby="requests-heading"
+            className="mt-16 print:mt-0"
+          >
             <h2 id="requests-heading" className="rd-letters-h2">
               Letters received
               {total > 0 ? (
                 <span className="ml-3 label">{total} in the book</span>
               ) : null}
             </h2>
-            <div className="mt-8">
+            <div className="mt-8 print:mt-2">
               <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
               <Feed threads={items} startNumber={total} />
               <Pagination page={1} pageCount={pageCount} className="mt-10" />

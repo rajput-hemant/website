@@ -1232,11 +1232,13 @@ test.describe("Ringdown: one cabinet, heard", () => {
     await gotoSettled(page, "/resume");
     const key = page
       .locator("#forks-caption")
-      .getByRole("button", { name: /Sound/ });
+      .getByRole("button", { name: "Sound", exact: true });
     await expect(key).toHaveAttribute("aria-pressed", "false");
     await key.click();
     await expect(key).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("html")).toHaveAttribute("data-sound", "on");
+    // Turning it on strikes the reference fork once.
+    await expect.poll(() => heard(page)).toContain(880);
     await page
       .getByRole("button", { name: /^Strike the Frontend fork/ })
       .click();
@@ -1247,6 +1249,17 @@ test.describe("Ringdown: one cabinet, heard", () => {
     await expect(page.locator("html")).toHaveAttribute("data-sound", "off");
     await page.emulateMedia({ media: "print" });
     await expect(key).toBeHidden();
+  });
+
+  test("every instrument that sounds carries the sound key", async ({
+    page,
+  }) => {
+    for (const path of ["/about", "/work", "/ask"]) {
+      await gotoSettled(page, path);
+      await expect(
+        page.getByRole("button", { name: "Sound", exact: true })
+      ).toHaveCount(1);
+    }
   });
 
   test("with sound on, a fork rings against the reference at the pair's ratio", async ({

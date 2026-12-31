@@ -2208,6 +2208,25 @@
     stroke-width: 0.6px;
   }
 
+  /* At night the live metal is lit paler than the token, so the drawn is. */
+  [data-theme="dark"] .rd-drawn-brass,
+  [data-theme="dark"] .rd-drawn-brass .rd-drawn-turn {
+    fill: color-mix(in srgb, white 22%, var(--color-eng-brass));
+  }
+
+  [data-theme="dark"] .rd-drawn .rd-drawn-lit {
+    fill: color-mix(in srgb, white 40%, var(--color-eng-brass));
+  }
+
+  [data-theme="dark"] .rd-drawn .rd-drawn-dark {
+    fill: color-mix(in srgb, white 10%, var(--color-eng-brass));
+  }
+
+  [data-theme="dark"] .rd-drawn-steel.rd-drawn-lit,
+  [data-theme="dark"] .rd-drawn-steel .rd-drawn-lit {
+    fill: color-mix(in srgb, white 30%, var(--color-eng-steel));
+  }
+
   .rd-drawn-bracket g path,
   .rd-drawn-shade path {
     stroke: none;
@@ -2288,13 +2307,32 @@
     width: 3px;
     translate: -50% 0;
     background: var(--color-eng-steel);
-    /* Its shadow on the card, down and to the right along the lamp, as
-       the bob's (pendulum-drawing.ts, onCard). */
     box-shadow:
       inset 1px 0 0 var(--color-eng-line),
-      inset -1px 0 0 var(--color-eng-line),
-      1.32rem 0.27rem 0 -0.5px
-        color-mix(in srgb, var(--color-eng-hatch) 45%, transparent);
+      inset -1px 0 0 var(--color-eng-line);
+  }
+
+  /* Its shadow on the card, down and to the right along the lamp, as the
+     bob's (pendulum-drawing.ts, onCard), and crossed like it. */
+  .rd-tuning-rod::after {
+    content: "";
+    position: absolute;
+    left: 1.32rem;
+    top: 0.27rem;
+    width: 5px;
+    height: 100%;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        var(--color-eng-hatch) 0 0.75px,
+        transparent 0.75px 0.32rem
+      ),
+      repeating-linear-gradient(
+        -45deg,
+        var(--color-eng-hatch) 0 0.75px,
+        transparent 0.75px 0.32rem
+      );
+    opacity: 0.5;
   }
 
   .rd-tuning-bob {
@@ -5230,6 +5268,20 @@
     display: none;
   }
 
+  /* Ask on one sheet: the book's head, balance and letters close up. */
+  .rd-letters {
+    padding-top: 0;
+  }
+
+  .rd-letters-spine {
+    padding-bottom: 0.75rem;
+  }
+
+  .rd-letters-figure,
+  .rd-letters-leaves {
+    margin-top: 1rem;
+  }
+
   /* At 6 cm the numerals print at 8pt or more. */
   .rd-bal-numeral,
   .rd-bal-unit {
@@ -5254,7 +5306,7 @@
     min-height: 2.75rem;
     padding: 0 0.75rem 0 0.5rem;
     border: 1px solid var(--color-line);
-    border-radius: 999px;
+    border-radius: 0;
     font-family: var(--font-display);
     font-style: italic;
     font-size: 0.9375rem;
@@ -5296,10 +5348,7 @@
   }
 
   .rd-sound-way[data-on] {
-    color: var(--color-accent);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.2em;
+    color: var(--color-ink);
   }
 
   .rd-sound-slash {

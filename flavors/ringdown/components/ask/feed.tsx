@@ -13,7 +13,7 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="bg-raise px-6 py-12 text-center ring-1 ring-line">
+      <div className="break-inside-avoid bg-raise px-6 py-12 text-center ring-1 ring-line print:py-3">
         <p className="text-[1.625rem] leading-tight font-medium tracking-[-0.03em]">
           No letters yet.
         </p>
@@ -23,7 +23,7 @@ export function Feed({
         </p>
         <a
           href="#start"
-          className="mt-6 inline-flex min-h-11 items-center font-medium underline decoration-accent decoration-2 underline-offset-[0.3em]"
+          className="mt-6 inline-flex min-h-11 items-center font-medium underline decoration-accent decoration-2 underline-offset-[0.3em] print:hidden"
         >
           Ask a question
         </a>

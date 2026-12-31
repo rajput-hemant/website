@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { SoundKey } from "@/flavors/ringdown/components/sound/sound-key";
 import {
   bobsFor,
   DRIVE_DEG,
@@ -398,6 +399,7 @@ export function SympatheticPendulums({
       </div>
       <figcaption id="sym-caption" className="rd-sym-caption">
         <span className="label">Fig. 5. The weights in sympathy</span>
+        <SoundKey />
         <span className="rd-sym-read" aria-live="polite">
           <em>{current.company}</em> set swinging.{" "}
           {loudBob && loudResponse ? (

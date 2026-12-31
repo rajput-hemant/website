@@ -8,6 +8,7 @@ import {
   DrawnBracket,
 } from "@/flavors/ringdown/components/particulars/pendulum-drawn";
 import { LazySceneLoader } from "@/flavors/ringdown/components/scene/lazy-scene-loader";
+import { SoundKey } from "@/flavors/ringdown/components/sound/sound-key";
 import { struckGroup } from "@/flavors/ringdown/lib/harmonograph/cabinet";
 import {
   bobAt,
@@ -294,6 +295,7 @@ export function TuningPendulum({
         <label htmlFor={id} className="label">
           Fig. 4. The bob, set at {current?.title}
         </label>
+        <SoundKey />
         <input
           id={id}
           {...inputProps}
