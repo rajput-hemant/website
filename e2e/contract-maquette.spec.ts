@@ -331,6 +331,20 @@ test.describe("the maquette's smaller rooms", () => {
     }
   });
 
+  test("the server's poster draws what the live scene does: pins, trees, the figure and the project's cut", async ({
+    page,
+  }) => {
+    // The HTML as served, before any script: the poster is the first paint.
+    const home = await (await page.request.get("/")).text();
+    expect(home).toContain("m-flock");
+    expect(home).toContain("m-figure");
+    expect(home).toContain("data-mq-pin");
+    const project = await (
+      await page.request.get("/projects/infinitunes")
+    ).text();
+    expect(project).toContain("data-mq-cut-face");
+  });
+
   test("now does not scroll sideways on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await gotoSettled(page, "/now");

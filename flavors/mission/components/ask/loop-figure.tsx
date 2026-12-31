@@ -44,16 +44,54 @@ export function legAfter(at: number, key: string): number | null {
 const STATION = { x: 64, y: 214 };
 const CREW = { x: 252, y: 62 };
 const UP = `M${STATION.x} ${STATION.y - 14} C 70 120, 150 56, ${CREW.x - 18} ${CREW.y + 4}`;
-const DOWN = `M${CREW.x + 4} ${CREW.y + 18} C 268 140, 196 214, ${STATION.x + 22} ${STATION.y - 4}`;
+const DOWN_FROM = { x: CREW.x + 4, y: CREW.y + 18 };
+const DOWN_C1 = { x: 268, y: 140 };
+const DOWN_C2 = { x: 196, y: 214 };
+const DOWN_TO = { x: STATION.x + 22, y: STATION.y - 4 };
+const DOWN = `M${DOWN_FROM.x} ${DOWN_FROM.y} C ${DOWN_C1.x} ${DOWN_C1.y}, ${DOWN_C2.x} ${DOWN_C2.y}, ${DOWN_TO.x} ${DOWN_TO.y}`;
+/** The widest release ring, for its pulse. */
+const RING = `M${STATION.x - 58} ${STATION.y + 6} A 58 58 0 0 1 ${STATION.x + 58} ${STATION.y + 6}`;
+const PULSE: Record<LegId, string> = {
+  transmit: UP,
+  answer: DOWN,
+  release: RING,
+};
+
+/** The most blips drawn on the downlink; more read as a count beside them. */
+const MAX_BLIPS = 12;
+
+/** A point `t` (0 to 1) along the downlink's curve. */
+function onDown(t: number) {
+  const u = 1 - t;
+  const at = (a: number, b: number, c: number, d: number) =>
+    u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+  return {
+    x: at(DOWN_FROM.x, DOWN_C1.x, DOWN_C2.x, DOWN_TO.x),
+    y: at(DOWN_FROM.y, DOWN_C1.y, DOWN_C2.y, DOWN_TO.y),
+  };
+}
+
+/**
+ * Where the transcripts wait on the downlink: one blip each, up to
+ * {@link MAX_BLIPS}, spaced from the crew end toward the ground.
+ */
+export function blipsFor(total: number) {
+  const n = Math.max(0, Math.min(MAX_BLIPS, Math.floor(total)));
+  return Array.from({ length: n }, (_, i) =>
+    onDown(0.14 + (0.62 * i) / Math.max(1, MAX_BLIPS - 1))
+  );
+}
 
 /**
  * Fig. 1 on Ask: the loop itself, ground station to crew and back, in place
  * of a globe. Pick a leg (the three buttons, one tab stop, arrows, Home and
  * End; or point at a leg on the drawing) and it lights while its step of
- * Procedure 7-A reads under it. Sending a transmission runs a signal up the
- * uplink (motion on; a CSS pulse, no frame loop) and lights Transmit. The
- * count is the page's own. Decorative drawing; the buttons and the readout
- * carry everything.
+ * Procedure 7-A reads under it, and one quiet signal runs along it.
+ * Sending a transmission runs a signal up the uplink and lights Transmit.
+ * The signals are CSS (motion on only), no frame loop. The transcripts on
+ * the loop wait on the downlink as blips, one each (a count past twelve);
+ * the count is the page's own. Decorative drawing; the buttons and the
+ * readout carry everything.
  */
 export function LoopFigure({
   total,
@@ -64,7 +102,17 @@ export function LoopFigure({
   className?: string;
 }) {
   const [at, setAt] = React.useState(0);
-  const [sent, setSent] = React.useState(0);
+  // The signal on the loop: which leg it runs and a key to restart it.
+  const [pulse, setPulse] = React.useState<{ leg: LegId; n: number } | null>(
+    null
+  );
+  const choose = (i: number) => {
+    if (i === at) return;
+    setAt(i);
+    const id = LEGS[i]?.id;
+    if (id) setPulse((p) => ({ leg: id, n: (p?.n ?? 0) + 1 }));
+  };
+  const blips = blipsFor(total);
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const leg = LEGS[at] ?? TRANSMIT;
 
@@ -73,7 +121,7 @@ export function LoopFigure({
       onSceneEvent((event) => {
         if (event.type !== "ask:sent") return;
         setAt(0);
-        setSent((n) => n + 1);
+        setPulse((p) => ({ leg: "transmit", n: (p?.n ?? 0) + 1 }));
       }),
     []
   );
@@ -82,7 +130,7 @@ export function LoopFigure({
     const next = legAfter(at, e.key);
     if (next === null) return;
     e.preventDefault();
-    setAt(next);
+    choose(next);
     refs.current[next]?.focus();
   };
 
@@ -128,8 +176,8 @@ export function LoopFigure({
             <path
               d={`M${STATION.x - 70} ${STATION.y + 20} L${STATION.x + 70} ${STATION.y + 20}`}
               className="loop-hit"
-              onPointerEnter={() => setAt(2)}
-              onClick={() => setAt(2)}
+              onPointerEnter={() => choose(2)}
+              onClick={() => choose(2)}
             />
           </g>
           {/* Answer: the downlink, crew to ground. */}
@@ -138,8 +186,8 @@ export function LoopFigure({
             <path
               d={DOWN}
               className="loop-hit"
-              onPointerEnter={() => setAt(1)}
-              onClick={() => setAt(1)}
+              onPointerEnter={() => choose(1)}
+              onClick={() => choose(1)}
             />
           </g>
           {/* Transmit: the uplink, ground to crew. */}
@@ -148,14 +196,26 @@ export function LoopFigure({
             <path
               d={UP}
               className="loop-hit"
-              onPointerEnter={() => setAt(0)}
-              onClick={() => setAt(0)}
+              onPointerEnter={() => choose(0)}
+              onClick={() => choose(0)}
             />
           </g>
-          {sent > 0 ? (
+          {/* The transcripts on the loop, waiting on the downlink. */}
+          <g data-blips={blips.length} className="fill-ink-soft">
+            {blips.map((b, i) => (
+              <circle key={i} cx={b.x.toFixed(1)} cy={b.y.toFixed(1)} r="2.6" />
+            ))}
+          </g>
+          {total > MAX_BLIPS ? (
+            <text x="214" y="166" className="loop-tag">
+              +{total - MAX_BLIPS}
+            </text>
+          ) : null}
+          {pulse ? (
             <path
-              key={sent}
-              d={UP}
+              key={pulse.n}
+              data-pulse={pulse.leg}
+              d={PULSE[pulse.leg]}
               pathLength={100}
               className="loop-pulse"
               fill="none"
@@ -206,7 +266,7 @@ export function LoopFigure({
             role="radio"
             aria-checked={i === at}
             tabIndex={i === at ? 0 : -1}
-            onClick={() => setAt(i)}
+            onClick={() => choose(i)}
             className={cn(
               "min-h-11 bg-ground px-2 label",
               i === at ? "bg-ink text-ground" : "text-ink fine:hover:bg-panel"

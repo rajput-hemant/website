@@ -315,6 +315,17 @@
     fill: var(--color-shade);
   }
 
+  /* The poster's dowel trees' flocked crowns and the grey card scale figure. */
+  .m-flock {
+    fill: var(--color-scene-flock);
+    stroke: color-mix(in oklab, var(--color-scene-flock), black 18%);
+    stroke-width: 0.6;
+  }
+
+  .m-figure {
+    fill: var(--color-scene-grey);
+  }
+
   /* An open frame's shadow: its columns and slab edges, as lines. */
   .m-shade-line {
     stroke: var(--color-shade);

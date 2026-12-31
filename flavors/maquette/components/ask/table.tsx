@@ -61,6 +61,7 @@ export function AskTable({
         }
         hint="Point at a card to lift it · click one to read it"
         stageClassName="aspect-[4/3]"
+        frames={[{ aspect: 4 / 3 }]}
         legend={
           <p className="flex flex-wrap gap-x-4 gap-y-1 num">
             <span>

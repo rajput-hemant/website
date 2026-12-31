@@ -91,6 +91,21 @@ test.describe("timetable: the network", () => {
     await expect(stops.last()).toHaveAttribute("aria-current", "location");
   });
 
+  test("stops are named for their part in the ride, and the calling points light as the text names them", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects/infinitunes");
+    const strip = page.getByRole("navigation", { name: "Stops on this page" });
+    const names = await strip.getByRole("link").allTextContents();
+    for (const name of names) expect(name).not.toContain("…");
+    const calling = page.locator("[data-calling]");
+    await expect(calling.locator("li[data-called]")).toHaveCount(0);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const stops = await calling.locator("li").count();
+    await expect(calling.locator("li[data-called]")).toHaveCount(stops);
+    await expect(calling.locator("li[data-now]")).toHaveCount(1);
+  });
+
   test("the end of the line changes to the next project", async ({ page }) => {
     await gotoSettled(page, "/projects/infinitunes");
     const others = page.getByRole("navigation", { name: "Other departures" });
@@ -142,5 +157,33 @@ test.describe("timetable: the map's caption", () => {
     const point = page.getByText("Point at or tab to a station for its card.");
     await expect(isMobile ? tap : point).toBeVisible();
     await expect(isMobile ? point : tap).toBeHidden();
+  });
+});
+
+test.describe("timetable: the phone indicator", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      !isMobile || editionFromTestInfo(testInfo) !== "timetable",
+      "runs on the timetable phone project"
+    );
+  });
+
+  test("hangs below the name at full width, clear of the platform beam", async ({
+    page,
+  }) => {
+    for (const path of ["/projects", "/work", "/no-such-platform"]) {
+      await gotoSettled(page, path);
+      const h1 = await page.locator("h1").boundingBox();
+      const slot = await page
+        .locator("[data-canopy] [data-scene-slot]")
+        .first()
+        .boundingBox();
+      const main = await page.locator("main").boundingBox();
+      expect(h1 && slot && main).toBeTruthy();
+      if (h1 && slot && main) {
+        expect(slot.y).toBeGreaterThan(h1.y + h1.height);
+        expect(slot.width).toBeGreaterThan(main.width * 0.8);
+      }
+    }
   });
 });

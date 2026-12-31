@@ -65,7 +65,7 @@ export default async function AboutPage() {
         scene="about"
       />
 
-      <Container className="mt-section">
+      <Container className="mt-[clamp(2.5rem,1.5rem+2.5vw,3.5rem)]">
         <h2 className="sr-only">The ticket</h2>
         <Ticket
           number={`${site.initials}-${first?.slice(0, 4) ?? "0000"}-0${skills.length}${education.length}`}

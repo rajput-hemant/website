@@ -62,6 +62,7 @@ export default async function NowPage() {
         id="position"
         kicker="You are here"
         title="Service status"
+        className="mt-[clamp(2.5rem,1.5rem+2.5vw,3.5rem)]"
       >
         <div
           data-dark-surface

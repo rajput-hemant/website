@@ -36,7 +36,9 @@ export const poses: Record<SceneRoute, Pose> = {
   work: { yaw: -0.18, pitch: 0.7, caption: "Phasing model, one slab per role" },
   lab: { yaw: 0.3, pitch: 0.55, caption: "Test massing" },
   about: { yaw: 0.35, pitch: 0.45, caption: "The studio's model" },
-  now: { yaw: -0.3, pitch: 0.58, caption: "Current revision" },
+  // Looked down on, as a revision is checked on the table: steeper and
+  // squarer than the site model on home and Projects.
+  now: { yaw: 0.12, pitch: 0.92, caption: "Current revision" },
   ask: { yaw: 0.2, pitch: 0.6, caption: "Comment cards pinned to the model" },
   resume: { yaw: -0.2, pitch: 0.5, caption: "The model as built" },
   notfound: { yaw: 0.5, pitch: 0.52, caption: "Site cleared" },

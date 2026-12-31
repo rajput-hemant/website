@@ -2,6 +2,10 @@
 
 import * as React from "react";
 import { ScenePoster } from "@/flavors/maquette/components/site/scene-poster";
+import { setCut } from "@/flavors/maquette/lib/model-store";
+import { cutStop } from "@/flavors/maquette/lib/section";
+
+import { CUT_FRAMES, CutCallout } from "./cut-callout";
 
 const SectionCut = React.lazy(() =>
   import("./section-cut").then((m) => ({ default: m.SectionCut }))
@@ -22,12 +26,35 @@ const CutStrip = React.lazy(() =>
  * hidden, so without script the placeholder is all there is.
  */
 export function LazySectionCut(props: React.ComponentProps<typeof SectionCut>) {
+  // The page opens with the plane at the first section's stop, as the
+  // section's own progress sets it: the server draws it there, and the
+  // store takes it before the first paint after hydration, so neither
+  // the poster nor the scene starts whole and then jumps.
+  const count = props.sectionIds.length;
+  const open = count > 0 ? cutStop(0, count) : 1;
+  React.useLayoutEffect(() => setCut(open), [open]);
   return (
     <React.Suspense
       fallback={
         <div aria-hidden className="grid gap-4">
           <div className="relative aspect-[16/11] w-full max-sm:aspect-[6/5]">
-            <ScenePoster route="project" board={props.board} />
+            <ScenePoster
+              route="project"
+              board={props.board}
+              frames={CUT_FRAMES}
+              openCut={open}
+              cutLabels={{
+                years: props.years,
+                callout: (
+                  <CutCallout
+                    cut={open}
+                    tools={props.tools}
+                    cols={props.cols}
+                    rows={props.rows}
+                  />
+                ),
+              }}
+            />
           </div>
           <div className="h-[8.5rem]" />
         </div>

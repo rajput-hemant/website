@@ -169,6 +169,10 @@ export function PhasingModel({
           label="The career as one building, a storey per role"
           hint="Drag to turn the building · turn the dial to move the sun"
           stageClassName="aspect-[5/4] max-sm:aspect-square"
+          frames={[
+            { aspect: 5 / 4, className: "max-sm:hidden" },
+            { aspect: 1, className: "sm:hidden" },
+          ]}
         />
         <div data-print="hide" className="mt-4">
           <SunDial />

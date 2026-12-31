@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LosTrace } from "@/flavors/mission/components/site/los-trace";
 import { Page } from "@/flavors/mission/components/site/page";
 import { SceneSlot } from "@/flavors/mission/components/site/scene-slot";
 import { Container } from "@/flavors/mission/components/ui/container";
@@ -14,7 +15,11 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-/** A 404 as loss of signal: the globe turned away, with every section of the plan listed. */
+/**
+ * A 404 as loss of signal: the globe turned away, with every section of the
+ * plan listed. On a phone, where the globe comes after the list, the
+ * downlink's trace losing lock is the first screen's figure.
+ */
 export default async function NotFound() {
   const [experience, projects] = await Promise.all([
     getExperience(),
@@ -33,6 +38,7 @@ export default async function NotFound() {
           <p className="mt-7 max-w-[36ch] text-lead font-medium text-ink-soft">
             There is no page here. Every section of the flight plan is below.
           </p>
+          <LosTrace className="mt-8 lg:hidden" />
           <nav aria-label="Sections" className="mt-10">
             <ul className="grid border-t-2 border-ink sm:grid-cols-2 sm:gap-x-6">
               {sections.map((section) => (

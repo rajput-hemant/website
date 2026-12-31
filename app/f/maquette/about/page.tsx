@@ -131,6 +131,10 @@ export default async function AboutPage() {
               label={`${skills.length} sample boards on the bench, each as tall as its skills`}
               hint="Point at a board to lift it · click one to find it"
               stageClassName="aspect-[21/9] max-sm:aspect-[4/3]"
+              frames={[
+                { aspect: 21 / 9, className: "max-sm:hidden" },
+                { aspect: 4 / 3, className: "sm:hidden" },
+              ]}
             />
           </div>
           <ul className="mq-bench mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">

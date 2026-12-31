@@ -62,7 +62,7 @@ export default async function AskPage() {
           as="section"
           id="start"
           aria-label="Ask a question"
-          className="mt-section"
+          className="mt-[clamp(2.5rem,1.5rem+2.5vw,3.5rem)]"
         >
           <div className="grid gap-8 lg:grid-cols-12 lg:items-start">
             {/* The ticket window: the booth's sign with the "now serving"

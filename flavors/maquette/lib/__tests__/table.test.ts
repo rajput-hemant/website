@@ -46,14 +46,14 @@ describe("tableBoard", () => {
     expect(over.site).toEqual({ w: SITE_W, d: SITE_D });
   });
 
-  it("centres a few test blocks and keeps an empty table small", () => {
+  it("sets one test block on a base cut to it and keeps an empty table small", () => {
     const tests = tableBoard(cards(1), { cols: 3, rows: 2 });
-    expect(tests.site).toEqual({ w: 6, d: 4 });
+    expect(tests.site).toEqual({ w: 5, d: 4 });
     expect(tests.blocks[0]).toMatchObject({ i: 1, j: 1 });
     expect(tableBoard([], { cols: 2, rows: 1 })).toEqual({
       blocks: [],
       focus: null,
-      site: { w: 6, d: 4 },
+      site: { w: 4, d: 3 },
     });
   });
 
