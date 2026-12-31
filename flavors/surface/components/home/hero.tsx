@@ -64,7 +64,7 @@ export async function Hero({
       </div>
 
       <div className="flex flex-col justify-between gap-6 pt-2 max-lg:contents lg:col-span-7 lg:pt-3">
-        <h1 className="-ml-[0.04em] max-w-[14ch] text-[clamp(2.5rem,min(0.9rem+4.6vw,7.2svh),5.5rem)] leading-[0.9] tracking-[-0.02em] text-balance max-lg:order-1">
+        <h1 className="-ml-[0.04em] max-w-[7.125em] text-[clamp(2.5rem,min(0.9rem+4.6vw,7.2svh),5.5rem)] leading-[0.9] tracking-[-0.02em] text-balance max-lg:order-1">
           {profile.headline}
         </h1>
         <div className="max-lg:order-3">

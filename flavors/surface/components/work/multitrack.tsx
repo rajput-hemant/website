@@ -78,7 +78,7 @@ export function Multitrack({
             const clip = tape.clips[i];
             if (!clip) return null;
             return (
-              <li key={role.id}>
+              <li key={role.id} className="print:break-inside-avoid">
                 <Link
                   href={hrefFor(role)}
                   data-knob-mirror={detents ? i : undefined}
@@ -94,10 +94,10 @@ export function Multitrack({
                       T{i + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className="block truncate font-display text-[0.9375rem] leading-tight tracking-[0.02em]">
+                      <span className="block truncate font-display text-[0.9375rem] leading-tight tracking-[0.02em] print:overflow-visible print:whitespace-normal">
                         {role.company}
                       </span>
-                      <span className="block truncate text-[0.75rem] leading-snug text-lcd-ink-2 group-data-[knob-active]:text-lcd-ink">
+                      <span className="block truncate text-[0.75rem] leading-snug text-lcd-ink-2 group-data-[knob-active]:text-lcd-ink print:overflow-visible print:whitespace-normal">
                         {role.title}
                       </span>
                     </span>

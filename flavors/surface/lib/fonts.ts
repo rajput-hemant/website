@@ -21,6 +21,8 @@ const doto = Doto({
   weight: "800",
   display: "swap",
   preload: false,
+  /* styles.css matches it to a monospace instead of Arial. */
+  adjustFontFallback: false,
   variable: "--font-doto",
 });
 

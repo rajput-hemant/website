@@ -65,9 +65,13 @@ export default async function ProjectsPage() {
           className="max-sm:hidden lg:justify-end"
         />
         {/* On a phone the key is a fold, so the console starts higher. */}
-        <details className="sm:hidden">
-          <summary className="legend flex min-h-6 w-fit cursor-pointer items-center gap-1.5">
+        <details className="group sm:hidden">
+          <summary className="legend flex min-h-8 w-fit min-w-11 cursor-pointer list-none items-center gap-1.5 pr-3 [&::-webkit-details-marker]:hidden">
             Key
+            <span aria-hidden className="text-[1rem] leading-none">
+              <span className="group-open:hidden">+</span>
+              <span className="hidden group-open:inline">−</span>
+            </span>
           </summary>
           <LampKey span={span} meter={METER} className="mt-3" />
         </details>

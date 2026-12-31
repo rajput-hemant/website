@@ -189,3 +189,10 @@ Theme (grey, black or auto), motion, 3D parts (auto, low or off), sound and numb
 ## Print
 
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
+
+## Late faces and paper
+
+`styles.css` declares stand-in faces ("Surface ... Fit") over the common
+Arial-metric and monospace names, so a late web font moves nothing where Arial
+is missing; the lab poster's word has its own (`poster-word`). The work tracks
+print every role title in full.
