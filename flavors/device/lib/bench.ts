@@ -28,13 +28,43 @@ export function benchFrames(titles: readonly string[]): BenchFrame[] {
   return [...titles.map((title, i) => frame(i, title)), frame(null, "")];
 }
 
-/** Where each board's slot sits along the logic board, in drawing units. */
+/**
+ * The bench in the unit's own three-quarter view, as the poster draws the
+ * unit: the board's plan (x along its length, y toward the front, in
+ * drawing units) and a height z, to the drawing's x and y. The long edge
+ * climbs to the right and the board recedes up and to the left, so its
+ * top, its front edge and its left end show, as the unit's do.
+ */
+export const BENCH_AXES = {
+  x: [0.96, -0.22],
+  y: [0.3, 0.6],
+} satisfies Record<"x" | "y", [number, number]>;
+
+/** A point on the bench, plan x and y and height z, as drawing x and y. */
+export function benchPoint(x: number, y: number, z = 0): [number, number] {
+  return [
+    Math.round((x * BENCH_AXES.x[0] + y * BENCH_AXES.y[0]) * 10) / 10,
+    Math.round((x * BENCH_AXES.x[1] + y * BENCH_AXES.y[1] - z) * 10) / 10,
+  ];
+}
+
+/** The SVG transform that lays flat plan drawing onto the board's top. */
+export const BENCH_TOP = `matrix(${BENCH_AXES.x[0]} ${BENCH_AXES.x[1]} ${BENCH_AXES.y[0]} ${BENCH_AXES.y[1]} 0 0)`;
+
+/** The fewest slots the board is drawn with: a bench, even with one board. */
+export const SLOTS_MIN = 3;
+
+/**
+ * Where each slot sits along the logic board's back edge, in plan units:
+ * one per board, and never fewer than `SLOTS_MIN`, the spare ones empty.
+ */
 export function slotsFor(count: number): { x: number; w: number }[] {
-  const from = 420;
-  const to = 580;
-  const gap = 12;
-  const w = Math.min(140, (to - from - gap * (count - 1)) / Math.max(1, count));
-  return Array.from({ length: count }, (_, i) => ({
+  const n = Math.max(SLOTS_MIN, count);
+  const from = 196;
+  const to = 572;
+  const gap = 14;
+  const w = (to - from - gap * (n - 1)) / n;
+  return Array.from({ length: n }, (_, i) => ({
     x: Math.round((from + i * (w + gap)) * 10) / 10,
     w: Math.round(w * 10) / 10,
   }));

@@ -735,12 +735,21 @@ test.describe("device: the lab's logic board and the desk's printer", () => {
     await expect(board).toHaveAttribute("aria-pressed", "false");
     await expect(bench).not.toHaveAttribute("data-powered", "");
     await expect(bench).toContainText("no board seated");
+    // Pulled, the board's screen goes dark; seated, it shows the poster.
+    const screen = bench.locator("[data-bench-screen]");
+    await expect(screen).not.toHaveAttribute("data-on", "");
+    await expect(screen).toContainText("No signal");
     await board.focus();
     await page.keyboard.press("Enter");
     await expect(board).toHaveAttribute("aria-pressed", "true");
+    await expect(screen).toHaveAttribute("data-on", "");
     await expect(
       bench.getByRole("link", { name: /Run EVT-01/ })
     ).toHaveAttribute("href", /\/lab\//);
+    // The bench is the index: its board says it once, beside the drawing.
+    await expect(
+      page.getByRole("link", { name: /Signature field/ })
+    ).toHaveCount(0);
     await page.emulateMedia({ media: "print" });
     await expect(bench).toBeHidden();
   });

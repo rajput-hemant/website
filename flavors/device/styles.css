@@ -1403,6 +1403,43 @@
     touch-action: manipulation;
   }
 
+  /*
+   * The bench's screen: the seated board's poster in a dark bezel, gone to
+   * a dim "No signal" when the board is pulled.
+   */
+  .bench-screen {
+    position: relative;
+    padding: 0.5rem;
+    border-radius: 12px;
+    background: var(--color-glass);
+    box-shadow:
+      inset 0 0 0 1px
+        color-mix(in srgb, var(--color-scene-edge) 60%, transparent),
+      0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+  }
+
+  .bench-screen-picture {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 6px;
+    transition:
+      opacity var(--duration-ui) var(--ease-out),
+      filter var(--duration-ui) var(--ease-out);
+  }
+
+  .bench-screen:not([data-on]) .bench-screen-picture {
+    opacity: 0.18;
+    filter: grayscale(1);
+  }
+
+  .bench-screen-off {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--color-dot);
+  }
+
   .bench-hit:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;

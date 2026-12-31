@@ -18,11 +18,13 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The prototype bench: the unit's logic board with each experiment a
- * daughterboard in a slot on its edge, seated to power it (`LogicBench`),
- * then every experiment as an engineering board on the cutting mat, tagged
- * with its EVT number and a status LED. Each runs on its own page; the
- * index shows static posters only.
+ * The prototype bench: the unit's logic board, drawn in the unit's own
+ * three-quarter view, with each experiment a daughterboard standing in a
+ * slot on its back edge, seated to power it (`LogicBench`); the seated
+ * board's screen beside it carries its poster, description, tags and the
+ * way in, so the bench is the index. On paper every experiment is listed
+ * as an engineering board, tagged with its EVT number and a status LED.
+ * Each runs on its own page; the index shows static posters only.
  */
 export default function LabPage() {
   return (
@@ -54,18 +56,24 @@ export default function LabPage() {
             </p>
           </header>
           <LogicBench
-            boards={labExperiments.map((experiment) => ({
-              slug: experiment.slug,
-              title: experiment.title,
-              status: labStatusLabels[experiment.status],
-              live: experiment.status === "live",
-              year: experiment.year,
-              tags: experiment.tags,
-            }))}
+            boards={labExperiments.map((experiment) => {
+              const Poster = posters[experiment.slug];
+              return {
+                slug: experiment.slug,
+                title: experiment.title,
+                description: experiment.description,
+                status: labStatusLabels[experiment.status],
+                live: experiment.status === "live",
+                year: experiment.year,
+                tags: experiment.tags,
+                poster: <Poster />,
+              };
+            })}
             frames={benchFrames(labExperiments.map((e) => e.title))}
             slots={slotsFor(labExperiments.length)}
           />
-          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {/* On paper, where the bench is not printed: every board, listed. */}
+          <ul className="mt-10 hidden gap-6 print:grid print:grid-cols-2">
             {labExperiments.map((experiment, i) => {
               const Poster = posters[experiment.slug];
               const live = experiment.status === "live";
