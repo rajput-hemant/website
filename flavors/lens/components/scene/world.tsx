@@ -231,7 +231,12 @@ function createWorld(tier: 1 | 2) {
     target = parseGlass(plateEl?.dataset.plateGlass);
     goalStretch = parseStretch(plateEl?.dataset.plateStretch);
     glass.uniforms.uKind.value = parseKind(plateEl?.dataset.plateKind);
-    if (!motionOn()) stretch = goalStretch;
+    // The first plate is taken as it stands: the poster already shows the
+    // glass at this stretch, and easing out to it from round cost seconds
+    // of slow frames on a weak GPU before the scene could sleep. Later
+    // plates (a hovered slide) still ease.
+    if (!motionOn() || !stretchSet) stretch = goalStretch;
+    stretchSet = true;
     if (!plate.titleBox(host, plateEl, TEXT_PAD, glass.uniforms.uText.value)) {
       glass.uniforms.uText.value.set(2, 2, -2, -2);
     }
@@ -261,6 +266,7 @@ function createWorld(tier: 1 | 2) {
   /* The glass's sideways stretch: a long title gets a bar of glass. */
   let stretch = 1;
   let goalStretch = 1;
+  let stretchSet = false;
 
   const goal: Pose = { yaw: 0, pitch: 0, roll: 0 };
   const now: Pose = { ...base };
@@ -285,7 +291,10 @@ function createWorld(tier: 1 | 2) {
       busy = true;
     }
 
-    const moving = motionOn();
+    // Behind an open dialog's blurred backdrop every frame costs the blur
+    // too, and nobody is watching the glass: whatever is easing lands at
+    // once, so the scene sleeps in a frame instead of easing for seconds.
+    const moving = motionOn() && !document.querySelector("[role='dialog']");
     const nextStretch = moving
       ? approach(stretch, goalStretch, 0.12, dt)
       : goalStretch;

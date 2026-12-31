@@ -8,11 +8,16 @@ const clamp = (v: number) => Math.min(1, Math.max(-1, v));
 
 /**
  * The pointer anywhere on the page, relative to the bench: the glass leans
- * toward it. Mouse and pen only; a finger is scrolling, not pointing.
+ * toward it. Mouse and pen only; a finger is scrolling, not pointing; and
+ * not over an open dialog.
  */
 function bindLean(host: HTMLElement) {
   const move = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
+    // With a dialog open (the command menu, Customize) the glass is behind a
+    // blurred backdrop: leaning it would redraw the scene, and the blur
+    // over it, on every move, for nothing anyone can see.
+    if (document.querySelector("[role='dialog']")) return;
     const r = host.getBoundingClientRect();
     input.px = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2));
     input.py = clamp(-(e.clientY - (r.top + r.height / 2)) / (innerHeight / 2));
