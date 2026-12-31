@@ -2067,12 +2067,7 @@
     align-items: center;
     gap: 0.4rem;
     min-height: 2.75rem;
-    color: var(--color-soft);
     cursor: pointer;
-  }
-
-  .eq-chime-sound:hover {
-    color: var(--color-ink);
   }
 
   .eq-chime-sound-mark {
@@ -2185,6 +2180,11 @@
     break-after: avoid;
   }
 
+  /* A year in the day book is short: keep it with its entries. */
+  .eq-ledger > section {
+    break-inside: avoid;
+  }
+
   /* The chime prints small beside the heading, so the line still starts on the first sheet. */
   .eq-chime {
     zoom: 0.6;
@@ -2200,6 +2200,41 @@
     background: white !important;
     border: 0.75pt solid black;
     box-shadow: none !important;
+  }
+}
+
+/*
+ * Lab hangs side by side on paper as it does on a wide wall: one sheet. The
+ * toy takes the wider column, so its tags stay above 8pt. A page too narrow
+ * for that (a phone's print preview) keeps the two stacked.
+ */
+@media print and (width >= 40rem) {
+  .eq-rail-pair {
+    max-width: none;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 1rem 1.5rem;
+    align-items: start;
+  }
+
+  .eq-rail-pair > .eq-rail-picture {
+    grid-row: span 2;
+  }
+
+  .eq-rail-pair > .eq-shelf-note {
+    grid-column: 2;
+  }
+
+  .eq-rail-pair > .eq-shelf {
+    padding-top: 0;
+  }
+
+  .eq-rail-pair .eq-shelf-board {
+    padding-inline: 0;
+  }
+
+  /* In the drawing's own units: A4 scales it to about two thirds. */
+  .eq-rail-pair .eq-rocker-tag {
+    font-size: 18px;
   }
 }
 

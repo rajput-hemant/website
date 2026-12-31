@@ -670,6 +670,55 @@ test.describe("equipoise: the small objects (ask, lab, now)", () => {
     );
   });
 
+  test("with motion reduced a chime tube rings on every press", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/now");
+    const tube = page.getByRole("button", { name: /^Ring 02:/ });
+    for (let press = 0; press < 3; press += 1) {
+      await tube.click();
+      await expect(tube).toHaveAttribute("data-rung", "");
+      await expect(tube).not.toHaveAttribute("data-rung");
+    }
+  });
+
+  test("a mouse passing over the chime after a press is not heard", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "a finger drawn across is heard");
+    await page.addInitScript(() => {
+      const Osc = window.OscillatorNode;
+      window.OscillatorNode = class extends Osc {
+        constructor(context: BaseAudioContext, options?: OscillatorOptions) {
+          super(context, options);
+          const root = document.documentElement;
+          root.dataset.notes = String(Number(root.dataset.notes ?? 0) + 1);
+        }
+      };
+    });
+    await gotoSettled(page, "/now");
+    const html = page.locator("html");
+    if ((await html.getAttribute("data-sound")) !== "on") {
+      await page.getByRole("switch", { name: "Sound" }).click();
+    }
+    await page.getByRole("button", { name: /^Ring 01:/ }).click();
+    await expect(html).toHaveAttribute("data-notes", /[1-9]/);
+    const box = await page.locator(".eq-chime").boundingBox();
+    if (!box) throw new Error("no chime");
+    const run = async () => {
+      await page.mouse.move(box.x + 2, box.y + 70, { steps: 12 });
+      await page.mouse.move(box.x + box.width - 2, box.y + 70, { steps: 12 });
+    };
+    await run();
+    await page.waitForTimeout(300);
+    await html.evaluate((el) => el.removeAttribute("data-notes"));
+    await run();
+    await page.waitForTimeout(1000);
+    await expect(html).not.toHaveAttribute("data-notes");
+  });
+
   test("the chime's sound switch shows and sets the visitor's sound", async ({
     page,
   }) => {

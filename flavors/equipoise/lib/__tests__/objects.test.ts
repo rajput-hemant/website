@@ -8,6 +8,7 @@ import {
   LONGEST,
   NOTES,
   PITCH,
+  rest,
   SHORTEST,
   stepChime,
   strike,
@@ -298,6 +299,14 @@ describe("the wind chime", () => {
     expect(strike(state, 0, 1, 1)).not.toBeNull();
     expect(strike(state, 0, 1, 1)).toBeNull();
     expect(strike(state, 9, 1, 1)).toBeNull();
+  });
+
+  it("rings again at once after a rest, with no step between", () => {
+    const state = chimeState(tubes(lines));
+    expect(strike(state, 0, 1, 1)).not.toBeNull();
+    rest(state);
+    expect(state.swings.every((s) => s.velocity === 0)).toBe(true);
+    expect(strike(state, 0, 1, 1)).not.toBeNull();
   });
 
   it("finds the tube a stroke crossed, and its direction", () => {

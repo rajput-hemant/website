@@ -48,8 +48,11 @@ export default async function NowPage() {
             <div className="self-end lg:col-span-6 lg:col-start-7">
               <div className="flex items-end gap-y-6 max-sm:flex-col max-sm:items-start">
                 {count > 0 ? (
-                  <div className="shrink-0 px-16 max-sm:order-last max-sm:self-center">
+                  <div className="flex shrink-0 flex-col items-center px-16 max-sm:order-last max-sm:self-center">
                     <Chime lines={now.items.map((item) => item.text)} />
+                    <p className="mt-2" data-print="hide">
+                      <ChimeSound />
+                    </p>
                   </div>
                 ) : null}
                 <div>
@@ -67,8 +70,9 @@ export default async function NowPage() {
                       <span data-print="hide">
                         {" "}
                         <span className="hidden fine:inline">
-                          Run the pointer across it, or press a tube, to ring
-                          it.
+                          Press a tube, or draw the pointer across with the
+                          button held, to ring it; just passing over only sets
+                          it swinging.
                         </span>
                         <span className="fine:hidden">
                           Run a finger across it, or tap a tube, to ring it.
@@ -78,11 +82,6 @@ export default async function NowPage() {
                           Its sheet on the line swings with it.
                         </span>
                       </span>
-                    </p>
-                  ) : null}
-                  {count > 0 ? (
-                    <p className="mt-2" data-print="hide">
-                      <ChimeSound />
                     </p>
                   ) : null}
                 </div>

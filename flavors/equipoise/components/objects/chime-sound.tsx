@@ -16,7 +16,7 @@ export function ChimeSound() {
       role="switch"
       aria-checked={sound}
       data-voice="none"
-      className="eq-chime-sound label"
+      className="eq-chime-sound label text-ink"
       onClick={() => setPrefs({ sound: !sound })}
     >
       <span aria-hidden className="eq-chime-sound-mark" />

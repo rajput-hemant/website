@@ -131,6 +131,16 @@ export function strike(
 }
 
 /**
+ * Stops every tube where it hangs and lets each ring again at once: what a
+ * strike leaves behind with motion off, where no step runs to count the
+ * gap between two rings.
+ */
+export function rest(state: ChimeState): void {
+  for (const swing of state.swings) swing.velocity = 0;
+  state.since.fill(RING_GAP);
+}
+
+/**
  * One fixed step: every tube swings, neighbours that meet exchange their
  * speed at the contact (and ring), and a tube that is still snaps to rest.
  * Returns what rang, and whether anything still moves.

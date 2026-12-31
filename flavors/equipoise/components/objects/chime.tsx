@@ -6,6 +6,7 @@ import {
   crossed,
   LONGEST,
   PITCH,
+  rest,
   stepChime,
   strike,
   TUBE,
@@ -51,7 +52,7 @@ export function Chime({ lines }: { lines: readonly string[] }) {
   const stateRef = React.useRef(chimeState(list));
   const host = React.useRef<HTMLDivElement>(null);
   const turn = React.useRef(1);
-  // Heard: the row was set going by a deliberate strike, until it rests.
+  // Heard: the last strike on the row was deliberate, until the row rests.
   const heard = React.useRef(false);
 
   const width = (list.length - 1) * PITCH + 2 * SIDE;
@@ -112,14 +113,16 @@ export function Chime({ lines }: { lines: readonly string[] }) {
   const hit = React.useCallback(
     (index: number, dir: number, strength: number, deliberate: boolean) => {
       const state = stateRef.current;
-      if (deliberate) heard.current = true;
+      // The latest strike says whether the row is heard: a passing mouse
+      // silences it, its own strike and every knock after.
+      heard.current = deliberate;
       const rang = strike(state, index, dir, strength);
       if (rang) ring(rang);
       if (motionOn()) wake();
-      else
-        state.swings.forEach((swing) => {
-          swing.velocity = 0;
-        });
+      else {
+        rest(state);
+        heard.current = false;
+      }
     },
     [ring, wake]
   );
