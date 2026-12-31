@@ -1749,13 +1749,29 @@
   @media (width >= 64rem) {
     .eq-rail-pair {
       max-width: none;
-      grid-template-columns: minmax(0, 32rem) minmax(0, 22rem);
+      grid-template-columns: minmax(0, 36rem) minmax(0, 22rem);
       align-items: start;
     }
 
-    /* The still keeps its column; the shelf's note stands under the toy. */
-    .eq-rail-pair > .eq-rail-picture {
+    /*
+     * The still keeps its column, the pair's whole height, and hangs at
+     * its foot: its cords run from the rail as long as that takes, so its
+     * label ends level with the shelf's note and no wall is left blank
+     * under it. The shelf's note stands under the toy.
+     */
+    .eq-rail-pair > .eq-rail-bay {
       grid-row: span 2;
+      align-self: stretch;
+    }
+
+    .eq-rail-pair > .eq-rail-bay > .eq-cords {
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      flex: 1 0 2.75rem;
+      height: auto;
+      margin: -2.75rem 0.75rem 0;
     }
 
     .eq-rail-pair > .eq-shelf-note {
@@ -1766,13 +1782,19 @@
     }
   }
 
+  .eq-rail-bay,
   .eq-rail-picture,
   .eq-shelf {
     position: relative;
   }
 
+  .eq-rail-bay {
+    display: flex;
+    flex-direction: column;
+  }
+
   /* Cords measured from the rail: the li's top padding is their length. */
-  .eq-rail-picture > .eq-cords,
+  .eq-rail-bay > .eq-cords,
   .eq-shelf > .eq-cords {
     top: -2.75rem;
   }
@@ -1995,6 +2017,15 @@
     stroke-dasharray: 2 2;
   }
 
+  /* Where the first weight will sit: a ring of the pan's own ink, dashed. */
+  .eq-scale-slot {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1;
+    stroke-dasharray: 1.6 1.6;
+    opacity: 0.75;
+  }
+
   .eq-scale-count {
     font: 600 12px var(--font-sans);
     fill: var(--color-ink);
@@ -2082,6 +2113,78 @@
     background: var(--color-paint-red);
   }
 
+  /*
+   * Now's head: the title, the chime and the copy. On a phone the chime
+   * hangs under the copy; from 40rem beside it; from 64rem it has the
+   * wall between the title and the copy to itself, hung from the top of
+   * the wall on a long cord and drawn larger, an instrument and not an
+   * icon.
+   */
+  .eq-now-head {
+    display: grid;
+    grid-template-areas: "title" "copy" "chime";
+    gap: 1.5rem 3rem;
+  }
+
+  .eq-now-title {
+    grid-area: title;
+  }
+
+  .eq-now-copy {
+    grid-area: copy;
+    align-self: end;
+  }
+
+  .eq-now-chime {
+    grid-area: chime;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-self: center;
+  }
+
+  @media (width >= 40rem) {
+    .eq-now-head {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: "title title" "chime copy";
+      row-gap: 1rem;
+    }
+
+    .eq-now-chime {
+      align-self: end;
+      padding-inline: 4rem;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .eq-now-head {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 5fr);
+      grid-template-areas: "title chime copy";
+    }
+
+    /* The wall's own top padding, taken back so the cord starts at the top. */
+    .eq-now-chime {
+      align-self: start;
+      margin-top: calc(-1 * clamp(2rem, 1.5rem + 2.5vw, 4.5rem));
+      padding: 1rem 0 0;
+    }
+
+    .eq-now-chime::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 1px;
+      height: 1rem;
+      background: var(--color-scene-ink);
+    }
+
+    .eq-now-chime .eq-chime {
+      zoom: 1.5;
+    }
+  }
+
   /* The wind chime: steel tubes hung in a row from a bar. */
   .eq-chime {
     position: relative;
@@ -2120,6 +2223,17 @@
     height: var(--len);
   }
 
+  /* Each tube's string from the bar. */
+  .eq-chime-hook::before {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: -0.5px;
+    width: 1px;
+    height: 5px;
+    background: var(--color-scene-ink);
+  }
+
   .eq-chime-tube {
     position: absolute;
     top: 0;
@@ -2139,8 +2253,12 @@
       #a29e95 58%,
       #4e4b46
     );
-    box-shadow: 0.25rem 0.35rem 0.5rem -0.3rem
-      color-mix(in srgb, var(--color-scene-shadow) 55%, transparent);
+    /* Its shadow on the wall behind, as the mobile's sheets cast theirs. */
+    box-shadow:
+      0.25rem 0.35rem 0.5rem -0.3rem
+        color-mix(in srgb, var(--color-scene-shadow) 55%, transparent),
+      0.6rem 0.9rem 0.9rem -0.45rem
+        color-mix(in srgb, var(--color-scene-shadow) 30%, transparent);
     cursor: pointer;
   }
 
@@ -2216,7 +2334,7 @@
     align-items: start;
   }
 
-  .eq-rail-pair > .eq-rail-picture {
+  .eq-rail-pair > .eq-rail-bay {
     grid-row: span 2;
   }
 

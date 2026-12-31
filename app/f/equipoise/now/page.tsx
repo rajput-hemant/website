@@ -40,52 +40,47 @@ export default async function NowPage() {
     <Page>
       <div className="eq-wall">
         <div className="mx-auto max-w-[96rem] px-gutter pt-[clamp(2rem,1.5rem+2.5vw,4.5rem)]">
-          <div className="grid gap-x-12 gap-y-4 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+          <div className="eq-now-head">
+            <div className="eq-now-title">
               <p className="label">In the studio · the drying line</p>
               <h1 className="mt-5 text-title">{page.title}</h1>
             </div>
-            <div className="self-end lg:col-span-6 lg:col-start-7">
-              <div className="flex items-end gap-y-6 max-sm:flex-col max-sm:items-start">
-                {count > 0 ? (
-                  <div className="flex shrink-0 flex-col items-center px-16 max-sm:order-last max-sm:self-center">
-                    <Chime lines={now.items.map((item) => item.text)} />
-                    <p className="mt-2" data-print="hide">
-                      <ChimeSound />
-                    </p>
-                  </div>
-                ) : null}
-                <div>
-                  <p className="max-w-[40ch] text-lead text-soft">
-                    {page.description}
-                  </p>
-                  <p className="mt-3 caption text-soft">
-                    {plural(count, "thing")} in hand, updated{" "}
-                    {formatDate(now.updatedAt)}.
-                  </p>
-                  {count > 0 ? (
-                    <p className="mt-3 max-w-[40ch] text-sm text-soft">
-                      The chime hangs one tube for each, cut to the length of
-                      its line: the longer the line, the lower the note.
-                      <span data-print="hide">
-                        {" "}
-                        <span className="hidden fine:inline">
-                          Press a tube, or draw the pointer across with the
-                          button held, to ring it; just passing over only sets
-                          it swinging.
-                        </span>
-                        <span className="fine:hidden">
-                          Run a finger across it, or tap a tube, to ring it.
-                        </span>
-                        <span className="hidden motion:inline">
-                          {" "}
-                          Its sheet on the line swings with it.
-                        </span>
-                      </span>
-                    </p>
-                  ) : null}
-                </div>
+            {count > 0 ? (
+              <div className="eq-now-chime">
+                <Chime lines={now.items.map((item) => item.text)} />
+                <p className="mt-2" data-print="hide">
+                  <ChimeSound />
+                </p>
               </div>
+            ) : null}
+            <div className="eq-now-copy">
+              <p className="max-w-[40ch] text-lead text-soft">
+                {page.description}
+              </p>
+              <p className="mt-3 caption text-soft">
+                {plural(count, "thing")} in hand, updated{" "}
+                {formatDate(now.updatedAt)}.
+              </p>
+              {count > 0 ? (
+                <p className="mt-3 max-w-[40ch] text-sm text-soft">
+                  The chime hangs one tube for each, cut to the length of its
+                  line: the longer the line, the lower the note.
+                  <span data-print="hide">
+                    {" "}
+                    <span className="hidden fine:inline">
+                      Press a tube, or draw the pointer across with the button
+                      held, to ring it; just passing over only sets it swinging.
+                    </span>
+                    <span className="fine:hidden">
+                      Run a finger across it, or tap a tube, to ring it.
+                    </span>
+                    <span className="hidden motion:inline">
+                      {" "}
+                      Its sheet on the line swings with it.
+                    </span>
+                  </span>
+                </p>
+              ) : null}
             </div>
           </div>
         </div>

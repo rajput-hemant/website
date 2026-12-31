@@ -240,7 +240,7 @@ describe("the wind chime", () => {
     expect(tubes([])).toEqual([]);
   });
 
-  it("cuts every tube to a note of one pentatonic scale, never its neighbour's", () => {
+  it("cuts every tube to a note of one pentatonic scale, two steps from its neighbour's", () => {
     const steps = new Set(NOTES);
     // The scale: root, sixth, fifth, third, second, down two octaves.
     expect([...NOTES].slice(0, 6)).toEqual([0, -300, -500, -800, -1000, -1200]);
@@ -258,12 +258,20 @@ describe("the wind chime", () => {
       // The tube is cut to its note: length and pitch agree.
       expect((SHORTEST / t.length) ** 2).toBeCloseTo(t.ratio, 9);
     });
-    for (let i = 1; i < many.length; i += 1)
-      expect(many[i]?.detune).not.toBe(many[i - 1]?.detune);
-    // Equal lines side by side still ring two notes, a step apart.
+    // Neighbours are two steps of the scale apart at least: a third or a
+    // fourth, never the same note or a second.
+    for (let i = 1; i < many.length; i += 1) {
+      const a = NOTES.indexOf(many[i]?.detune ?? 1);
+      const b = NOTES.indexOf(many[i - 1]?.detune ?? 1);
+      expect(Math.abs(a - b)).toBeGreaterThanOrEqual(2);
+      expect(
+        Math.abs((many[i]?.detune ?? 0) - (many[i - 1]?.detune ?? 0))
+      ).toBeGreaterThanOrEqual(400);
+    }
+    // Equal lines side by side still ring two notes, a major third apart.
     const same = tubes(["same", "same"]);
     expect(same[0]?.length).toBe(LONGEST);
-    expect(same[1]?.detune).toBe(-2200);
+    expect(same[1]?.detune).toBe(-2000);
   });
 
   it("a hard strike knocks the neighbour, which rings, and then the row comes to rest", () => {

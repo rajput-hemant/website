@@ -31,7 +31,8 @@ export function generateMetadata(): Promise<Metadata> {
  * Studies, hung from the picture rail: each study's still on two cords to
  * a hook on the rail, with its wall label beneath, and beside it on a
  * shelf hung from the same rail its balance toy, and under the first toy
- * what the shelf is. Each study runs on its own page; here they are stills
+ * what the shelf is. On a wide wall the still hangs on longer cords, so
+ * its label ends level with the shelf's. Each study runs on its own page; here they are stills
  * only, and they swing when touched.
  */
 export default function LabPage() {
@@ -72,31 +73,38 @@ export default function LabPage() {
                 style={cssVars({ "--tilt": `${tilt * 0.6}deg` })}
                 className="eq-rail-item eq-rail-pair"
               >
-                <Link
-                  href={`/lab/${experiment.slug}`}
-                  className="eq-rail-picture group block"
-                >
+                {/*
+                  The still's bay: from 64rem it runs the pair's height and
+                  the still hangs at its foot, on cords as long as that
+                  takes, so the pair ends level.
+                */}
+                <div className="eq-rail-bay">
                   <span aria-hidden className="eq-cords" />
-                  <span className="eq-hung-picture block">
-                    <span className="block aspect-video overflow-hidden">
-                      <Poster />
+                  <Link
+                    href={`/lab/${experiment.slug}`}
+                    className="eq-rail-picture group block"
+                  >
+                    <span className="eq-hung-picture block">
+                      <span className="block aspect-video overflow-hidden">
+                        <Poster />
+                      </span>
                     </span>
-                  </span>
-                  <span className="mt-5 flex items-center justify-between gap-3">
-                    <span className="label figures">
-                      Study {pad2(i + 1)} · {experiment.year}
+                    <span className="mt-5 flex items-center justify-between gap-3">
+                      <span className="label figures">
+                        Study {pad2(i + 1)} · {experiment.year}
+                      </span>
+                      <span className="label">
+                        {labStatusLabels[experiment.status]}
+                      </span>
                     </span>
-                    <span className="label">
-                      {labStatusLabels[experiment.status]}
+                    <span className="mt-2 block text-h3 font-semibold underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-red">
+                      {experiment.title}
                     </span>
-                  </span>
-                  <span className="mt-2 block text-h3 font-semibold underline decoration-transparent underline-offset-[0.2em] fine:group-hover:decoration-red">
-                    {experiment.title}
-                  </span>
-                  <span className="mt-1.5 block text-sm text-soft">
-                    {experiment.description}
-                  </span>
-                </Link>
+                    <span className="mt-1.5 block text-sm text-soft">
+                      {experiment.description}
+                    </span>
+                  </Link>
+                </div>
                 <figure className="eq-shelf eq-bench">
                   <span aria-hidden className="eq-cords" />
                   <div className="eq-shelf-board">

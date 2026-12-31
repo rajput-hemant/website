@@ -7,8 +7,9 @@ import { makeSwing, settle, stepSwing, type Swing } from "./swing";
  * a real one does: its pendulum frequency goes as one over the root of its
  * length, its note as one over its length squared. And as a real chime is,
  * each tube is cut to a note of one pentatonic scale (the nearest to its
- * line's length, never the same note as its neighbour), so no two tubes
- * beat and any run across the row is a chord. Struck, a tube swings into
+ * line's length, two steps at least from its neighbour's, so the two that
+ * knock each other most sound a third or a fourth, never a second), so no
+ * two tubes beat and any run across the row is a chord. Struck, a tube swings into
  * its neighbour, which rings and swings in turn, until the row comes to
  * rest.
  */
@@ -60,11 +61,16 @@ export const NOTES: readonly number[] = [0, -1, -2, -3]
   .filter((cents) => cents <= 0 && cents >= -2400)
   .sort((a, b) => b - a);
 
-/** The step of `NOTES` nearest `cents`, other than `not` (a neighbour's). */
+/**
+ * The step of `NOTES` nearest `cents`, at least two steps from `not` (a
+ * neighbour's, -1 for none): neighbours knock each other most, so they
+ * never sound a second (a step of this scale is a tone or a minor third;
+ * two steps are a third or a fourth).
+ */
 function nearestNote(cents: number, not: number): number {
   let best = -1;
   for (let i = 0; i < NOTES.length; i += 1) {
-    if (i === not) continue;
+    if (not >= 0 && Math.abs(i - not) < 2) continue;
     const d = Math.abs((NOTES[i] ?? 0) - cents);
     if (best < 0 || d < Math.abs((NOTES[best] ?? 0) - cents)) best = i;
   }

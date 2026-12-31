@@ -753,21 +753,29 @@ test.describe("equipoise: the small objects (ask, lab, now)", () => {
     }
     const width = page.viewportSize()?.width ?? 0;
     if (width >= 1024) {
-      // Side by side: the toy's shelf starts level with the still, to its right.
-      const [still, shelf] = await Promise.all([
+      // Side by side: the toy's shelf to the right of the still.
+      const [still, shelf, cords] = await Promise.all([
         pairs.first().locator(".eq-rail-picture").boundingBox(),
         pairs.first().locator(".eq-shelf").boundingBox(),
+        pairs.first().locator(".eq-rail-bay > .eq-cords").boundingBox(),
       ]);
       expect(shelf?.x ?? 0).toBeGreaterThan(
         (still?.x ?? 0) + (still?.width ?? 0)
       );
-      expect(Math.abs((shelf?.y ?? 0) - (still?.y ?? 0))).toBeLessThan(2);
       // What the shelf is stands under the toy, in its column.
       const note = await pairs.first().locator(".eq-shelf-note").boundingBox();
       expect(Math.abs((note?.x ?? 0) - (shelf?.x ?? 0))).toBeLessThan(2);
       expect(note?.y ?? 0).toBeGreaterThan(
         (shelf?.y ?? 0) + (shelf?.height ?? 0)
       );
+      // The still hangs at the bay's foot, its label level with the note's,
+      // on cords that reach from the rail (level with the shelf's) to it.
+      const foot = (b: typeof note) => (b?.y ?? 0) + (b?.height ?? 0);
+      expect(Math.abs(foot(still) - foot(note))).toBeLessThan(2);
+      expect(Math.abs((cords?.y ?? 0) - ((shelf?.y ?? 0) - 44))).toBeLessThan(
+        3
+      );
+      expect(Math.abs(foot(cords) - (still?.y ?? 0))).toBeLessThan(2);
     }
   });
 

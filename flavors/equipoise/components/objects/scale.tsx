@@ -53,12 +53,16 @@ function Pan({
   count,
   paint,
   draft = 0,
+  slot = false,
 }: {
   count: number;
   paint: string;
   draft?: number;
+  /** Mark where the first weight will sit (the desk has had no letter yet). */
+  slot?: boolean;
 }) {
   const discs = stack(count);
+  const first = stack(1)[0];
   const next = stack(Math.min(DRAWN, count) + 1).at(-1);
   const top = discs.reduce((most, d) => Math.max(most, d.y), -1);
   return (
@@ -77,6 +81,14 @@ function Pan({
           r={DISC / 2}
         />
       ))}
+      {slot && count === 0 && draft === 0 && first ? (
+        <circle
+          className="eq-scale-slot"
+          cx={first.x * DISC * 1.05}
+          cy={HANG - DISC / 2 - first.y * DISC * 0.9}
+          r={DISC / 2}
+        />
+      ) : null}
       {draft > 0 && next && count < DRAWN ? (
         <circle
           className="eq-scale-draft"
@@ -103,7 +115,10 @@ function Pan({
  * The beam balance on the correspondence desk: the letters on the left
  * pan, the answers on the right, and the beam at the tip they make
  * (`lib/scale.ts`). A letter being written weighs on the left pan as it
- * grows. Press a pan (or its button) and the beam swings and comes back
+ * grows. With no letter yet, each pan holds a dashed ring where its first
+ * weight will sit, the letter's and its answer's, and the beam hangs level
+ * (they weigh nothing until written; the draft fills the left one). Press
+ * a pan (or its button) and the beam swings and comes back
  * to rest; drag it sideways and it follows the hand, let go and it swings
  * home. With motion off it hangs still at its tip.
  */
@@ -212,6 +227,9 @@ export function Scale({
   }, [wake]);
 
   const p = pose(tip(letters, answers));
+  // No letter yet: each pan shows where its first weight will sit, a letter
+  // on the left and its answer on the right, weightless until written.
+  const empty = letters === 0 && answers === 0;
 
   return (
     <div ref={host} className={cn("eq-scale eq-object", className)}>
@@ -246,10 +264,10 @@ export function Scale({
           d={`M${PX - 46} ${H - 6}L${PX - 30} ${H - 16}H${PX + 30}L${PX + 46} ${H - 6}Z`}
         />
         <g ref={left} transform={p.left}>
-          <Pan count={letters} paint="paint-black" draft={draft} />
+          <Pan count={letters} paint="paint-black" draft={draft} slot={empty} />
         </g>
         <g ref={right} transform={p.right}>
-          <Pan count={answers} paint="paint-red" />
+          <Pan count={answers} paint="paint-red" slot={empty} />
         </g>
         <g ref={beam} transform={p.beam}>
           <path
