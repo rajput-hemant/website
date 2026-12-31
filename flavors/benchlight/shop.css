@@ -2844,24 +2844,68 @@
     overflow: visible;
   }
 
-  .bn-pad-gauge path {
+  .bn-pad-gauge path,
+  .bn-pad-gauge-ticks line {
     fill: none;
     stroke: currentcolor;
     stroke-width: 1.4;
     opacity: 0.55;
   }
 
-  .bn-pad-gauge line {
+  .bn-pad-needle {
     stroke: #b4230b;
     stroke-width: 1.8;
     stroke-linecap: round;
     transform-box: view-box;
-    transform-origin: 20px 21px;
+    transform-origin: 21px 22px;
+    rotate: var(--bn-a);
     transition: rotate 500ms cubic-bezier(0.3, 1.45, 0.5, 1);
   }
 
+  /* The throw is the panel's: the needle swings slower, as the big meter's. */
+  .bn-pad-gauge[data-job="line"] .bn-pad-needle {
+    transition-duration: 700ms;
+  }
+
+  /* Comes up at full scale, where the throw left it, and drops to the hold. */
+  @starting-style {
+    .bn-pad-gauge[data-swing] .bn-pad-needle {
+      rotate: 50deg;
+    }
+  }
+
+  .bn-pad-lamp {
+    fill: #8c867c;
+    transition: fill var(--duration-ui) var(--ease-out);
+  }
+
+  .bn-pad-lamp[data-lamp="amber"] {
+    fill: #c97a12;
+  }
+
+  .bn-pad-lamp[data-lamp="on"] {
+    fill: #e2401a;
+  }
+
+  .bn-pad-sent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+  }
+
+  .bn-pad-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .bn-pad-line .bn-pad-gauge {
+    width: 3.25rem;
+  }
+
   @media (min-width: 64rem) {
-    .bn-pad-gauge {
+    :is(.bn-pad-gauge, .bn-pad-line) {
       display: none;
     }
   }
@@ -2872,13 +2916,13 @@
     }
   }
 
-  [data-motion="off"] :is(.bn-needle, .bn-pad-gauge line) {
+  [data-motion="off"] :is(.bn-needle, .bn-pad-needle) {
     transition: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-motion]) :is(.bn-needle, .bn-pad-gauge line) {
+  html:not([data-motion]) :is(.bn-needle, .bn-pad-needle) {
     transition: none !important;
   }
 }
@@ -3033,10 +3077,30 @@
     stroke-width: 13px;
   }
 
-  .bn-tube-boot {
-    fill: #5d6167;
-    stroke: rgb(0 0 0 / 0.35);
+  /* The ends: a rubber boot over the electrode, lit along its top, and the
+     electrode's copper lead. */
+  .bn-tube-cap rect {
+    fill: light-dark(#4b4f55, #2b2f33);
+    stroke: rgb(0 0 0 / 0.4);
     stroke-width: 1px;
+  }
+
+  .bn-tube-cap line {
+    stroke: rgb(255 255 255 / 0.28);
+    stroke-width: 1.2px;
+    stroke-linecap: round;
+  }
+
+  .bn-tube-lead {
+    fill: none;
+    stroke: light-dark(#b87a4b, #7a5438);
+    stroke-width: 1.4px;
+    stroke-linecap: round;
+  }
+
+  /* Lead paint over the glass between two signs' lengths. */
+  .bn-tube-paint rect {
+    fill: light-dark(#26282b, #111315);
   }
 
   /* Each sign's length of column: dark until its stick is pulled, or its
@@ -3172,9 +3236,9 @@
     color: var(--color-soft);
   }
 
-  /* The uncut-stock bin: the ticket's other skills, by name. */
+  /* The uncut-stock bin: the ticket's other skills, by name, on the rack. */
   .bn-uncut {
-    margin-top: 1rem;
+    margin-bottom: 1.25rem;
     padding: 0.9rem clamp(0.75rem, 0.5rem + 1vw, 1.5rem) 1rem;
     border: 1px dashed var(--color-line-strong);
     border-radius: 0.5rem;

@@ -35,6 +35,8 @@ import {
 } from "@/lib/data/project-page";
 import type { ProjectSection } from "@/lib/data/types";
 import { safeHref } from "@/lib/safe-href";
+import { transitionName } from "@/lib/showcase/view-transition";
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -164,16 +166,22 @@ export default async function ProjectPage({ params }: Props) {
         <p className="bn-job-tagline">{project.tagline}</p>
       </Container>
 
-      <div className="bn-figure mt-[clamp(1.5rem,1rem+2vw,3rem)] print:mt-6">
-        <Bench
-          sources={c.sources}
-          signs={c.signs}
-          focus={index}
-          route="project"
-          number={1}
-          controls={false}
-        />
-      </div>
+      {/* The sign the wall's tag opened, laid on the bench (wall.tsx). */}
+      <SharedTransition
+        name={transitionName("bn-sign", project.slug)}
+        share="bn-lift"
+      >
+        <div className="bn-figure mt-[clamp(1.5rem,1rem+2vw,3rem)] print:mt-6">
+          <Bench
+            sources={c.sources}
+            signs={c.signs}
+            focus={index}
+            route="project"
+            number={1}
+            controls={false}
+          />
+        </div>
+      </SharedTransition>
 
       <div
         className="bn-reading mt-[clamp(3rem,2rem+3vw,5rem)]"

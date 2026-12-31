@@ -24,10 +24,11 @@ const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
 /**
  * One stick drawn as the wall draws its tubes: cold, a glass wall round a
- * clear or tinted envelope with its far side in shade and a lit edge, and
- * a rubber boot at each end. Lit, one length of column per sign it went
- * into, each in its own gas: a bloom on the board, the envelope, the
- * column, its hot core, and a glint on the near wall. Which lengths show
+ * clear or tinted envelope with its far side in shade and a lit edge, an
+ * electrode in a rubber boot at each end with its lead, and the glass
+ * painted out between one sign's length and the next. Lit, one length of
+ * column per sign it went into, each in its own gas: a bloom on the board,
+ * the envelope, the column, its hot core, and a glint on the near wall. Which lengths show
  * is the CSS's: the pulled stick lights all of them, a thrown circuit the
  * ones of its gas. Decorative: the stick's label and its tag say it all.
  */
@@ -36,7 +37,7 @@ function StickTube({ stick, bloom }: { stick: Stick; bloom: string }) {
   const cold = n === 1 ? (stick.signs[0]?.cold ?? CLEAR) : CLEAR;
   return (
     <svg aria-hidden focusable="false" className="bn-tube">
-      <g className="bn-tube-cold" fill="none" strokeLinecap="round">
+      <g className="bn-tube-cold" fill="none" strokeLinecap="butt">
         <line x1="0" x2="100%" y1="50%" y2="50%" className="bn-tube-wall" />
         <line
           x1="0"
@@ -112,13 +113,36 @@ function StickTube({ stick, bloom }: { stick: Stick; bloom: string }) {
         stroke="#ffffff"
         strokeOpacity={0.8}
         strokeWidth={1.6}
-        strokeLinecap="round"
+        strokeLinecap="butt"
         transform="translate(0 -3)"
         className="bn-tube-edge"
       />
-      {/* The boots: where the stick will turn into its housing once bent. */}
-      <circle cx="0" cy="50%" r={7.5} className="bn-tube-boot" />
-      <circle cx="100%" cy="50%" r={7.5} className="bn-tube-boot" />
+      {/* Where one sign's length ends and the next begins, the glass is
+          painted out, as the wall paints out a tube's returns: one tube,
+          dark between its lit lengths. */}
+      {stick.signs.slice(1).map((sign, k) => (
+        <svg
+          key={sign.slug}
+          x={pct((k + 1) / n)}
+          y="50%"
+          overflow="visible"
+          className="bn-tube-paint"
+        >
+          <rect x={-2.5} y={-7} width={5} height={14} rx={1} />
+        </svg>
+      ))}
+      {/* Its ends: an electrode in a rubber boot a little wider than the
+          glass, and its lead, as the wall's tubes end. */}
+      <svg x="0" y="50%" overflow="visible" className="bn-tube-cap">
+        <path d="M-6 1 q-3 0 -3.5 6" className="bn-tube-lead" />
+        <rect x={-6} y={-7.5} width={11} height={15} rx={3} />
+        <line x1={-4.5} x2={3.5} y1={-4.6} y2={-4.6} />
+      </svg>
+      <svg x="100%" y="50%" overflow="visible" className="bn-tube-cap">
+        <path d="M6 1 q3 0 3.5 6" className="bn-tube-lead" />
+        <rect x={-5} y={-7.5} width={11} height={15} rx={3} />
+        <line x1={-3.5} x2={4.5} y1={-4.6} y2={-4.6} />
+      </svg>
     </svg>
   );
 }
@@ -292,28 +316,31 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                       })}
                     </div>
                   ))}
+                  {/* The bin stands on the rack's second arm, under its
+                      sticks, which hold fewer: at a desktop width that
+                      arm was otherwise half empty. */}
+                  {h === 1 && rack.uncut.length > 0 ? (
+                    <div data-uncut className="bn-uncut">
+                      <p className="bn-rack-group">Uncut stock</p>
+                      <p className="bn-uncut-line">
+                        Also on the ticket, and used outside these signs: none
+                        of the signs here lists them, so the shop has no glass
+                        of theirs to light.
+                      </p>
+                      <dl className="bn-uncut-list">
+                        {rack.uncut.map((bin) => (
+                          <div key={bin.id}>
+                            <dt>{bin.title}</dt>
+                            <dd>{bin.names.join(", ")}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
           </fieldset>
-          {rack.uncut.length > 0 ? (
-            <div data-uncut className="bn-uncut">
-              <p className="bn-rack-group">Uncut stock</p>
-              <p className="bn-uncut-line">
-                Also on the ticket, and used outside these signs: none of the
-                signs here lists them, so the shop has no glass of theirs to
-                light.
-              </p>
-              <dl className="bn-uncut-list">
-                {rack.uncut.map((bin) => (
-                  <div key={bin.id}>
-                    <dt>{bin.title}</dt>
-                    <dd>{bin.names.join(", ")}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : null}
         </div>
         <div aria-live="polite" className="bn-rack-tag">
           <p className="bn-rack-tag-no">Stock</p>

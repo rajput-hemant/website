@@ -7,9 +7,15 @@ import {
 } from "@playwright/test";
 
 import { projects } from "@/content/fallback";
+import { transitionName } from "@/lib/showcase/view-transition";
 
 import { editionContract } from "./support/edition-contract";
-import { editionFromTestInfo, gotoSettled, html } from "./support/site";
+import {
+  editionFromTestInfo,
+  gotoSettled,
+  html,
+  waitForNetworkIdleBounded,
+} from "./support/site";
 
 /*
  * Benchlight: the shared showcase contract, then the edition's own rooms.
@@ -123,6 +129,55 @@ test.describe("Benchlight: the wall", () => {
     await expect.poll(() => litOf(hang)).toBe(1);
     await page.keyboard.press("Enter");
     await page.waitForURL(`**/projects/${first.slug}`);
+  });
+
+  test("a sign opened from the wall is lifted onto its bench", async ({
+    page,
+  }) => {
+    // Records the view transition pseudo-elements once a navigation's
+    // transition is ready to run.
+    await page.addInitScript(() => {
+      const seen: string[] = [];
+      Object.assign(window, { __vt: seen });
+      const start = document.startViewTransition?.bind(document);
+      if (!start) return;
+      document.startViewTransition = (arg?: Parameters<typeof start>[0]) => {
+        const t = start(arg);
+        t.ready
+          .then(() => {
+            for (const a of document.getAnimations()) {
+              const effect = a.effect;
+              if (effect instanceof KeyframeEffect && effect.pseudoElement) {
+                seen.push(effect.pseudoElement);
+              }
+            }
+          })
+          .catch(() => undefined);
+        return t;
+      };
+    });
+    await gotoSettled(page, "/projects");
+    const first = projects[0];
+    if (!first) throw new Error("no projects");
+    const link = page.locator(
+      `[data-bn-wall] a[href="/projects/${first.slug}"]`
+    );
+    await link.focus();
+    // The morph pairs only with a page already fetched: let the prefetch land.
+    await waitForNetworkIdleBounded(page);
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`**/projects/${first.slug}`);
+    const seen = () =>
+      page.evaluate(() =>
+        "__vt" in window && Array.isArray(window.__vt)
+          ? window.__vt.map(String)
+          : []
+      );
+    await expect
+      .poll(async () => (await seen()).join(" "), { timeout: 10_000 })
+      .toContain(
+        `::view-transition-group(${transitionName("bn-sign", first.slug)})`
+      );
   });
 
   test("the pull chain lights every sign and puts them out again", async ({
@@ -693,6 +748,9 @@ test.describe("Benchlight: the rack and the test panel", () => {
       );
       await expect(tag.getByRole("link")).toHaveCount(n);
       await expect(label.locator(".bn-tube-seg")).toHaveCount(n);
+      // Capped at both ends, painted out between one sign's length and the next.
+      await expect(label.locator(".bn-tube-cap")).toHaveCount(2);
+      await expect(label.locator(".bn-tube-paint")).toHaveCount(n - 1);
       // No stick on the rack is of no length: those skills are uncut stock.
       expect(n).toBeGreaterThan(0);
       expect(await rackTop()).toBe(top);
@@ -750,10 +808,14 @@ test.describe("Benchlight: the rack and the test panel", () => {
     await circuit.click();
     await expect(circuit).toHaveAttribute("aria-pressed", "false");
 
-    // The skills no sign lists are named, not racked as zeros.
+    // The skills no sign lists are named, not racked as zeros, in a bin on
+    // the rack's second arm.
     await expect(rack.locator("[data-uncut]")).toContainText(
       "used outside these signs"
     );
+    await expect(
+      rack.locator(".bn-rack-col").last().locator("[data-uncut]")
+    ).toHaveCount(1);
 
     await page.emulateMedia({ media: "print" });
     await expect(rack).toBeHidden();
@@ -826,26 +888,46 @@ test.describe("Benchlight: the rack and the test panel", () => {
     expect(Number.parseFloat(angle)).toBeGreaterThan(-40);
 
     // Send throws the line; a letter held to be read by hand holds it amber.
-    await page.route("**/api/ask", (route) =>
-      route.request().method() === "POST"
-        ? route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: JSON.stringify({
-              ok: true,
-              slug: "abcd1234",
-              status: "pending",
-            }),
-          })
-        : route.fallback()
-    );
+    // The answer waits a beat, so the throw can be seen.
+    await page.route("**/api/ask", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await new Promise((done) => setTimeout(done, 1200));
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ ok: true, slug: "abcd1234", status: "pending" }),
+      });
+    });
     const line = panel.locator("[data-line]");
     await expect(line).toHaveAttribute("data-line", "off");
-    await page.locator("#start").getByRole("button", { name: /^Send/ }).click();
+    // Under 64rem the panel is out of view: the pad's own meter swings.
+    const phone = (page.viewportSize()?.width ?? 1440) < 1024;
+    const start = page.locator("#start");
+    await start.getByRole("button", { name: /^Send/ }).click();
+    if (phone) {
+      const thrown = start.locator('.bn-pad-gauge[data-job="line"]');
+      await expect(thrown).toBeInViewport();
+      await expect(thrown.locator(".bn-pad-lamp")).toHaveAttribute(
+        "data-lamp",
+        "on"
+      );
+    }
     await expect(line).toHaveAttribute("data-line", "held", { timeout: 15000 });
     await expect(
       panel.locator('.bn-meter[data-state="held"] .bn-meter-lamp')
     ).toHaveAttribute("data-lamp", "amber");
+    const held = start.locator(".bn-pad-line");
+    if (phone) {
+      // The pad folds; its meter comes up under it, holding amber.
+      await expect(held).toBeInViewport();
+      await expect(held).toContainText("Line held");
+      await expect(held.locator(".bn-pad-lamp")).toHaveAttribute(
+        "data-lamp",
+        "amber"
+      );
+    } else {
+      await expect(held).toBeHidden();
+    }
     // A new letter begun puts the line back to off.
     await pad.pressSequentially("Again");
     await expect(line).toHaveAttribute("data-line", "off");

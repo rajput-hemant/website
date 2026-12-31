@@ -869,6 +869,26 @@
   animation: none;
 }
 
+/*
+ * A sign opened from the wall is lifted down onto its bench: the hung sign
+ * travels to the project page's stage and grows into it, the wall's dark
+ * giving way to the bench's paper on the way; back to the wall, it is hung
+ * again. Above the pages' own fade, and off with motion.
+ */
+::view-transition-group(.bn-lift) {
+  z-index: 50;
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-enter);
+}
+
+::view-transition-old(.bn-lift) {
+  animation: bn-out 240ms var(--ease-in) both;
+}
+
+::view-transition-new(.bn-lift) {
+  animation: bn-fade 360ms var(--ease-out) 120ms both;
+}
+
 ::view-transition-old(.bn-page-out) {
   animation: bn-out 140ms var(--ease-in) both;
 }

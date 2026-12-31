@@ -1,10 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { PadGauge } from "@/flavors/benchlight/components/ask/pad-gauge";
 import { Button } from "@/flavors/benchlight/components/ui/button";
 import { Kbd } from "@/flavors/benchlight/components/ui/kbd";
 import { counterLine, letterLoad } from "@/flavors/benchlight/lib/letter-load";
-import { loadReading, needleAngle } from "@/flavors/benchlight/lib/panel";
+import {
+  lineReading,
+  loadOf,
+  loadReading,
+  type Line,
+  type Load,
+} from "@/flavors/benchlight/lib/panel";
 import { voices } from "@/flavors/benchlight/lib/sound/voices";
 import { cn } from "@/flavors/benchlight/lib/utils";
 import { ArrowUp, CircleAlert, LoaderCircle } from "lucide-react";
@@ -20,6 +27,14 @@ import {
   useAskComposer,
   useIsApple,
 } from "@/components/semantic/ask/use-composer";
+
+const lineOff = (): Line => "off";
+const loadLamp: Record<Load, "off" | "amber" | "on"> = {
+  empty: "off",
+  short: "amber",
+  ready: "on",
+  over: "amber",
+};
 
 function FieldError({
   id,
@@ -105,6 +120,14 @@ export function Composer({
     },
     onCancel,
   });
+
+  const line = React.useSyncExternalStore(
+    counterLine.subscribe,
+    counterLine.get,
+    lineOff
+  );
+  const throwing = !isReply && line === "sending";
+  const held = !isReply && (line === "held" || line === "up");
 
   // The new letter's length reaches the counter's test panel; a reply's does not.
   React.useEffect(() => {
@@ -237,20 +260,23 @@ export function Composer({
                   )}
                 >
                   {/* Under 64rem the test panel is out of view while typing:
-                      its load meter docks here, small, beside the count. */}
+                      its meter docks here, small, beside the count. It reads
+                      the load as the letter is written and the line once
+                      Send throws it. */}
                   {isReply ? null : (
-                    <svg viewBox="0 0 40 24" className="bn-pad-gauge">
-                      <path d="M6 20 A15 15 0 0 1 34 20" />
-                      <line
-                        x1={20}
-                        y1={21}
-                        x2={20}
-                        y2={7}
-                        style={{
-                          rotate: `${needleAngle(loadReading(body.length, bodyMax)).toFixed(1)}deg`,
-                        }}
-                      />
-                    </svg>
+                    <PadGauge
+                      job={throwing ? "line" : "load"}
+                      reading={
+                        throwing
+                          ? lineReading.sending
+                          : loadReading(body.length, bodyMax)
+                      }
+                      lamp={
+                        throwing
+                          ? "on"
+                          : loadLamp[loadOf(body.length, bodyMin, bodyMax)]
+                      }
+                    />
                   )}
                   <span>
                     {body.length}
@@ -318,12 +344,29 @@ export function Composer({
           </p>
         ) : null}
         {status.kind === "sent" ? (
-          <p className="mt-3 text-soft">
-            {status.status === "published"
-              ? "Published."
-              : isReply
-                ? "Reply received. It will appear for everyone once it's approved."
-                : "Question received. It goes in a panel once it's approved."}
+          <p className="bn-pad-sent mt-3 text-soft">
+            {/* The pad's meter after the pad folds, under 64rem: it comes up
+                from the throw and drops to where the line holds. */}
+            {held ? (
+              <span aria-hidden className="bn-pad-line">
+                <PadGauge
+                  job="line"
+                  reading={lineReading[line]}
+                  lamp={line === "held" ? "amber" : "on"}
+                  swing
+                />
+                <span className="label">
+                  {line === "held" ? "Line held" : "Line up"}
+                </span>
+              </span>
+            ) : null}
+            <span>
+              {status.status === "published"
+                ? "Published."
+                : isReply
+                  ? "Reply received. It will appear for everyone once it's approved."
+                  : "Question received. It goes in a panel once it's approved."}
+            </span>
           </p>
         ) : null}
       </div>
