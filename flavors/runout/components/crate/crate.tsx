@@ -14,6 +14,7 @@ import type { Project } from "@/lib/data/types";
 import { ProjectList } from "@/components/semantic/showcase/project-list";
 
 import { CrateRange } from "./crate-range";
+import { CrateReturn } from "./crate-return";
 import { LazyCrateDig } from "./lazy-crate-dig";
 
 export const CRATE_ID = "crate";
@@ -172,6 +173,7 @@ export function Crate({
           </span>
         </p>
       </div>
+      <CrateReturn id={CRATE_ID} />
       <LazyCrateDig id={CRATE_ID} />
     </div>
   );

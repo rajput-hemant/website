@@ -1106,6 +1106,171 @@ test.describe("runout: the sleeve carried to the platter", () => {
     );
   });
 
+  test("the sleeve lands on the stage's own sleeve, square on square", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one viewport is enough");
+    await gotoSettled(page, "/projects");
+    await page.locator("[data-dug]").waitFor({ state: "attached" });
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (update) => {
+        const transition = start(update);
+        void transition.ready.then(() => {
+          const group = document
+            .getAnimations()
+            .find(
+              (a) =>
+                a.effect instanceof KeyframeEffect &&
+                a.effect.pseudoElement === "::view-transition-group(ro-stage)"
+            );
+          const frames =
+            group?.effect instanceof KeyframeEffect
+              ? group.effect.getKeyframes()
+              : [];
+          const box = (i: number) => {
+            const frame = frames.at(i);
+            return [
+              parseFloat(String(frame?.width)),
+              parseFloat(String(frame?.height)),
+            ];
+          };
+          document.documentElement.dataset.boxes = JSON.stringify([
+            box(0),
+            box(-1),
+          ]);
+        });
+        return transition;
+      };
+    });
+    await page.locator("[data-card][data-front] a.crate-pull").click();
+    await expect(page).toHaveURL(/\/projects\/[^/]+$/);
+    await expect(page.locator("html")).toHaveAttribute("data-boxes", /\d/);
+    const boxes: unknown = JSON.parse(
+      (await page.locator("html").getAttribute("data-boxes")) ?? "[]"
+    );
+    // From the crate's square face to the stage's square sleeve, not to the
+    // stage's wide box.
+    expect(boxes).toEqual([
+      [expect.any(Number), expect.any(Number)],
+      [expect.any(Number), expect.any(Number)],
+    ]);
+    if (!Array.isArray(boxes)) return;
+    for (const pair of boxes) {
+      if (!Array.isArray(pair)) continue;
+      const [w, h] = pair.map(Number);
+      expect(Math.abs((w ?? 0) - (h ?? 1))).toBeLessThan(3);
+    }
+    // The stage's sleeve carries the name; the stage's box does not.
+    expect(
+      await page
+        .locator("[data-stage-sleeve]")
+        .evaluate((el) => getComputedStyle(el).viewTransitionName)
+    ).toBe("ro-stage");
+    expect(
+      await page
+        .locator("[data-scene-slot]")
+        .evaluate((el) => getComputedStyle(el).viewTransitionName)
+    ).toBe("none");
+  });
+
+  test("the back link carries the sleeve home to the front of the crate", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one viewport is enough");
+    await gotoSettled(page, "/projects/lipi");
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document);
+      document.startViewTransition = (update) => {
+        const transition = start(update);
+        void transition.ready.then(() => {
+          document.documentElement.dataset.carried = document
+            .getAnimations()
+            .map((a) =>
+              a.effect instanceof KeyframeEffect
+                ? (a.effect.pseudoElement ?? "")
+                : ""
+            )
+            .filter((n) => n.includes("(ro-stage)"))
+            .join(" ");
+        });
+        return transition;
+      };
+    });
+    const back = page.getByRole("link", { name: "Back to the crate" });
+    await back.scrollIntoViewIfNeeded();
+    await back.click();
+    await expect(page).toHaveURL(/\/projects$/);
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute(
+      "data-carried",
+      /::view-transition-old\(ro-stage\)/
+    );
+    await expect(root).toHaveAttribute(
+      "data-carried",
+      /::view-transition-new\(ro-stage\)/
+    );
+    // Home, it stands at the front, and keeps no name.
+    const front = page.locator("li[data-project][data-front]");
+    await expect(front).toHaveCount(1);
+    await expect(front.locator("a[data-project-link]")).toHaveAttribute(
+      "href",
+      /\/projects\/lipi$/
+    );
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll<HTMLElement>(".crate-face")].filter(
+              (el) => el.style.viewTransitionName !== ""
+            ).length
+        )
+      )
+      .toBe(0);
+  });
+
+  test("on a phone a sleeve scrolled off screen is not carried", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a phone");
+    await gotoSettled(page, "/projects");
+    await page.locator("[data-dug]").waitFor({ state: "attached" });
+    const pull = page.locator("[data-card][data-front] a.crate-pull");
+    await pull.evaluate((el) => el.scrollIntoView({ block: "end" }));
+    await page.evaluate(() => {
+      window.addEventListener(
+        "click",
+        () => {
+          const faces = [
+            ...document.querySelectorAll<HTMLElement>(".crate-face"),
+          ];
+          const front = document.querySelector<HTMLElement>(
+            "li[data-project][data-front] .crate-face"
+          );
+          const r = front?.getBoundingClientRect();
+          const seen = r
+            ? (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height
+            : 0;
+          document.documentElement.dataset.named = String(
+            faces.filter((el) => el.style.viewTransitionName !== "").length
+          );
+          document.documentElement.dataset.seen = seen >= 0.5 ? "1" : "0";
+        },
+        { once: true }
+      );
+    });
+    await pull.tap();
+    const root = page.locator("html");
+    await expect(root).toHaveAttribute("data-seen", /[01]/);
+    // Named only when it is mostly on screen.
+    expect(await root.getAttribute("data-named")).toBe(
+      await root.getAttribute("data-seen")
+    );
+  });
+
   test("with reduced motion nothing is carried", async ({ page, isMobile }) => {
     test.skip(isMobile, "one viewport is enough");
     await page.emulateMedia({ reducedMotion: "reduce" });

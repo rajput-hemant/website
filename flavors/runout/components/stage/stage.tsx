@@ -1,5 +1,8 @@
 import type * as React from "react";
-import { StageArt } from "@/flavors/runout/components/art/stage-art";
+import {
+  StageArt,
+  StageSleeve,
+} from "@/flavors/runout/components/art/stage-art";
 import { LazySceneLoader } from "@/flavors/runout/components/scene/lazy-scene-loader";
 import {
   encodeBoard,
@@ -18,7 +21,9 @@ import { StageCaption } from "./stage-caption";
  * The slot's box is the stage box, so the handoff never moves and CLS stays
  * 0. The still is drawn flat and laid on the table at the camera's raking
  * angle in CSS (`stageTilt`), and so is `children`: a layer in table
- * coordinates over the scene, e.g. the tonearm's grip. Under it, the
+ * coordinates over the scene, e.g. the tonearm's grip. The sleeve on the
+ * table is an element of its own (`StageSleeve`), the one a page change
+ * carries a sleeve to and from. Under it, the
  * caption names what is showing and, live, offers play and turn over.
  * Everything here but the caption's text is decorative: the page says the
  * same in HTML.
@@ -44,7 +49,6 @@ export function Stage({
         data-scene-slot
         data-scene-route={route}
         data-scene-board={encodeBoard(board)}
-        style={{ viewTransitionName: "ro-stage" }}
         className="@container relative aspect-[1925/1140] w-full"
       >
         <div
@@ -54,9 +58,22 @@ export function Stage({
         >
           <StageArt
             spec={shown}
+            sleeve={false}
             className="size-full"
             style={{ transform: tilt }}
           />
+          {/* The sleeve is its own element, laid on the same table, and
+              named so the sleeve carried from the crate lands on it
+              (styles.css, `ro-stage`). */}
+          <div
+            className="stage-table pointer-events-none absolute inset-0"
+            style={{ transform: tilt }}
+          >
+            <StageSleeve
+              spec={shown}
+              style={{ viewTransitionName: "ro-stage" }}
+            />
+          </div>
         </div>
         <LazySceneLoader route={route} />
         <LazyPosterSwap />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SleeveArt } from "@/flavors/runout/components/art/stage-art";
 import { ArmGrip } from "@/flavors/runout/components/platter/arm-grip";
+import { CarryBack } from "@/flavors/runout/components/platter/carry-back";
 import { LazyNeedleDrive } from "@/flavors/runout/components/platter/lazy-needle-drive";
 import { NeedleReadout } from "@/flavors/runout/components/platter/needle-readout";
 import { Page } from "@/flavors/runout/components/site/page";
@@ -64,6 +65,7 @@ export default async function ReleasePage({
   const bands = bandsOf(release.tracks);
   const board = boardOf([release], 0, site.name, site.initials);
   const thumbs = boardOf(releases, 0, site.name, site.initials).releases;
+  const ownThumb = thumbs[index];
   const prevThumb = thumbs[index - 1];
   const nextThumb = thumbs[index + 1];
   const personnel = allTracks(release);
@@ -318,9 +320,20 @@ export default async function ReleasePage({
           ) : (
             <span />
           )}
-          <Link href="/projects" className="neighbour-back mono">
+          {/* Its own sleeve goes home with it (carry-back.tsx). */}
+          <Link
+            href="/projects"
+            className="neighbour-back mono"
+            data-carry-back=""
+          >
+            {ownThumb ? (
+              <span className="neighbour-home" data-carry-sleeve="">
+                <SleeveArt spec={ownThumb} className="size-full" />
+              </span>
+            ) : null}
             Back to the crate
           </Link>
+          <CarryBack slug={release.slug} />
           {next ? (
             <Link
               href={`/projects/${next.slug}`}

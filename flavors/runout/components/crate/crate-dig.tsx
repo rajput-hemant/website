@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { onScreen, plainClickWithMotion } from "@/flavors/runout/lib/carry";
 import {
   clampIndex,
   FLIP_PX,
@@ -55,7 +56,12 @@ export function CrateDig({ id }: { id: string }) {
     const names = items.map(
       (li) => li.querySelector("[data-project-name]")?.textContent?.trim() ?? ""
     );
-    let current = 0;
+    // The front sleeve as served, or as a sleeve brought back from its
+    // release left it (crate-return.tsx).
+    let current = Math.max(
+      0,
+      items.findIndex((li) => li.hasAttribute("data-front"))
+    );
 
     const listView = () => root.dataset.view === "list";
 
@@ -80,7 +86,7 @@ export function CrateDig({ id }: { id: string }) {
       if (focus) links[next]?.focus({ preventScroll: true });
     };
 
-    items[0]?.setAttribute("data-front", "");
+    items[current]?.setAttribute("data-front", "");
     root.toggleAttribute("data-dug", true);
 
     // Clicks: a sleeve behind the front comes forward instead of opening.
@@ -202,27 +208,17 @@ export function CrateDig({ id }: { id: string }) {
     };
 
     // Opening a release carries its sleeve to the platter: the sleeve takes
-    // the release stage's view-transition name, so the page change morphs
-    // it into the turntable (styles.css, `ro-stage`). Only for a plain
-    // click that is really navigating, and only with motion on.
+    // the view-transition name of the stage's own sleeve, so the page change
+    // flies it onto that sleeve (styles.css, `ro-stage`). Only for a plain
+    // click that is really navigating, with motion on, and with the sleeve
+    // mostly on screen: one scrolled away (a phone, with the card's pull
+    // far below the crate) would fly in from off screen, over the header.
     const onCarry = (event: MouseEvent) => {
-      if (
-        event.defaultPrevented ||
-        event.button !== 0 ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.shiftKey ||
-        event.altKey ||
-        !(event.target instanceof Element)
-      ) {
+      if (!plainClickWithMotion(event) || !(event.target instanceof Element)) {
         return;
       }
       const link = event.target.closest("a.crate-pull, a[data-project-link]");
       if (!link) return;
-      const motion =
-        document.documentElement.dataset.motion === "on" &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!motion) return;
       const li = link.closest("li[data-project]");
       const card = link.closest<HTMLElement>("[data-card]");
       const i =
@@ -231,10 +227,13 @@ export function CrateDig({ id }: { id: string }) {
           : card
             ? Number(card.dataset.card)
             : -1;
-      items.forEach((item, k) => {
-        const face = item.querySelector<HTMLElement>(".crate-face");
-        if (face) face.style.viewTransitionName = k === i ? "ro-stage" : "";
+      const face = items[i]?.querySelector<HTMLElement>(".crate-face");
+      const named = face && onScreen(face) ? face : null;
+      items.forEach((item) => {
+        const other = item.querySelector<HTMLElement>(".crate-face");
+        if (other && other !== named) other.style.viewTransitionName = "";
       });
+      if (named) named.style.viewTransitionName = "ro-stage";
     };
 
     const onToggle = () => {
