@@ -19,14 +19,8 @@ import { cssVars } from "@/flavors/equipoise/lib/utils";
 import { attachGrab } from "./grab";
 import { motionOn, soundOn, useSettle } from "./settle";
 
-/** The engine and the chime's voice, fetched the first time a tube rings with sound on. */
-const sound = async () => {
-  const [{ playVoice }, { voices }] = await Promise.all([
-    import("@/lib/sound"),
-    import("@/flavors/equipoise/lib/sound/voices"),
-  ]);
-  return { playVoice, tube: voices.tube };
-};
+/** The chime's own voice (and the engine under it), fetched the first time a tube rings with sound on. */
+const sound = () => import("@/flavors/equipoise/lib/sound/chime-voice");
 
 /** Room either side of the outer tubes, and above them for the bar and strings, in px. */
 const SIDE = 22;
@@ -59,18 +53,15 @@ export function Chime({ lines }: { lines: readonly string[] }) {
   const height = TOP + LONGEST + 18;
 
   const ring = React.useCallback(
-    ({ index, strength }: Ring) => {
+    ({ index, strength, knock }: Ring) => {
       const tube = list[index];
       const el =
         host.current?.querySelectorAll<HTMLElement>("[data-tube]")[index];
       if (!tube || !el) return;
       if (heard.current && soundOn()) {
         // The engine takes a frequency ratio, not cents.
-        void sound().then(({ playVoice, tube: voice }) =>
-          playVoice(voice, {
-            detune: tube.ratio,
-            gain: 0.4 + 0.6 * strength,
-          })
+        void sound().then(({ ringTube }) =>
+          ringTube(tube.ratio, strength, knock)
         );
       }
       el.setAttribute("data-rung", "");
@@ -144,13 +135,12 @@ export function Chime({ lines }: { lines: readonly string[] }) {
     const move = (event: PointerEvent) => {
       const p = local(event);
       if (last) {
-        const hitAt = crossed(state, last.x, p.x, p.y);
-        if (hitAt) {
-          const dt = Math.max(1, event.timeStamp - last.t) / 1000;
-          const speed = Math.abs(p.x - last.x) / dt;
-          // Heard only with a button or a finger down: a hover is silent.
-          hit(hitAt.index, hitAt.dir, speed / 900, event.buttons !== 0);
-        }
+        const hits = crossed(state, last.x, p.x, p.y);
+        const dt = Math.max(1, event.timeStamp - last.t) / 1000;
+        const speed = Math.abs(p.x - last.x) / dt;
+        // Heard only with a button or a finger down: a hover is silent.
+        for (const at of hits)
+          hit(at.index, at.dir, speed / 900, event.buttons !== 0);
       }
       last = { x: p.x, t: event.timeStamp };
     };

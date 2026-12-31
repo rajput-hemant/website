@@ -276,11 +276,19 @@ describe("the wind chime", () => {
 
   it("a hard strike knocks the neighbour, which rings, and then the row comes to rest", () => {
     const state = chimeState(tubes(lines));
-    expect(strike(state, 0, 1, 1)).toEqual({ index: 0, strength: 1 });
+    expect(strike(state, 0, 1, 1)).toEqual({
+      index: 0,
+      strength: 1,
+      knock: false,
+    });
     const rang = new Set<number>();
     const t = untilStill(() => {
       const step = stepChime(state);
-      for (const r of step.rings) rang.add(r.index);
+      for (const r of step.rings) {
+        rang.add(r.index);
+        // A tube a neighbour sets ringing is a knock, not a strike.
+        expect(r.knock).toBe(true);
+      }
       return step.moving;
     });
     expect(rang.has(1)).toBe(true);
@@ -317,15 +325,24 @@ describe("the wind chime", () => {
     expect(strike(state, 0, 1, 1)).not.toBeNull();
   });
 
-  it("finds the tube a stroke crossed, and its direction", () => {
+  it("finds the tubes a stroke crossed, and its direction", () => {
     const state = chimeState(tubes(lines));
-    expect(crossed(state, -5, 5, 20)).toEqual({ index: 0, dir: 1 });
-    expect(crossed(state, PITCH + 5, PITCH - 5, 20)).toEqual({
-      index: 1,
-      dir: -1,
-    });
-    expect(crossed(state, -5, 5, -10)).toBeNull();
-    expect(crossed(state, 5, 10, 20)).toBeNull();
-    expect(crossed(state, 3, 3, 20)).toBeNull();
+    expect(crossed(state, -5, 5, 20)).toEqual([{ index: 0, dir: 1 }]);
+    expect(crossed(state, PITCH + 5, PITCH - 5, 20)).toEqual([
+      { index: 1, dir: -1 },
+    ]);
+    expect(crossed(state, -5, 5, -10)).toEqual([]);
+    expect(crossed(state, 5, 10, 20)).toEqual([]);
+    expect(crossed(state, 3, 3, 20)).toEqual([]);
+  });
+
+  it("one fast stroke over several tubes strikes each, in the order met", () => {
+    const state = chimeState(tubes(lines));
+    expect(crossed(state, -5, 2 * PITCH + 5, 20).map((h) => h.index)).toEqual([
+      0, 1, 2,
+    ]);
+    expect(crossed(state, 2 * PITCH + 5, -5, 20).map((h) => h.index)).toEqual([
+      2, 1, 0,
+    ]);
   });
 });

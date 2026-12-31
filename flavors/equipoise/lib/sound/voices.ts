@@ -121,7 +121,7 @@ export const voices: Record<VoiceName, Voice> = {
    * first. Tuned per tube by the chime (`detune`, from its length).
    */
   tube: {
-    gain: 0.07,
+    gain: 0.06,
     layers: [
       {
         kind: "osc",

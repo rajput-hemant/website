@@ -101,7 +101,8 @@ export function tubes(lines: readonly string[]): Tube[] {
   });
 }
 
-export type Ring = { index: number; strength: number };
+/** A tube that rang: how hard, and whether a neighbour knocked it (not the visitor). */
+export type Ring = { index: number; strength: number; knock: boolean };
 
 export type ChimeState = {
   tubes: Tube[];
@@ -133,7 +134,7 @@ export function strike(
   swing.velocity += Math.sign(dir || 1) * 2 * s;
   if ((state.since[index] ?? 0) < RING_GAP) return null;
   state.since[index] = 0;
-  return { index, strength: s };
+  return { index, strength: s, knock: false };
 }
 
 /**
@@ -185,7 +186,7 @@ export function stepChime(state: ChimeState): {
       for (const index of [i, i + 1]) {
         if ((since[index] ?? 0) >= RING_GAP) {
           since[index] = 0;
-          rings.push({ index, strength });
+          rings.push({ index, strength, knock: true });
         }
       }
     }
@@ -197,22 +198,30 @@ export function stepChime(state: ChimeState): {
   return { rings, moving };
 }
 
-/** The tube whose hanging line the pointer crossed between `x0` and `x1` (px from the first tube), if any, and which way. */
+/**
+ * Every tube whose hanging line the pointer crossed between `x0` and `x1`
+ * (px from the first tube), in the order the stroke met them, and which
+ * way: one fast move can jump more than one tube.
+ */
 export function crossed(
   state: ChimeState,
   x0: number,
   x1: number,
   y: number
-): { index: number; dir: number } | null {
-  if (x0 === x1) return null;
+): { index: number; dir: number }[] {
+  if (x0 === x1) return [];
   const lo = Math.min(x0, x1);
   const hi = Math.max(x0, x1);
+  const dir = Math.sign(x1 - x0);
+  const hits: { index: number; dir: number; x: number }[] = [];
   for (let i = 0; i < state.tubes.length; i += 1) {
     const tube = state.tubes[i];
     const swing = state.swings[i];
     if (!tube || !swing || y < 0 || y > tube.length) continue;
     const x = tube.x + y * Math.sin(swing.angle);
-    if (x >= lo && x <= hi) return { index: i, dir: Math.sign(x1 - x0) };
+    if (x >= lo && x <= hi) hits.push({ index: i, dir, x });
   }
-  return null;
+  return hits
+    .sort((a, b) => (a.x - b.x) * dir)
+    .map(({ index }) => ({ index, dir }));
 }

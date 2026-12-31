@@ -8,19 +8,29 @@ import { Rocker } from "../rocker";
 import { Scale } from "../scale";
 import { createRunner } from "../settle";
 
-const played = vi.hoisted(() => ({ calls: [] as unknown[] }));
+type Played = { detune?: number; delay?: number } | undefined;
+const played = vi.hoisted(() => {
+  const calls: unknown[] = [];
+  const options: Played[] = [];
+  return { calls, options };
+});
 vi.mock("@/lib/sound", () => ({
   playVoice: (...args: unknown[]) => {
     played.calls.push(args);
+    return true;
   },
+  createGrainPool: () => ({
+    play: (voice: unknown, options?: { detune?: number; delay?: number }) => {
+      played.calls.push([voice, options]);
+      played.options.push(options);
+      return true;
+    },
+  }),
 }));
 
-/** Lets the chime's lazy sound imports settle: both loaded, then a beat. */
+/** Lets the chime's lazy sound imports settle: loaded, then a beat. */
 const imports = async () => {
-  await Promise.all([
-    import("@/lib/sound"),
-    import("@/flavors/equipoise/lib/sound/voices"),
-  ]);
+  await import("@/flavors/equipoise/lib/sound/chime-voice");
   await new Promise((resolve) => setTimeout(resolve, 50));
 };
 
@@ -258,7 +268,7 @@ describe("the objects", () => {
   it("the chime is heard for a press, never for a mouse passing over it", async () => {
     const clock = frames();
     document.documentElement.dataset.sound = "on";
-    played.calls = [];
+    played.calls.length = 0;
     const { container } = render(
       <Chime lines={["One two", "One two three four five six"]} />
     );
@@ -282,6 +292,41 @@ describe("the objects", () => {
     await vi.waitFor(() => expect(played.calls.length).toBeGreaterThan(0), {
       timeout: 5000,
     });
+    delete document.documentElement.dataset.sound;
+  });
+
+  it("a held run across the chime sounds every tube, not only the first", async () => {
+    const clock = frames();
+    document.documentElement.dataset.sound = "on";
+    vi.spyOn(performance, "now").mockReturnValue(10_000);
+    played.calls.length = 0;
+    played.options.length = 0;
+    const { container } = render(
+      <Chime
+        lines={["One two", "One two three four five six", "One two three"]}
+      />
+    );
+    const host = container.querySelector(".eq-chime");
+    if (!host) throw new Error("no chime");
+    // One coalesced move with the button held, over all three lines.
+    host.dispatchEvent(
+      pointer("pointermove", { clientX: 10, clientY: 80, buttons: 1 })
+    );
+    host.dispatchEvent(
+      pointer("pointermove", { clientX: 140, clientY: 80, buttons: 1 })
+    );
+    await imports();
+    // Three strikes, three notes, laid out a beat apart, not refused.
+    const strikes = played.options.slice(0, 3);
+    expect(strikes).toHaveLength(3);
+    expect(new Set(strikes.map((o) => o?.detune)).size).toBe(3);
+    expect(strikes.map((o) => o?.delay)).toEqual([
+      0,
+      0.03,
+      expect.closeTo(0.06, 6),
+    ]);
+    clock.drain();
+    vi.restoreAllMocks();
     delete document.documentElement.dataset.sound;
   });
 });
