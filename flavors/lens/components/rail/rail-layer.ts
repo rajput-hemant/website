@@ -250,7 +250,10 @@ export function bindRail(root: ParentNode): () => void {
   rail.addEventListener("keydown", key);
   // The browser may have restored the checkboxes before this bound.
   draw(true);
+  // Bound: the rail's hands answer from here on (tests wait on it).
+  rail.toggleAttribute("data-rail-bound", true);
   return () => {
+    rail.removeAttribute("data-rail-bound");
     cancelAnimationFrame(frame);
     frame = 0;
     rail.removeEventListener("pointerdown", down);

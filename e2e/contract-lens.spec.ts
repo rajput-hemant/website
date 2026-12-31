@@ -176,6 +176,8 @@ test.describe("lens showcase", () => {
     page,
   }) => {
     await gotoSettled(page, "/projects/infinitunes");
+    // The slide is the deferred layer's: keys pressed before it binds are lost.
+    await page.locator("[data-rail-bound]").waitFor({ state: "attached" });
     const readout = page.locator("[data-rail-readout]");
     const before = await readout.textContent();
     expect(before).toMatch(/focus/i);
