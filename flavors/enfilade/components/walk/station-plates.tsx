@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import { Plate } from "@/flavors/enfilade/components/plates/lazy-plates";
 import type { PlanWork, Station } from "@/flavors/enfilade/lib/scene/hall";
 import { currentStop, onStop } from "@/flavors/enfilade/lib/scene/walk";
 
@@ -51,7 +51,7 @@ export function StationPlates({
         data-shown={plate === key ? "" : undefined}
         className="station-plate absolute inset-0 data-shown:opacity-100"
       >
-        <RoomPlate
+        <Plate
           id={`${prefix}-${plate}`}
           tight={tight}
           {...(width !== undefined && { width })}

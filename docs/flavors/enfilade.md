@@ -116,23 +116,23 @@ Measured with `bun run build && bun run budget` (fallback content, no Sanity env
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home                   |        161.5 KB |  180 KB |
-| `/projects` (the walk) |        165.3 KB |  180 KB |
-| `/projects/<slug>`     |        166.8 KB |  180 KB |
-| `/about`               |        165.4 KB |  180 KB |
-| `/work`                |        165.3 KB |  180 KB |
-| `/now`                 |        165.5 KB |  180 KB |
-| Other text pages       |        161.5 KB |  180 KB |
-| `/resume`              |        171.4 KB |  180 KB |
-| `/lab`                 |        164.3 KB |  180 KB |
-| `/owner`               |        165.8 KB |  180 KB |
-| `/ask`                 |        176.7 KB |  240 KB |
-| `/lab/signature-field` |        164.3 KB |  170 KB |
+| Home                   |        161.6 KB |  180 KB |
+| `/projects` (the walk) |        165.9 KB |  180 KB |
+| `/projects/<slug>`     |        167.5 KB |  180 KB |
+| `/about`               |        165.5 KB |  180 KB |
+| `/work`                |        165.4 KB |  180 KB |
+| `/now`                 |        165.6 KB |  180 KB |
+| Other text pages       |        161.6 KB |  180 KB |
+| `/resume`              |        171.6 KB |  180 KB |
+| `/lab`                 |        164.4 KB |  180 KB |
+| `/owner`               |        166.0 KB |  180 KB |
+| `/ask`                 |        176.8 KB |  240 KB |
+| `/lab/signature-field` |        164.4 KB |  170 KB |
 | Fonts                  |      3 preloads |       3 |
 
 - The scene loader (three.js, R3F and the world) is lazy and mounts only when motion is on, so none of it is in the initial chunks.
-- The drawn plates are in no route's first load (`components/plates/lazy-plates.tsx`): every plate on a page (the home's two, the walk's `StationPlates`, an entry's `OrbitPlates`, the print plates and the 404's) renders through a client boundary whose code (the plate, the projector, the forms) is loaded by `React.lazy` after idle (`after-idle.ts`, the same bind-after-idle idea as Nephele's binders). The server still draws every plate into the HTML; until the code arrives React leaves that picture in place (a dehydrated Suspense boundary, no fallback shown) and then hydrates the same nodes. This took about 9 KB off the walk and the entry (174.5 to 165.3 KB, 176.2 to 166.8 KB).
-- Document weight. A plate drawn by a server component reached the browser twice, as HTML and again in the RSC payload; through the client boundary the payload carries only its props. The plates also write their casts with short token names (`--p-plaster`, `--pk`, `--pu`, `--pv` on `.room-plate`) and drop faces seen edge-on that have no edge to stroke; screenshots of the plates at 1440 and 390 in both themes are pixel-identical before and after. Measured on `next start` (raw / gzipped): home 411 / 55 KB to 202 / 32 KB, `/projects` 567 / 71 KB to 391 / 55 KB, a catalogue entry 261 / 39 KB to 195 / 31 KB; the rest of `/projects` is its five plates (two for the desktop stage, two for the phone band, one for paper), drawn once each.
+- The drawn plates are in no route's first load (`components/plates/lazy-plates.tsx`). Every plate (the home's two, the walk's `StationPlates`, an entry's `OrbitPlates`, the print plates and the 404's) goes through one client boundary, `Plate`. On the server it draws the plate inline (the plate's module is loaded by a top-level await in a branch the browser build drops), so there is no Suspense boundary and nothing is streamed or revealed after the first paint. In the browser a plate that came with the page hydrates as opaque markup (`dangerouslySetInnerHTML`, which React leaves as the server wrote it), so hydration needs none of the plate's code; a plate first drawn in the browser (the walk reaching a new room, a client navigation) loads it by `React.lazy`, warmed after idle (`after-idle.ts`). This took about 9 KB off the walk and the entry (174.5 to 165.9 KB, 176.2 to 167.5 KB). A first try used `React.lazy` under Suspense for the plates that came with the page too; React streams a large boundary after the shell and reveals it up to 300 ms later, so the plates showed after the first paint, and it was replaced.
+- Document weight. A plate drawn by a server component reached the browser twice, as HTML and again in the RSC payload; through the client boundary the payload carries only its props. The plates also write their casts with short token names (`--p-plaster`, `--pk`, `--pu`, `--pv` on `.room-plate`) and drop faces seen edge-on that have no edge to stroke; screenshots of the plates at 1440 and 390 in both themes are pixel-identical before and after. Measured on `next start` (raw / gzipped): home 411 / 55 KB to 201 / 31 KB, `/projects` 567 / 71 KB to 390 / 54 KB, a catalogue entry 261 / 39 KB to 194 / 31 KB; the rest of `/projects` is its five plates (two for the desktop stage, two for the phone band, one for paper), drawn once each.
 - The revolving case, the docent's marker and the card index are small client components on their own pages only (about 3.1 to 3.8 KB each); the home chronology is unchanged and loads none of the marker's code (the work page hands it in as a slot).
 - The ⌘K dialog and the author's moderation tools are lazy too, and so are the floor plan leaflet (after idle) and the guide driver on a catalogue entry (its own chunk; the stops are links before it arrives).
 

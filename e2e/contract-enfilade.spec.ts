@@ -619,6 +619,39 @@ test.describe("enfilade showcase", () => {
     await expect(dial).toHaveAttribute("aria-valuenow", "3");
   });
 
+  test("the drawn rooms come with the page, drawn once, and hydrate in place", async ({
+    page,
+  }) => {
+    const html = await (await page.request.get("/projects")).text();
+    const shell = html.slice(0, html.indexOf("</main>"));
+    expect(shell.match(/class="room-plate/g)?.length ?? 0).toBeGreaterThan(0);
+    // Nothing is streamed after the shell for a script to reveal later.
+    expect(html).not.toMatch(/<div hidden id="S:\d+">[^]*?room-plate/);
+    // The page's RSC payload carries the plates' props, not their polygons.
+    const flight = [
+      ...html.matchAll(/self\.__next_f\.push\(\[1,"([^]*?)"\]\)<\/script>/g),
+    ]
+      .map((m) => m[1] ?? "")
+      .join("");
+    expect(flight).not.toContain('\\"polygon\\"');
+
+    // The plates the server drew are the ones on screen after hydration.
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const svg of document.querySelectorAll("svg.room-plate")) {
+          svg.setAttribute("data-from-server", "");
+        }
+      });
+    });
+    await gotoSettled(page, "/projects");
+    await page.waitForTimeout(1500);
+    const plates = page.locator("svg.room-plate");
+    expect(await plates.count()).toBeGreaterThan(0);
+    await expect(
+      page.locator("svg.room-plate:not([data-from-server])")
+    ).toHaveCount(0);
+  });
+
   test("the case turns full circle: a pull past either end comes round the back", async ({
     page,
   }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { RoomPlate } from "@/flavors/enfilade/components/plates/room-plate";
+import { Plate } from "@/flavors/enfilade/components/plates/lazy-plates";
 import type { Side } from "@/flavors/enfilade/lib/gallery";
 import type { PlanWork } from "@/flavors/enfilade/lib/scene/hall";
 import { currentGuideStop, onOrbit } from "@/flavors/enfilade/lib/scene/orbit";
@@ -43,7 +43,7 @@ export function OrbitPlates({
         data-shown={i === at ? "" : undefined}
         className="station-plate absolute inset-0 data-shown:opacity-100"
       >
-        <RoomPlate
+        <Plate
           id={`${prefix}-${i}`}
           station={{ kind: "orbit", n, side, angle, lean }}
           works={works}
