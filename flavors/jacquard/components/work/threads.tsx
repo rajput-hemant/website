@@ -109,7 +109,7 @@ export function Threads({
         {loom.years.map((tick) => (
           <span
             key={tick.year}
-            className="absolute top-2 -translate-x-1/2 max-sm:text-[0.5625rem]"
+            className="absolute top-2 -translate-x-1/2 max-sm:text-[0.625rem]"
             style={{ left: pct(tick.at) }}
           >
             {tick.year}

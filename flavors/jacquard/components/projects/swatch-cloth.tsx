@@ -80,7 +80,7 @@ export function SwatchCloth({
       </svg>
       <span
         aria-hidden
-        className="absolute top-0 left-0 h-full w-[18px] rotate-180 overflow-hidden bg-selvedge text-center font-mono text-[0.53rem] leading-[18px] tracking-[0.26em] whitespace-nowrap text-selvedge-ink uppercase [writing-mode:vertical-rl]"
+        className="absolute top-0 left-0 h-full w-[18px] rotate-180 overflow-hidden bg-selvedge text-center font-mono text-[0.625rem] leading-[18px] tracking-[0.26em] whitespace-nowrap text-selvedge-ink uppercase [writing-mode:vertical-rl]"
       >
         {selvedge}
       </span>

@@ -97,3 +97,28 @@ test.describe("jacquard draft under a finger", () => {
     await expect(tip).toBeHidden({ timeout: 4000 });
   });
 });
+
+test.describe("jacquard: round 8 small fixes", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "jacquard",
+      `runs on the jacquard projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("a phone's threading draft letters at 10px or more", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the phone draft is the wide, scrolled one");
+    await gotoSettled(page, "/about");
+    const size = await page.locator(".loom-draft svg").evaluate((svg) => {
+      const label = svg.querySelector(".lift-name");
+      const units = svg.getAttribute("viewBox")?.split(" ")[2];
+      if (!label || !units) return 0;
+      const scale = svg.getBoundingClientRect().width / Number(units);
+      return parseFloat(getComputedStyle(label).fontSize) * scale;
+    });
+    expect(size).toBeGreaterThanOrEqual(10);
+  });
+});

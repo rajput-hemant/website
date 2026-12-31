@@ -76,7 +76,7 @@ export function ThreadStrip({ loom }: { loom: Loom }) {
           className="scrubber absolute top-0 bottom-0 w-px bg-madder"
         />
       </div>
-      <div className="relative mt-1 h-5 border-t border-rule font-mono text-[0.5625rem] tracking-[0.06em] text-ink-faint uppercase">
+      <div className="relative mt-1 h-5 border-t border-rule font-mono text-[0.625rem] tracking-[0.06em] text-ink-faint uppercase">
         <span className="absolute top-1 left-0">{loom.from}</span>
         {loom.years.map((tick) => (
           <span

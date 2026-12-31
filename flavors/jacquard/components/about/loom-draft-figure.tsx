@@ -56,14 +56,15 @@ export function LoomDraftFigure({ draft }: { draft: LoomDraft }) {
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={`Threading draft: ${E} skills threaded on ${S} shafts, one treadle per role, ${R} roles. The drawdown shows the skills each role lifts.`}
-          className="block w-full min-w-[40rem] overflow-visible"
+          // A phone scrolls a wider draft, so its lettering stays at 10px.
+          className="block w-full min-w-[54rem] overflow-visible sm:min-w-[40rem]"
         >
           <path
             d={grid}
             className="fill-none stroke-rule [stroke-width:1] [vector-effect:non-scaling-stroke]"
           />
           {/* Block names. */}
-          <g className="fill-ink-faint font-mono text-[0.5px] tracking-[0.08em] uppercase">
+          <g className="fill-ink-faint font-mono text-[0.64px] tracking-[0.08em] uppercase">
             <text x={LEFT} y={TOP + S + 0.75}>
               Threading
             </text>
@@ -84,7 +85,7 @@ export function LoomDraftFigure({ draft }: { draft: LoomDraft }) {
               data-lift-end={i}
               data-scene-item={`skill:${end.skill.toLowerCase()}`}
               transform={`translate(${LEFT + i + 0.68} ${TOP - 0.3}) rotate(-90)`}
-              className="lift-name fill-ink-soft font-mono text-[0.56px]"
+              className="lift-name fill-ink-soft font-mono text-[0.64px]"
             >
               {end.skill}
             </text>
@@ -96,7 +97,7 @@ export function LoomDraftFigure({ draft }: { draft: LoomDraft }) {
               x={LEFT - 0.4}
               y={shaftY(shaft) + 0.7}
               textAnchor="end"
-              className="fill-ink-soft font-mono text-[0.56px]"
+              className="fill-ink-soft font-mono text-[0.64px]"
             >
               {group.title} · {shaft + 1}
             </text>
@@ -110,7 +111,7 @@ export function LoomDraftFigure({ draft }: { draft: LoomDraft }) {
               x={LEFT - 0.4}
               y={downY + r + 0.7}
               textAnchor="end"
-              className="lift-name fill-ink font-mono text-[0.56px]"
+              className="lift-name fill-ink font-mono text-[0.64px]"
             >
               {treadle.role.company}
             </text>
@@ -122,7 +123,7 @@ export function LoomDraftFigure({ draft }: { draft: LoomDraft }) {
               x={tieX + r + 0.5}
               y={TOP + S + 0.75}
               textAnchor="middle"
-              className="fill-ink-faint font-mono text-[0.46px]"
+              className="fill-ink-faint font-mono text-[0.64px]"
             >
               {pad2(r + 1)}
             </text>

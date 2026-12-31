@@ -239,7 +239,7 @@ export default async function AboutPage() {
                   The pattern card (resume)
                 </Link>
               </li>
-              <li className="border-b border-rule py-1">
+              <li data-print="hide" className="border-b border-rule py-1">
                 <Link
                   href="/ask"
                   className="thread-link inline-flex min-h-11 items-center"
