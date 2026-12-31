@@ -327,7 +327,7 @@ test.describe("fiducial: an event reconstructed", () => {
     await expect(hasTouch ? touch : fine).toHaveText(
       hasTouch
         ? "Rest a finger on it to bend the field"
-        : "Pass over it to bend the field; hold a button to loosen it"
+        : "Move over it to bend the field. Hold the mouse button to loosen it."
     );
   });
 

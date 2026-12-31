@@ -67,7 +67,7 @@ export default async function WorkPage() {
         />
       </section>
 
-      <Container className="mt-section">
+      <Container className="fd-work-chronology mt-section">
         <Chronology
           roles={experience}
           today={today}

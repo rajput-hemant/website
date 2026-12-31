@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EventGlyph } from "@/flavors/fiducial/components/chamber/event-glyph";
 import { ReconReader } from "@/flavors/fiducial/components/reconstruction/recon-reader";
 import { ReconSvg } from "@/flavors/fiducial/components/reconstruction/recon-svg";
 import { Page } from "@/flavors/fiducial/components/site/page";
+import { PlainImage } from "@/flavors/fiducial/components/site/plain-image";
 import { buttonClass } from "@/flavors/fiducial/components/ui/button";
 import { RichText } from "@/flavors/fiducial/components/ui/rich-text";
+import { cdnSrcSet } from "@/flavors/fiducial/lib/cdn-image";
 import { STATUS_NAME, topology } from "@/flavors/fiducial/lib/chamber/events";
 import {
   encodeBoard,
@@ -268,17 +269,24 @@ export default async function ProjectPage({ params }: Props) {
           <h2 className="sr-only">The tracks, read</h2>
           <p className="fd-readouts-legend lg:hidden">{legend}</p>
           {project.image ? (
-            <Image
+            <PlainImage
               src={project.image.url}
+              {...cdnSrcSet(project.image.url)}
+              sizes="(min-width: 64rem) 40vw, 100vw"
               alt={project.image.alt}
               width={project.image.width}
               height={project.image.height}
-              placeholder={project.image.blurDataUrl ? "blur" : "empty"}
-              {...(project.image.blurDataUrl !== undefined && {
-                blurDataURL: project.image.blurDataUrl,
-              })}
-              sizes="(min-width: 64rem) 40vw, 100vw"
+              loading="lazy"
+              decoding="async"
               className="fd-readout-print"
+              style={
+                project.image.blurDataUrl
+                  ? {
+                      backgroundImage: `url(${project.image.blurDataUrl})`,
+                      backgroundSize: "cover",
+                    }
+                  : undefined
+              }
             />
           ) : null}
           {readouts.map((r) => {
@@ -426,12 +434,15 @@ export default async function ProjectPage({ params }: Props) {
               </h3>
               {figures.map((f) => (
                 <figure key={f.id} className="mt-5">
-                  <Image
+                  <PlainImage
                     src={f.image.url}
+                    {...cdnSrcSet(f.image.url)}
+                    sizes="(min-width: 64rem) 40vw, 100vw"
                     alt={f.image.alt}
                     width={f.image.width}
                     height={f.image.height}
-                    sizes="(min-width: 64rem) 40vw, 100vw"
+                    loading="lazy"
+                    decoding="async"
                     className="fd-readout-print"
                   />
                   {f.caption ? (

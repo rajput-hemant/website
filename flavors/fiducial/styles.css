@@ -2367,22 +2367,16 @@
 
   /* The bend's cue: only the live picture bends, and only with motion on. */
   .fd-recon-cue {
-    position: absolute;
-    right: 0.9rem;
-    bottom: 0.6rem;
-    max-width: calc(100% - 1.8rem);
-    /* A slip laid on the film, so it reads over the tracks under it. */
-    padding: 0.2rem 0.45rem;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--color-liquid) 88%, transparent);
+    margin-top: 0.35rem;
     font-size: var(--text-xs);
     color: var(--color-soft);
     text-align: right;
-    pointer-events: none;
     visibility: hidden;
   }
 
-  :root[data-motion="on"] .fd-recon-stage:has([data-scene-live]) .fd-recon-cue {
+  :root[data-motion="on"]
+    .fd-recon-stage:has([data-scene-live])
+    + .fd-recon-cue {
     visibility: visible;
   }
 
@@ -3938,6 +3932,88 @@
   .fd-reel-controls {
     display: none;
   }
+
+  /* On paper the reel's frames repeat the runs below, on two black leaves:
+     the head stays, in ink, and the frames are left out. */
+  .fd-reel-wrap {
+    padding-block: 0 0.75rem;
+    background: none;
+    color: var(--color-ink);
+  }
+
+  .fd-reel-wrap :is(.label, .fd-reel-lede, .fd-reel-figures dt) {
+    color: var(--color-ink) !important;
+  }
+
+  .fd-reel {
+    display: none;
+  }
+
+  .fd-work-chronology.mt-section,
+  .fd-work-chronology + .mt-section {
+    margin-top: 1.25rem;
+  }
+
+  .fd-work-chronology li {
+    padding-block: 0.2rem;
+  }
+
+  .fd-work-chronology li .font-display {
+    font-size: 12pt;
+  }
+
+  .fd-work-chronology li .block + .block {
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .fd-runs {
+    margin-top: 0.75rem;
+  }
+
+  /* Each run across the leaf: its facts beside its account, set small. */
+  .fd-run {
+    grid-template-columns: minmax(0, 11.5rem) minmax(0, 1fr);
+    gap: 0.4rem 1.25rem;
+    padding: 0.6rem 0;
+    font-size: 9pt;
+  }
+
+  .fd-run-edge {
+    grid-column: 1 / -1;
+    padding-block: 0;
+  }
+
+  .fd-run-meta h3 {
+    margin-top: 0;
+    font-size: 14pt;
+  }
+
+  .fd-run-meta dl {
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+  }
+
+  .fd-run-body ul {
+    gap: 0.15rem;
+  }
+
+  .fd-run-meta :is(p, dl),
+  .fd-run-body * {
+    font-size: 9pt;
+    line-height: 1.3;
+  }
+
+  .fd-run-meta :is(dl, h3 + p, h3 ~ p) {
+    margin-top: 0.3rem;
+  }
+
+  .fd-run-meta a {
+    min-height: 0;
+  }
+
+  .fd-run-body > * + * {
+    margin-top: 0.4rem;
+  }
 }
 
 /*
@@ -5041,13 +5117,23 @@
     scale: 2.4;
   }
 
+  /* The sheet's box, so the ring can be placed by `translate` alone: a
+     move by `left` and `top` counted as a layout shift. */
+  .fd-loupe-track {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    pointer-events: none;
+  }
+
   .fd-loupe-ring {
     position: absolute;
-    left: var(--lx);
-    top: var(--ly);
+    left: 0;
+    top: 0;
     width: calc(var(--lens) * 2);
     height: calc(var(--lens) * 2);
-    translate: -50% -50%;
+    /* At rest where `--lx` and `--ly` start, in the track's own units. */
+    translate: calc(var(--ring-x, 22cqw) - 50%) calc(var(--ring-y, 34cqh) - 50%);
     border-radius: 50%;
     border: 6px solid #2b2b29;
     box-shadow:
@@ -5064,7 +5150,7 @@
 
   @media (pointer: coarse) {
     .fd-loupe-lens,
-    .fd-loupe-ring {
+    .fd-loupe-track {
       display: none;
     }
   }
@@ -5072,7 +5158,7 @@
 
 @media print {
   .fd-loupe-lens,
-  .fd-loupe-ring {
+  .fd-loupe-track {
     display: none !important;
   }
 

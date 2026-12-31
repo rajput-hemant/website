@@ -31,8 +31,14 @@ export function ContactLoupe({
     };
   }, []);
   const place = (el: HTMLElement, x: number, y: number) => {
-    el.style.setProperty("--lx", `${Math.round(x)}px`);
-    el.style.setProperty("--ly", `${Math.round(y)}px`);
+    for (const [name, value] of [
+      ["--lx", x],
+      ["--ly", y],
+      ["--ring-x", x],
+      ["--ring-y", y],
+    ]) {
+      el.style.setProperty(String(name), `${Math.round(Number(value))}px`);
+    }
   };
   return (
     <div
@@ -65,7 +71,9 @@ export function ContactLoupe({
       <div aria-hidden inert className="fd-loupe-lens">
         {ready ? <div className="fd-loupe-copy">{copy}</div> : null}
       </div>
-      <div aria-hidden className="fd-loupe-ring" />
+      <div aria-hidden className="fd-loupe-track">
+        <div className="fd-loupe-ring" />
+      </div>
     </div>
   );
 }
