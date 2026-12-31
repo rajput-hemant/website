@@ -2657,16 +2657,50 @@
     }
   }
 
+  /*
+   * The correspondence: the letter and the letters received in the wide
+   * column, the plotting board beside them across both, so the columns
+   * end together with an empty book or a long one. Narrow: the letter,
+   * the board, then the letters.
+   */
   .nf-post-form {
     display: grid;
+    grid-template-areas: "write" "side" "letters";
     gap: 2rem 4rem;
     padding-top: 2.5rem;
+  }
+
+  .nf-post-write {
+    grid-area: write;
+  }
+
+  .nf-post-form > .nf-post-side {
+    grid-area: side;
+  }
+
+  .nf-post-letters {
+    grid-area: letters;
   }
 
   @media (min-width: 64rem) {
     .nf-post-form {
       grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "write side" "letters side";
       align-items: start;
+    }
+
+    /* Beside the letters the book's own head needs no screen of air. */
+    .nf-post-form > .nf-post-letters {
+      padding-top: 3rem;
+    }
+  }
+
+  /* Where the board fits the window it stays in view beside a long book. */
+  @media (min-width: 64rem) and (min-height: 60rem) {
+    .nf-post-form > .nf-post-side {
+      position: sticky;
+      top: 2rem;
     }
   }
 

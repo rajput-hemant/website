@@ -2,11 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  AtlasDefs,
-  PlateDrawing,
-} from "@/flavors/nephele/components/atlas/cloud-drawing";
+import { AtlasDefs } from "@/flavors/nephele/components/atlas/cloud-drawing";
 import { GustButton } from "@/flavors/nephele/components/atlas/gust-button";
+import { LazyPlateDrawing } from "@/flavors/nephele/components/atlas/lazy-drawings";
 import { ObservedAt } from "@/flavors/nephele/components/atlas/observed-at";
 import {
   CloudNumbers,
@@ -81,7 +79,7 @@ function Neighbour({
       <span
         className={`nf-sheet relative block aspect-square ${end ? "sm:order-2" : ""}`}
       >
-        <PlateDrawing
+        <LazyPlateDrawing
           cloud={cloud}
           id={`next-${cloud.index}`}
           className="absolute inset-[7%] block size-[86%]"

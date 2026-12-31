@@ -62,12 +62,18 @@ export default async function AskPage() {
             </dl>
           </header>
 
-          <section
-            id="start"
-            aria-label="Ask a question"
-            className="nf-post-form scroll-mt-8"
-          >
-            <div>
+          {/*
+            The letter and the letters on the left, the plotting board in
+            its own column on the right (held in view on a tall screen), so
+            the two columns end together whether the book is empty or long.
+            On a narrow screen: the letter, the board, then the letters.
+          */}
+          <div className="nf-post-form">
+            <section
+              id="start"
+              aria-label="Ask a question"
+              className="nf-post-write scroll-mt-8"
+            >
               <div className="nf-post-card" data-print="hide">
                 <p className="nf-post-to label">
                   To the observer, at the station
@@ -94,34 +100,36 @@ export default async function AskPage() {
                   <li>Once approved, a question and its replies are public.</li>
                 </ol>
               </aside>
-            </div>
+            </section>
             <div className="nf-post-side">
               <PilotBalloon letters={items} startNumber={total} log={log} />
             </div>
-          </section>
 
-          {/* With no letter kept there is nothing here for paper. */}
-          <section
-            data-print={total === 0 ? "hide" : undefined}
-            aria-labelledby="requests-heading"
-            className="nf-log-section"
-          >
-            <div className="nf-log-section-head">
-              <h2 id="requests-heading" className="text-h2">
-                Letters received
-              </h2>
-              {total > 0 ? (
-                <p className="text-sm text-soft">
-                  {total} {total === 1 ? "letter" : "letters"}, newest first
-                </p>
-              ) : null}
-            </div>
-            <div className="mt-8">
-              <PendingThreads publishedSlugs={items.map((item) => item.slug)} />
-              <Feed threads={items} startNumber={total} />
-              <Pagination page={1} pageCount={pageCount} className="mt-10" />
-            </div>
-          </section>
+            {/* With no letter kept there is nothing here for paper. */}
+            <section
+              data-print={total === 0 ? "hide" : undefined}
+              aria-labelledby="requests-heading"
+              className="nf-log-section nf-post-letters"
+            >
+              <div className="nf-log-section-head">
+                <h2 id="requests-heading" className="text-h2">
+                  Letters received
+                </h2>
+                {total > 0 ? (
+                  <p className="text-sm text-soft">
+                    {total} {total === 1 ? "letter" : "letters"}, newest first
+                  </p>
+                ) : null}
+              </div>
+              <div className="mt-8">
+                <PendingThreads
+                  publishedSlugs={items.map((item) => item.slug)}
+                />
+                <Feed threads={items} startNumber={total} />
+                <Pagination page={1} pageCount={pageCount} className="mt-10" />
+              </div>
+            </section>
+          </div>
         </div>
       </OwnerProvider>
     </Page>

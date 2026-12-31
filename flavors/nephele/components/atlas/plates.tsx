@@ -9,7 +9,7 @@ import {
 import type { Plate } from "@/flavors/nephele/lib/collection";
 import { cn } from "@/flavors/nephele/lib/utils";
 
-import { PlateDrawing } from "./cloud-drawing";
+import { LazyPlateDrawing } from "./lazy-drawings";
 import { CloudNumbers } from "./sky";
 
 /**
@@ -36,7 +36,7 @@ export function CloudPlate({
       className="nf-plate-link group block"
     >
       <span className="nf-sheet relative block aspect-square">
-        <PlateDrawing
+        <LazyPlateDrawing
           cloud={cloud}
           id={`${idPrefix}-plate-${cloud.index}`}
           className="absolute inset-[6%] block size-[88%]"

@@ -708,6 +708,54 @@ test.describe("Nephele", () => {
     }
   });
 
+  test("the drawings come with the page, drawn once, and hydrate in place", async ({
+    page,
+  }) => {
+    const source = await (await page.request.get("/")).text();
+    const shell = source.slice(0, source.indexOf("</main>"));
+    expect(shell.match(/class="nf-poster/g)?.length ?? 0).toBeGreaterThan(0);
+    // Nothing is streamed after the shell for a script to reveal later.
+    expect(source).not.toMatch(/<div hidden id="S:\d+">[^]*?nf-poster/);
+    // The page's RSC payload carries the clouds' numbers, not their drops.
+    const flight = [
+      ...source.matchAll(/self\.__next_f\.push\(\[1,"([^]*?)"\]\)<\/script>/g),
+    ]
+      .map((m) => m[1] ?? "")
+      .join("");
+    expect(flight).not.toContain('\\"ellipse\\"');
+
+    // The drops the server drew are the ones on screen after hydration.
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const el of document.querySelectorAll("main ellipse")) {
+          el.setAttribute("data-from-server", "");
+        }
+      });
+    });
+    await gotoSettled(page, "/");
+    await page.waitForTimeout(1500);
+    expect(await page.locator("main ellipse").count()).toBeGreaterThan(0);
+    await expect(
+      page.locator("main ellipse:not([data-from-server])")
+    ).toHaveCount(0);
+  });
+
+  test("Ask's two columns end together beside an empty book", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one column on a phone");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoSettled(page, "/ask");
+    const bottom = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+    const left = await bottom(".nf-post-letters");
+    const right = await bottom(".nf-post-side");
+    expect(Math.abs(left - right)).toBeLessThan(160);
+  });
+
   test("on paper the empty composer and empty book are left off", async ({
     page,
   }) => {

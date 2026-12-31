@@ -17,24 +17,13 @@ import {
   SOURCE,
   stateOf,
   tracksOf,
-  type Drop,
   type TrackKind,
 } from "@/flavors/nephele/lib/chamber";
 import { spell } from "@/flavors/nephele/lib/collection";
 import { UNREAD_CLOCK } from "@/flavors/nephele/lib/hour";
 import { cssVars } from "@/flavors/nephele/lib/utils";
 
-const Drops = ({ drops }: { drops: readonly Drop[] }) =>
-  drops.map((p, i) => (
-    <circle
-      key={i}
-      cx={p.x}
-      cy={p.y}
-      r={p.r}
-      className="nf-ch-drop"
-      style={cssVars({ "--d": String(p.d) })}
-    />
-  ));
+import { LazyDrops } from "./lazy-drops";
 
 /**
  * The cloud chamber: Wilson's jar seen from above, black velvet on its
@@ -134,7 +123,7 @@ export function CloudChamber({
               className="nf-ch-lamp"
             />
             <g className="nf-ch-fog">
-              <Drops drops={fog} />
+              <LazyDrops drops={fog} />
             </g>
             {crossings.map((ray) => (
               <g
@@ -144,7 +133,7 @@ export function CloudChamber({
                 data-round={ray.round}
                 data-on={ray.round === 0 ? "" : undefined}
               >
-                <Drops drops={ray.drops} />
+                <LazyDrops drops={ray.drops} />
               </g>
             ))}
             {tracks.map((track) => (
@@ -154,10 +143,10 @@ export function CloudChamber({
                 data-kind={track.kind}
                 data-track={track.slug}
               >
-                <Drops drops={track.drops} />
+                <LazyDrops drops={track.drops} />
                 {track.rays.map((ray) => (
                   <g key={ray.tag} className="nf-ch-ray">
-                    <Drops drops={ray.drops} />
+                    <LazyDrops drops={ray.drops} />
                   </g>
                 ))}
               </g>
