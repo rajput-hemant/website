@@ -1921,7 +1921,7 @@
           102deg,
           transparent 0 36%,
           light-dark(rgb(60 50 40 / 0.07), transparent) 40%,
-          light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.4)) 44%,
+          light-dark(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.22)) 44%,
           rgb(255 255 255 / 0.1) 47%,
           transparent 49% 53%,
           rgb(255 255 255 / 0.14) 55%,
@@ -2044,10 +2044,12 @@
    * glass instead of being cut into unreadable slivers, and come clear as
    * a face turns to the front.
    */
-  @container (width < 60rem) {
-    .case-face:not([data-front]) > * {
-      opacity: calc(max(0, cos(var(--a)) - 0.75) * 4);
-      filter: blur(1.5px);
+  /* Screen only: a sheet of paper is narrow too, and lays every case flat. */
+  @media screen {
+    @container (width < 60rem) {
+      .case-face:not([data-front]) > * {
+        opacity: calc(max(0, cos(var(--a)) - 0.75) * 4);
+      }
     }
   }
 

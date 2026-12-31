@@ -49,7 +49,9 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
   const drag = useSideDrag({
     onStart: () => {
       base.current = turn;
-      width.current = drum.current?.getBoundingClientRect().width || 1;
+      // The face's own width: the box of the turned column is 0 px wide at
+      // 90 degrees, which would make one pixel a whole face.
+      width.current = drum.current?.offsetWidth || 1;
       setDragging(true);
     },
     onMove: (dx) => writeTurn(dragTurn(base.current, dx, width.current, m)),

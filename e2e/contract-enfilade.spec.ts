@@ -445,6 +445,30 @@ test.describe("enfilade showcase", () => {
     expect(frames0).toBe(0);
   });
 
+  test("a frame dropped with motion off is left without a swing to run", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse carry");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/resume");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    const frame = page
+      .getByRole("toolbar", { name: "Frames on the rail" })
+      .getByRole("button")
+      .first();
+    await frame.scrollIntoViewIfNeeded();
+    const box = await frame.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + box.width / 2, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width + 120, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(page.locator(".rail-slot[data-settle]")).toHaveCount(0);
+  });
+
   test("the resume prints on one A4 sheet without the rail, nothing under 8pt", async ({
     page,
     isMobile,
@@ -520,12 +544,16 @@ test.describe("enfilade showcase", () => {
       await page.locator(".case-stage").scrollIntoViewIfNeeded();
       const drum = await page.locator(".case-drum").boundingBox();
       expect(drum).not.toBeNull();
+      // One face a face width: the column's own width, not its projected box.
+      const face = await page
+        .locator(".case-drum")
+        .evaluate((el) => (el instanceof HTMLElement ? el.offsetWidth : 0));
       if (drum) {
         const y = drum.y + 60;
         const x = drum.x + drum.width / 2;
         await page.mouse.move(x, y);
         await page.mouse.down();
-        await page.mouse.move(x - drum.width * 0.6, y, { steps: 10 });
+        await page.mouse.move(x - face * 0.6, y, { steps: 10 });
         await page.mouse.up();
         await expect(dial).toHaveAttribute("aria-valuenow", "2");
         await expect(front).toHaveAttribute("data-face", "1");
@@ -548,10 +576,47 @@ test.describe("enfilade showcase", () => {
     await page.waitForTimeout(1000);
     expect(await countFrames(page)).toBe(0);
 
-    // In print every case is listed flat.
+    // In print every case is listed flat, its labels inked, on a sheet's width.
+    await page.setViewportSize({ width: 794, height: 1100 });
     await page.emulateMedia({ media: "print" });
     await expect(page.locator(".case-face").last()).toBeVisible();
+    await expect(page.locator(".case-face").last().locator("ul")).toHaveCSS(
+      "opacity",
+      "1"
+    );
     await expect(page.locator(".case-dial")).toBeHidden();
+  });
+
+  test("a short drag stays on its face, whichever face is in front", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const dial = page.getByRole("slider", { name: "Turn the case" });
+    const drum = page.locator(".case-drum");
+    await dial.focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await expect(dial).toHaveAttribute("aria-valuenow", "3");
+    await page.locator(".case-stage").scrollIntoViewIfNeeded();
+    // Wait out the turn, so the drag starts from the settled face.
+    await page.waitForTimeout(1500);
+    const turn = () =>
+      drum.evaluate((el) =>
+        Number.parseFloat(el.style.getPropertyValue("--turn"))
+      );
+    const rest = await turn();
+    const box = await page.locator(".case-stage").boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const x = box.x + box.width / 2;
+    const y = box.y + 80;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y, { steps: 6 });
+    // Sixty pixels is a fraction of a face width: well under one face.
+    expect(Math.abs((await turn()) - rest)).toBeLessThan(22.5);
+    await page.mouse.up();
+    await expect(dial).toHaveAttribute("aria-valuenow", "3");
   });
 
   test("the revolving case stands still with motion off, one face at a time", async ({

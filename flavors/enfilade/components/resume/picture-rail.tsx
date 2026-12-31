@@ -79,6 +79,7 @@ export function PictureRail({
     lastX: 0,
     moved: false,
     touch: false,
+    width: 1,
   });
   // While a frame is carried: the place it would drop into, so the
   // others step aside to make room for it before it is let go.
@@ -152,7 +153,7 @@ export function PictureRail({
     setCarry(null);
     // Let go, the frame swings on its cords and settles (a CSS animation
     // that ends; none with motion off).
-    if (d.moved && el) {
+    if (d.moved && el && document.documentElement.dataset.motion === "on") {
       el.removeAttribute("data-settle");
       void el.offsetWidth;
       el.setAttribute("data-settle", "");
@@ -161,9 +162,8 @@ export function PictureRail({
     if (d.moved && up && wall.current && from !== -1) {
       if (!d.touch) swallow.current = true;
       const slot = slots[from];
-      const width = wall.current.getBoundingClientRect().width || 1;
       if (slot) {
-        const centre = slot.left + slot.width / 2 + (d.dx / width) * 100;
+        const centre = slot.left + slot.width / 2 + (d.dx / d.width) * 100;
         const to = nearestSlot(slots, centre);
         if (to !== from) move(from, to);
       }
@@ -310,6 +310,7 @@ export function PictureRail({
                       lastX: event.clientX,
                       moved: false,
                       touch: event.pointerType === "touch",
+                      width: wall.current?.getBoundingClientRect().width || 1,
                     };
                     drag.current = d;
                     const finish = (e: PointerEvent) => {
@@ -365,12 +366,10 @@ export function PictureRail({
                     d.lastX = event.clientX;
                     const from = order.indexOf(d.id);
                     const slot = slots[from];
-                    const width =
-                      wall.current?.getBoundingClientRect().width || 1;
                     if (slot) {
                       const to = nearestSlot(
                         slots,
-                        slot.left + slot.width / 2 + (d.dx / width) * 100
+                        slot.left + slot.width / 2 + (d.dx / d.width) * 100
                       );
                       if (to !== carry?.to || carry.id !== d.id)
                         setCarry({ id: d.id, to });
