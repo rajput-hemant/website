@@ -69,6 +69,7 @@ The frequency gate decides what moves: nothing idles, and what happens often is 
 - **Buttons** dip to `scale(0.97)` on `:active`.
 - **⌘K** opens without its entrance when the keyboard opened it (`useCommandMenu` `instant`).
 - **Page changes** drop the next card in: 140ms out, 260ms in, 10px. The header and the cloth stay put.
+- **The touch tip.** On a phone the thumb covers the draft, so while a finger taps a pick or runs along the threads, what it points at is written just under the grid (`[data-draft-tip]`, `aria-hidden`; the caption's live line says it for assistive tech). It clears 1.6s after the finger lifts, and at once on a scroll swipe.
 - **Motion off or reduced:** gentler, not zero. Nothing translates or scales; the drawdown fades in once without the stagger, page changes are a 160ms crossfade, colour and opacity still change, and the cloth holds a still pose.
 
 ## 3D: the cloth

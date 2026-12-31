@@ -65,3 +65,35 @@ test.describe("jacquard on paper", () => {
     await expect(page.locator("[data-matrix-strips]")).toBeVisible();
   });
 });
+
+// Round 7: under a finger the draft is covered, so what it points at is
+// written just under the grid while it touches.
+test.describe("jacquard draft under a finger", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "jacquard" || !isMobile,
+      `runs on the jacquard phone project (mobile: ${isMobile})`
+    );
+  });
+
+  test("a tap on a pick writes it under the grid, then the tip clears", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const grid = page.locator("[data-draft-grid]").first();
+    await grid.scrollIntoViewIfNeeded();
+    const box = await grid.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    await page.touchscreen.tap(
+      box.x + box.width * 0.3,
+      box.y + box.height * 0.6
+    );
+    const tip = page.locator("[data-draft-tip]").first();
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText(/Pick \d+/);
+    const at = await tip.boundingBox();
+    expect(at && at.y >= box.y + box.height).toBe(true);
+    await expect(tip).toBeHidden({ timeout: 4000 });
+  });
+});

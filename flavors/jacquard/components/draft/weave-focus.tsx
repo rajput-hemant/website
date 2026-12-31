@@ -121,6 +121,8 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
         const line = draft.querySelector<HTMLElement>("[data-draft-readout]");
         if (line)
           line.textContent = readout(summary, next) ?? line.dataset.rest ?? "";
+        const tip = draft.querySelector<HTMLElement>("[data-draft-tip]");
+        if (tip) tip.textContent = readout(summary, next) ?? "";
 
         const shuttle = draft.querySelector<SVGRectElement>(".shuttle");
         if (
@@ -238,7 +240,27 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       y: number;
       mode: "wait" | "scrub" | "scroll";
     } | null = null;
+    // The tip under the grid shows while a finger chooses, and for a moment
+    // after it lifts; a scroll swipe hides it at once.
+    let tipTimer = 0;
+    const tipOf = (grid: SVGSVGElement) =>
+      grid.closest(".draft")?.querySelector<HTMLElement>("[data-draft-tip]");
+    const showTip = (grid: SVGSVGElement, on: boolean) => {
+      const tip = tipOf(grid);
+      if (!tip) return;
+      window.clearTimeout(tipTimer);
+      if (on && tip.textContent) tip.dataset.show = "";
+      else delete tip.dataset.show;
+    };
     const endPress = () => {
+      if (press) {
+        const tip = tipOf(press.grid);
+        window.clearTimeout(tipTimer);
+        if (tip)
+          tipTimer = window.setTimeout(() => {
+            delete tip.dataset.show;
+          }, 1600);
+      }
       press = null;
     };
 
@@ -252,13 +274,15 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
         const dx = event.clientX - press.x;
         const dy = event.clientY - press.y;
         if (press.mode === "wait") {
-          if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx))
+          if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) {
             press.mode = "scroll";
-          else if (Math.abs(dx) > 8) press.mode = "scrub";
+            showTip(press.grid, false);
+          } else if (Math.abs(dx) > 8) press.mode = "scrub";
         }
         if (press.mode !== "scrub") return;
         const at = pointAt(press.grid, event.clientX, press.y);
         if (at?.type === "end") apply(at, true);
+        showTip(press.grid, true);
         return;
       }
       const grid = gridOf(event.target);
@@ -293,6 +317,7 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       if (press.mode === "wait") {
         const at = pointAt(press.grid, event.clientX, event.clientY);
         if (at) apply(at, true);
+        showTip(press.grid, !!at);
       }
       endPress();
     };
@@ -374,6 +399,7 @@ export function WeaveFocus({ summary }: { summary: DraftSummary }) {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", endPress);
       document.removeEventListener("pointerleave", leave, true);
+      window.clearTimeout(tipTimer);
       const id = sceneId(current);
       if (id) clearHovered(id);
     };

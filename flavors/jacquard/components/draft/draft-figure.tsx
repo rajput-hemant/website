@@ -175,6 +175,10 @@ export function DraftFigure({
               }}
             />
           ) : null}
+          {/* Under a finger the grid is covered: while it touches, what it
+              points at is written just under the grid, clear of the thumb.
+              The caption's live line says it for assistive tech. */}
+          <p aria-hidden data-draft-tip className="draft-tip" />
         </div>
 
         <p className="mt-5 mb-2 label md:m-0 md:self-center md:leading-(--c)">
