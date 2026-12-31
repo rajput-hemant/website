@@ -14,6 +14,8 @@ import { XylemTurn, type WedgeFacts } from "./xylem-turn";
 
 const R = 100;
 const f = (n: number) => Math.round(n * 100) / 100;
+/** The slab's thickness (0.2 of the wood's radius) seen past its 14 degree lean. */
+const EDGE_DROP = f(0.2 * R * Math.tan((14 * Math.PI) / 180));
 
 /**
  * The xylarium disc: the field record cut across like a stem (`lib/xylem.ts`),
@@ -61,59 +63,71 @@ export function XylemDisc({
       first={monthLabel(disc.first)}
       board={sliceBoard(stations, now)}
       wood={
-        <svg
-          aria-hidden
-          focusable="false"
-          viewBox="-134 -134 268 268"
-          className="xylem__wood"
-        >
-          <circle r={R * 1.035} className="xylem__bark" />
-          <circle r={R} className="xylem__ground" />
-          {disc.rings.map((ring) => {
-            const w = Math.max(0.35, (ring.outer - ring.inner) * R * 0.34);
-            return (
+        <>
+          {/* The slab's sawn edge, showing below the face as it lies back
+              (its thickness by the tangent of the lean): it does not turn. */}
+          <svg
+            aria-hidden
+            focusable="false"
+            viewBox="-134 -134 268 268"
+            className="xylem__edge"
+          >
+            <circle cy={EDGE_DROP} r={R * 1.035} />
+          </svg>
+          <svg
+            aria-hidden
+            focusable="false"
+            viewBox="-134 -134 268 268"
+            className="xylem__wood"
+          >
+            <circle r={R * 1.035} className="xylem__bark" />
+            <circle r={R} className="xylem__ground" />
+            {disc.rings.map((ring) => {
+              const w = Math.max(0.35, (ring.outer - ring.inner) * R * 0.34);
+              return (
+                <path
+                  key={ring.month}
+                  d={ringPath(ring.outer - w / (2 * R), R)}
+                  strokeWidth={f(ring.annual ? w + 0.7 : w)}
+                  className={ring.annual ? "xylem__year" : "xylem__late"}
+                />
+              );
+            })}
+            {disc.wedges.map((w, i) => (
               <path
-                key={ring.month}
-                d={ringPath(ring.outer - w / (2 * R), R)}
-                strokeWidth={f(ring.annual ? w + 0.7 : w)}
-                className={ring.annual ? "xylem__year" : "xylem__late"}
+                key={w.id}
+                d={wedgePath(
+                  w.inner,
+                  w.outer,
+                  w.angle - w.half + gap,
+                  w.angle + w.half - gap,
+                  R
+                )}
+                className="xylem__band"
+                data-wedge={i}
+                data-open={w.open ? "" : undefined}
+                data-current={i === start ? "" : undefined}
               />
-            );
-          })}
-          {disc.wedges.map((w, i) => (
-            <path
-              key={w.id}
-              d={wedgePath(
-                w.inner,
-                w.outer,
-                w.angle - w.half + gap,
-                w.angle + w.half - gap,
-                R
-              )}
-              className="xylem__band"
-              data-wedge={i}
-              data-open={w.open ? "" : undefined}
-              data-current={i === start ? "" : undefined}
-            />
-          ))}
-          {count > 1
-            ? disc.wedges.map((w) => {
-                const [x0, y0] = ringPoint(disc.pith, w.angle - w.half);
-                const [x1, y1] = ringPoint(1, w.angle - w.half);
-                return (
-                  <line
-                    key={`ray-${w.id}`}
-                    x1={f(x0 * R)}
-                    y1={f(y0 * R)}
-                    x2={f(x1 * R)}
-                    y2={f(y1 * R)}
-                    className="xylem__ray"
-                  />
-                );
-              })
-            : null}
-          <circle r={disc.pith * R} className="xylem__pith" />
-        </svg>
+            ))}
+            {count > 1
+              ? disc.wedges.map((w) => {
+                  const [x0, y0] = ringPoint(disc.pith, w.angle - w.half);
+                  const [x1, y1] = ringPoint(1, w.angle - w.half);
+                  return (
+                    <line
+                      key={`ray-${w.id}`}
+                      x1={f(x0 * R)}
+                      y1={f(y0 * R)}
+                      x2={f(x1 * R)}
+                      y2={f(y1 * R)}
+                      className="xylem__ray"
+                    />
+                  );
+                })
+              : null}
+            <circle r={disc.pith * R} className="xylem__pith" />
+          </svg>
+        </>
       }
       marks={
         <svg

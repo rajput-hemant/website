@@ -205,9 +205,14 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     await expect(page.locator('.tray-cell[data-stage="0"]')).toHaveCount(
       all - firsts
     );
+    // The ledger answers: the entries not yet sown by then go pale.
+    await expect(page.locator(".ledger__table tr[data-unsown]")).toHaveCount(
+      all - firsts
+    );
     await page.keyboard.press("End");
     await expect(said).toContainText(`${all} of ${all} sown`);
     await expect(page.locator('.tray-cell[data-stage="0"]')).toHaveCount(0);
+    await expect(page.locator(".ledger__table tr[data-unsown]")).toHaveCount(0);
     // Each cell is the way to its line in the ledger.
     const first = cells.first().locator("a");
     const href = await first.getAttribute("href");
@@ -722,6 +727,48 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
 
+  test("the slice lies back, its sawn edge below its face, and the drawing with it", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/work");
+    // The drawn wood, the numbers and the needle lie back under one eye.
+    const tilt = await page.evaluate(() =>
+      [".xylem__poster", ".xylem__disc", ".xylem__scale"].map((sel) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).transform : "";
+      })
+    );
+    expect(tilt[0]).toMatch(/^matrix3d/);
+    expect(new Set(tilt).size).toBe(1);
+    // The slab's edge is the face's round dropped below it (the face turns,
+    // so its own box is a turned square's; the edge's frame does not turn).
+    const frame = await page.locator(".xylem__edge").boundingBox();
+    const edge = await page.locator(".xylem__edge circle").boundingBox();
+    if (!frame || !edge) throw new Error("no box");
+    const drop = edge.y + edge.height / 2 - (frame.y + frame.height / 2);
+    expect(drop).toBeGreaterThan(3);
+    expect(drop).toBeLessThan(frame.height * 0.05);
+  });
+
+  test("at the drawer's last card the cards flicked past stand proud of its front", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await gotoSettled(page, "/resume");
+    await page.getByRole("slider", { name: /Card index/ }).focus();
+    await page.keyboard.press("End");
+    const front = await page.locator(".cards__front").boundingBox();
+    if (!front) throw new Error("no front");
+    const past = page.locator('.icard[data-pose="past"]');
+    await expect(past).toHaveCount(3);
+    for (const card of await past.all()) {
+      const box = await card.boundingBox();
+      if (!box) throw new Error("no card");
+      expect(box.y).toBeLessThan(front.y - 6);
+    }
+  });
+
   test("the disc turns a station under its needle by key, drag and tap", async ({
     page,
     hasTouch,
@@ -891,10 +938,16 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     await page.keyboard.press("Home");
     await page.keyboard.press("PageDown");
     await expect(drawer).toHaveAttribute("aria-valuenow", "4");
-    // The card's link goes to its line in the vitae.
+    // The card's link goes to its line in the vitae, and that line, and
+    // only it, is marked as the one the drawer has up.
     const link = page.locator(".cards__read").getByRole("link");
     const href = (await link.getAttribute("href")) ?? "";
     await expect(page.locator(`.vitae ${href}`)).toHaveCount(1);
+    await expect(page.locator(`.vitae ${href}`)).toHaveAttribute(
+      "data-filed",
+      ""
+    );
+    await expect(page.locator("[data-filed]")).toHaveCount(1);
     // Every tab's label fits its tab.
     expect(
       await page

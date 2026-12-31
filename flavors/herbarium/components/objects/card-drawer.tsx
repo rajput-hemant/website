@@ -69,6 +69,17 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
     },
   });
 
+  // The vitae answers the drawer: the line the card pulled up files is
+  // marked where it stands in the fair copy (`data-filed`).
+  const filed = cards[front]?.anchor;
+  React.useEffect(() => {
+    if (!filed) return;
+    const line = document.getElementById(filed);
+    if (!line) return;
+    line.setAttribute("data-filed", "");
+    return () => line.removeAttribute("data-filed");
+  }, [filed]);
+
   const card = cards[front];
   if (!card) return null;
   const section = SECTION_OF[card.kind];
@@ -120,6 +131,17 @@ export function CardDrawer({ cards }: { cards: readonly IndexCard[] }) {
               </span>
             </div>
           ))}
+          {/* Pencilled on the guide at the back, seen once the cards ahead
+              run out (the last three), so it never peeks round a full stack. */}
+          {count - 1 - front < 3 ? (
+            <span className="cards__note">
+              {section} &middot; {String(sectionStart + 1).padStart(2, "0")} to{" "}
+              {String(
+                sectionStart +
+                  (starts.find((st) => st.index === sectionStart)?.count ?? 1)
+              ).padStart(2, "0")}
+            </span>
+          ) : null}
           {cards.map((c, i) => {
             const pose = cardPose(i, front);
             return (

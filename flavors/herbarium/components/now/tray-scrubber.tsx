@@ -14,7 +14,8 @@ import {
  * sowing to this season. Moving it sets each cell's stage (`data-stage` and
  * `--s`, read by the tray's CSS, which eases the parts in and out), and
  * says how many were sown by then. Arrows step a month, Home and End go to
- * the first sowing and back to now. The range takes no pointer itself:
+ * the first sowing and back to now. The ledger below answers it: its rows
+ * entered after the month turned to go pale (`data-unsown`). The range takes no pointer itself:
  * useRangeScrub reads the press on its wrap, so a mouse drags it from the
  * press on, a finger only on a tap or a sideways slide past 8px, and a
  * vertical swipe that starts on it scrolls the page and leaves the season.
@@ -48,6 +49,12 @@ export function TrayScrubber({
       cell.style.setProperty("--s", String(stage));
     }
     setSown(count);
+    // The ledger answers the tray: entries not yet sown by then go pale.
+    for (const row of document.querySelectorAll<HTMLElement>(
+      ".ledger__table tr[data-sown]"
+    )) {
+      row.toggleAttribute("data-unsown", Number(row.dataset.sown) > month);
+    }
   };
 
   const scrub = useRangeScrub({

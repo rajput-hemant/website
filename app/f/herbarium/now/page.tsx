@@ -4,7 +4,7 @@ import { Page } from "@/flavors/herbarium/components/site/page";
 import { Sprig } from "@/flavors/herbarium/components/specimen/sprig";
 import { linkClass } from "@/flavors/herbarium/components/ui/link-class";
 import { loadCollection } from "@/flavors/herbarium/lib/collection";
-import { trayOf } from "@/flavors/herbarium/lib/tray";
+import { monthOf, trayOf } from "@/flavors/herbarium/lib/tray";
 import { cssVars } from "@/flavors/herbarium/lib/utils";
 
 import { sitePage } from "@/content/site";
@@ -163,7 +163,11 @@ export default async function NowPage() {
                   </thead>
                   <tbody>
                     {year.entries.map((entry) => (
-                      <tr key={entry.id} id={`entry-${entry.id}`}>
+                      <tr
+                        key={entry.id}
+                        id={`entry-${entry.id}`}
+                        data-sown={monthOf(entry.date) ?? undefined}
+                      >
                         <td className="ledger__date">
                           <time dateTime={entry.date}>
                             {formatShortDate(entry.date)}

@@ -2686,6 +2686,31 @@
     background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   }
 
+  /* Turned back past it on the seed tray: not yet sown, so pale. */
+  .ledger__table tr[data-unsown] td {
+    opacity: 0.45;
+  }
+
+  [data-motion="on"] .ledger__table td {
+    transition: opacity 0.3s ease;
+  }
+
+  /* The vitae line the card index has pulled up, marked in its margin. */
+  @media screen {
+    [id^="cv-"][data-filed] {
+      background: color-mix(in srgb, var(--color-accent) 8%, transparent);
+      box-shadow:
+        -0.5rem 0 0 color-mix(in srgb, var(--color-accent) 8%, transparent),
+        -0.75rem 0 0 var(--color-accent);
+    }
+
+    [data-motion="on"] [id^="cv-"] {
+      transition:
+        background-color 0.3s ease,
+        box-shadow 0.3s ease;
+    }
+  }
+
   .ledger__table tr,
   [id^="cv-"],
   .stem-entry {
@@ -3110,6 +3135,8 @@
     border-radius: 50%;
     /* The turned square's corners are empty: never let them widen the page. */
     overflow: clip;
+    /* Its width sizes the eye the drawing is seen from (`cqw`). */
+    container-type: inline-size;
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
@@ -3143,23 +3170,49 @@
     z-index: 11;
   }
 
+  /*
+   * The slice lies back 14 degrees toward the reader, seen from the lit
+   * slice's own eye (the scene's camera, 14 units off with 2.217 above the
+   * middle: 315.7cqw), its face lifted half the slab's thickness (0.1 of the
+   * wood's radius), so the drawing and the lit slice coincide. The wood and
+   * the numbers turn inside it; the needle lies back with it.
+   */
   .xylem__poster,
-  .xylem__disc {
+  .xylem__disc,
+  .xylem__scale {
+    transform: perspective(315.7cqw) rotateX(14deg) translateZ(3.73cqw);
+  }
+
+  .xylem__wood,
+  .xylem__marks {
     rotate: var(--turn, 0deg);
   }
 
-  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__poster,
-  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__disc,
+  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__wood,
+  [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__marks,
   [data-motion="on"] .xylem__host:not([data-dragging]) .xylem__n {
     transition: rotate 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .xylem__wood,
+  .xylem__edge,
   .xylem__marks,
   .xylem__scale {
     width: 100%;
     height: 100%;
     overflow: visible;
+  }
+
+  .xylem__wood,
+  .xylem__edge {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The sawn slab's edge, below the face as the lean shows it: bark. */
+  .xylem__edge circle {
+    fill: color-mix(in srgb, var(--color-dried) 38%, var(--color-ink));
+    filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.2));
   }
 
   .xylem__scale {
@@ -3168,7 +3221,6 @@
 
   .xylem__bark {
     fill: color-mix(in srgb, var(--color-dried) 55%, var(--color-ink));
-    filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.18));
   }
 
   .xylem__ground {
@@ -3342,7 +3394,7 @@
     height: 9.5rem;
     z-index: calc(50 - var(--d));
     transform-origin: 50% 100%;
-    transform: translateY(calc(var(--d) * -0.55rem))
+    transform: translateY(calc(-1.5rem - var(--d) * 0.55rem))
       scale(calc(1 - var(--d) * 0.028));
   }
 
@@ -3352,14 +3404,19 @@
       opacity 0.3s ease;
   }
 
+  /* The card pulled up stands raised above the rest. */
   .icard[data-pose="front"] {
-    transform: none;
+    transform: translateY(-1.5rem);
   }
 
-  /* Cards flicked past lean forward onto the drawer's front. */
+  /*
+   * Cards flicked past lean forward onto the drawer's front, the first
+   * flicked leaning furthest; their tops stand proud of the front board in
+   * a fanned stack, so the drawer is never shown empty, even at its last card.
+   */
   .icard[data-pose="past"] {
-    transform: perspective(700px) translateY(2.1rem) scale(0.86)
-      rotateX(calc(-64deg + var(--d) * 4deg));
+    transform: perspective(700px) translateY(1rem) scale(0.86)
+      rotateX(calc(-48deg + var(--d) * 5deg));
   }
 
   .icard[data-pose="past"] .icard__face > * {
@@ -3372,7 +3429,7 @@
   }
 
   .icard[data-pose="hidden"][data-before] {
-    transform: perspective(700px) translateY(2.1rem) scale(0.86) rotateX(-64deg);
+    transform: perspective(700px) translateY(1rem) scale(0.86) rotateX(-70deg);
   }
 
   .icard__face {
@@ -3478,6 +3535,19 @@
     background: color-mix(in srgb, var(--color-dried) 38%, var(--color-sheet));
     border: 1px solid var(--color-line-strong);
     border-radius: 3px;
+  }
+
+  /* Pencilled on the guide's face, seen as the cards ahead run out. */
+  .cards__note {
+    position: absolute;
+    top: 1.8rem;
+    left: 1.9rem;
+    z-index: 1;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--color-ink) 72%, var(--color-dried));
   }
 
   .icard-guide__tab {

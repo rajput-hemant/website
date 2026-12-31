@@ -73,7 +73,9 @@ export function ringProfile(disc: Xylem, size = PROFILE): Uint8Array {
     // Earlywood for the first two thirds of a ring, then latewood darkening to its edge.
     const late = t < 0.62 ? 0 : ((t - 0.62) / 0.38) ** 1.6;
     out[o] = Math.round(late * 255);
-    out[o + 1] = ring.annual && t > 0.84 ? 255 : 0;
+    // A year line as wide as the drawing's (a third of the ring, plus its
+    // stroke's half width of 0.0035 of the radius), so the two read alike.
+    out[o + 1] = ring.annual && t > 0.66 - 0.0035 / span ? 255 : 0;
     out[o + 2] = Math.round((0.35 + 0.65 * late) * 255);
   }
   return out;
