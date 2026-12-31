@@ -1,15 +1,15 @@
 import { isSoundOn, playVoice, type Voice } from "@/lib/sound";
 
 /**
- * The workshop's seven sounds, synthesized by the shared engine (no
+ * The workshop's eight sounds, synthesized by the shared engine (no
  * recordings): a knock on the bench, a pair of tongs set down, the
  * transformer's switch thrown, a page of the order book turned, a tube
- * striking.
+ * striking, a mercury tube warming, a hand bell and a unit laid on the rack.
  * Soft and short, the way a quiet station sounds. Gains stay at or under
  * 0.12.
  */
 export type VoiceName =
-  "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang" | "strike";
+  "tap" | "pluck" | "lamp" | "draught" | "chime" | "hang" | "strike" | "warm";
 
 export const voices: Record<VoiceName, Voice> = {
   /* Links: a knuckle on the bench, a dull little knock. */
@@ -94,11 +94,19 @@ export const voices: Record<VoiceName, Voice> = {
       },
     ],
   },
-  /* A tube striking: the transformer's hum, and a tick at each stutter of
-     the stylesheet's `bn-strike` (7%, 20% and 36% of 700ms). */
+  /* A tube striking: the switch's knock, the transformer's hum behind it,
+     and one tick as it catches. Three layers, so a slot stays free. */
   strike: {
-    gain: 0.05,
+    gain: 0.09,
     layers: [
+      {
+        kind: "noise",
+        freq: [1, 1],
+        filter: { type: "bandpass", freq: [3400, 3000], Q: 4 },
+        attack: 0.0005,
+        decay: 0.01,
+        gain: 1,
+      },
       {
         kind: "osc",
         type: "sawtooth",
@@ -106,24 +114,7 @@ export const voices: Record<VoiceName, Voice> = {
         filter: { type: "lowpass", freq: [420, 420] },
         attack: 0.06,
         decay: 0.55,
-        gain: 1,
-      },
-      {
-        kind: "noise",
-        freq: [1, 1],
-        filter: { type: "highpass", freq: [3800, 3800], Q: 0.7 },
-        attack: 0.0005,
-        decay: 0.008,
-        delay: 0.05,
-        gain: 0.8,
-      },
-      {
-        kind: "noise",
-        freq: [1, 1],
-        filter: { type: "highpass", freq: [3800, 3800], Q: 0.7 },
-        attack: 0.0005,
-        decay: 0.008,
-        delay: 0.14,
+        delay: 0.03,
         gain: 0.55,
       },
       {
@@ -132,7 +123,22 @@ export const voices: Record<VoiceName, Voice> = {
         filter: { type: "highpass", freq: [3800, 3800], Q: 0.7 },
         attack: 0.0005,
         decay: 0.008,
-        delay: 0.25,
+        delay: 0.14,
+        gain: 0.45,
+      },
+    ],
+  },
+  /* A mercury tube warming: the hum alone, rising slowly as the glass does. */
+  warm: {
+    gain: 0.04,
+    layers: [
+      {
+        kind: "osc",
+        type: "sawtooth",
+        freq: [100, 100],
+        filter: { type: "lowpass", freq: [420, 420] },
+        attack: 0.3,
+        decay: 0.9,
         gain: 1,
       },
     ],
@@ -205,7 +211,11 @@ export function voiceFor(el: Element): Voice | null {
 /** A disclosure opening or closing: a page turned. */
 export const onToggle = (): Voice => voices.draught;
 
-/** The strike outside a click (a stick pulled from the rack): only with sound on. */
-export function playStrike() {
-  if (isSoundOn()) playVoice(voices.strike);
+/** Only neon strikes with a stutter; the mercury gases warm up quietly. */
+export const lightingVoice = (gases: readonly string[]): "strike" | "warm" =>
+  gases.includes("neon-clear") ? "strike" : "warm";
+
+/** A lighting outside a click (a stick pulled from the rack): only with sound on. */
+export function playLighting(gases: readonly string[]) {
+  if (isSoundOn()) playVoice(voices[lightingVoice(gases)]);
 }

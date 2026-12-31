@@ -11,7 +11,10 @@ import {
   type Rack,
   type Stick,
 } from "@/flavors/benchlight/lib/rack";
-import { playStrike } from "@/flavors/benchlight/lib/sound/voices";
+import {
+  lightingVoice,
+  playLighting,
+} from "@/flavors/benchlight/lib/sound/voices";
 import { cssVars } from "@/flavors/benchlight/lib/utils";
 
 /** Clear glass, for the cold envelope of a stick bent into several gases. */
@@ -141,6 +144,8 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
   const sticks = rack.rows.flatMap((row) => row.sticks);
   const [pulled, setPulled] = React.useState(rack.first);
   const [circuit, setCircuit] = React.useState<Circuit | null>(null);
+  /* Only a pointer's pull is heard: arrows run through the sticks. */
+  const byPointer = React.useRef(false);
   const stick = sticks.find((s) => s.id === pulled) ?? sticks[0];
   if (!stick) return null;
 
@@ -183,12 +188,12 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
           <div
             role="group"
             aria-labelledby={`${name}-circuits`}
-            className="bn-circuits"
+            className="bn-gases"
           >
             <p id={`${name}-circuits`} className="bn-rack-group">
               Circuits, one per gas
             </p>
-            <div className="bn-circuit-row">
+            <div className="bn-gas-row">
               {rack.circuits.map((c) => {
                 const on = circuit?.gas === c.gas;
                 return (
@@ -197,16 +202,14 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                     type="button"
                     aria-pressed={on}
                     data-gas={c.gas}
-                    onClick={() => {
-                      setCircuit(on ? null : c);
-                      if (!on) playStrike();
-                    }}
-                    className="bn-circuit press"
+                    data-voice={on ? "lamp" : lightingVoice([c.gas])}
+                    onClick={() => setCircuit(on ? null : c)}
+                    className="bn-gas press"
                     style={cssVars({ "--bn-gas": c.colour })}
                   >
-                    <span aria-hidden className="bn-circuit-lamp" />
-                    <span className="bn-circuit-name">{c.light}</span>
-                    <span className="bn-circuit-count">
+                    <span aria-hidden className="bn-gas-lamp" />
+                    <span className="bn-gas-name">{c.light}</span>
+                    <span className="bn-gas-count">
                       {c.signs}
                       <span className="sr-only">
                         {c.signs === 1 ? " sign" : " signs"}
@@ -216,7 +219,7 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                 );
               })}
             </div>
-            <p aria-live="polite" className="bn-circuit-line">
+            <p aria-live="polite" className="bn-gas-line">
               {circuit
                 ? circuitLine(circuit)
                 : "Circuits off: the pulled stick alone is lit."}
@@ -242,6 +245,9 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                             key={s.id}
                             className="bn-stick"
                             data-on={on ? "" : undefined}
+                            onPointerDown={() => {
+                              byPointer.current = true;
+                            }}
                           >
                             <input
                               type="radio"
@@ -250,7 +256,13 @@ export function GlassRack({ rack, total }: { rack: Rack; total: number }) {
                               checked={on}
                               onChange={() => {
                                 setPulled(s.id);
-                                playStrike();
+                                if (byPointer.current) {
+                                  playLighting(s.signs.map((sign) => sign.gas));
+                                }
+                                byPointer.current = false;
+                              }}
+                              onKeyDown={() => {
+                                byPointer.current = false;
                               }}
                               className="sr-only"
                             />

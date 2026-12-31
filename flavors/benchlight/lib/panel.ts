@@ -54,7 +54,7 @@ export const lineReading: Record<Line, number> = {
 };
 
 export const lineWords: Record<Line, string> = {
-  off: "Off: nothing sent from this pad yet",
+  off: "Off: the line is down",
   sending: "Sending to the counter",
   held: "Held at the counter, to be read by hand before it goes up",
   up: "Up on the spike",

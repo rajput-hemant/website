@@ -1,5 +1,9 @@
 // @vitest-environment jsdom
-import { voiceFor, voices } from "@/flavors/benchlight/lib/sound/voices";
+import {
+  lightingVoice,
+  voiceFor,
+  voices,
+} from "@/flavors/benchlight/lib/sound/voices";
 import { describe, expect, it } from "vitest";
 
 const el = (html: string) => {
@@ -11,7 +15,7 @@ const el = (html: string) => {
 };
 
 describe("benchlight voices", () => {
-  it("has seven quiet voices and no stamp or pencil", () => {
+  it("has eight quiet voices and no stamp or pencil", () => {
     expect(Object.keys(voices).sort()).toEqual([
       "chime",
       "draught",
@@ -20,14 +24,21 @@ describe("benchlight voices", () => {
       "pluck",
       "strike",
       "tap",
+      "warm",
     ]);
     for (const [name, voice] of Object.entries(voices)) {
       expect(voice.gain).toBeLessThanOrEqual(0.12);
-      // The strike is a hum and three ticks: the engine's four sources.
+      // The strike is a knock, a hum and a tick: one of four sources spare.
       expect(voice.layers.length).toBeLessThanOrEqual(
-        name === "strike" ? 4 : 2
+        name === "strike" ? 3 : 2
       );
     }
+  });
+
+  it("strikes for neon and only warms for mercury", () => {
+    expect(lightingVoice(["mercury-clear", "neon-clear"])).toBe("strike");
+    expect(lightingVoice(["mercury-clear", "mercury-warm"])).toBe("warm");
+    expect(voices.warm.layers).toHaveLength(1);
   });
 
   it("maps links, switches and buttons to their voices", () => {

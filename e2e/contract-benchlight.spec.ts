@@ -62,6 +62,11 @@ test.describe("Benchlight: the switchboard", () => {
     await expect(
       board.getByRole("link", { name: "Experience" })
     ).toHaveAttribute("aria-current", "page");
+    // A switch on the board, not a pill: nothing else's rules reach it.
+    await expect(board.getByRole("link", { name: "Projects" })).toHaveCSS(
+      "background-color",
+      "rgba(0, 0, 0, 0)"
+    );
   });
 });
 
@@ -713,7 +718,7 @@ test.describe("Benchlight: the rack and the test panel", () => {
 
     // A circuit lights every stick that went into a sign of its gas, and
     // only its gas's lengths; thrown again, it is off.
-    const circuit = rack.locator(".bn-circuit").first();
+    const circuit = rack.locator(".bn-gas").first();
     const gas = (await circuit.getAttribute("data-gas")) ?? "";
     await circuit.click();
     await expect(circuit).toHaveAttribute("aria-pressed", "true");
@@ -736,7 +741,12 @@ test.describe("Benchlight: the rack and the test panel", () => {
             .length
       );
     expect(others).toBe(0);
-    await expect(rack.locator(".bn-circuit-line")).toContainText("circuit:");
+    await expect(rack.locator(".bn-gas-line")).toContainText("circuit:");
+    // Under the pointer the lit circuit keeps its gas's glow.
+    await circuit.hover();
+    expect(
+      await circuit.evaluate((el) => getComputedStyle(el).boxShadow)
+    ).toContain("inset, rgb");
     await circuit.click();
     await expect(circuit).toHaveAttribute("aria-pressed", "false");
 
@@ -747,6 +757,38 @@ test.describe("Benchlight: the rack and the test panel", () => {
 
     await page.emulateMedia({ media: "print" });
     await expect(rack).toBeHidden();
+  });
+
+  test("by night a letter on the order pad's paper can be read", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await gotoSettled(page, "/ask");
+    await expect(html(page)).toHaveAttribute("data-theme", "dark");
+    const pad = page.getByRole("textbox", { name: "Ask a question" });
+    await pad.click();
+    await pad.pressSequentially("Read me");
+    const contrast = await pad.evaluate((el) => {
+      const light = (css: string) => {
+        const [r = 0, g = 0, b = 0] = (css.match(/[\d.]+/g) ?? []).map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      let node: Element | null = el;
+      let paper = "rgba(0, 0, 0, 0)";
+      while (node && paper === "rgba(0, 0, 0, 0)") {
+        paper = getComputedStyle(node).backgroundColor;
+        node = node.parentElement;
+      }
+      const [lo = 0, hi = 0] = [
+        light(getComputedStyle(el).color),
+        light(paper),
+      ].sort((x, y) => x - y);
+      return (hi + 0.05) / (lo + 0.05);
+    });
+    expect(contrast).toBeGreaterThan(7);
   });
 
   test("the test panel reads the letter on the pad, and proves its lamps", async ({

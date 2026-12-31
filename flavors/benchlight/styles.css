@@ -763,6 +763,13 @@
     }
   }
 
+  /* On a phone the hint grows a line when the bench goes live: hold both. */
+  @media (max-width: 39.999rem) {
+    .bn-live-hint {
+      min-height: 2lh;
+    }
+  }
+
   /* The walk is offered only where it works: the live bench, motion on. */
   .bn-walk-hint {
     display: none;
