@@ -305,7 +305,7 @@ export function createWorld(renderer: WebGLRenderer) {
   const forward = new Vector3();
   const up = new Vector3();
 
-  let lastTime = 0;
+  let lastWall = 0;
 
   /** Each frame's facts for the props and the overprint, refilled in place. */
   const propFrame: PropFrame = {
@@ -326,11 +326,16 @@ export function createWorld(renderer: WebGLRenderer) {
   };
 
   function frame(width: number, height: number, time = 0) {
+    // The springs step by the wall clock, up to 0.1s a frame: the scene
+    // clock (`time`) steps at most 1/30s, which on a slow GPU played every
+    // settle in slow motion (seconds of frames after the pointer left).
+    // Every spring and ease here is stable at 0.1s. A longer gap is a wake
+    // from sleep, which starts afresh rather than jumping.
+    const wall = performance.now();
+    const step = lastWall > 0 ? (wall - lastWall) / 1000 : 0;
     const dt =
-      lastTime > 0
-        ? Math.min(Math.max(time - lastTime, 0.001), 1 / 30)
-        : 1 / 60;
-    lastTime = time;
+      step > 0 && step < 0.5 ? Math.min(Math.max(step, 0.001), 0.1) : 1 / 60;
+    lastWall = wall;
     const aspect = width / Math.max(1, height);
     // A slot drawn taller on a phone shows the page's narrow window, as its
     // poster crops: whichever window's shape is nearer the slot's.

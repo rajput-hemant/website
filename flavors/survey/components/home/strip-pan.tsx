@@ -1,12 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { onLoupe } from "@/flavors/survey/lib/loupe";
 
 /**
  * The folded sheet's pan keys on a phone: the strip opens on the coast
  * (today), so the years west of it, where most sites stand, are a pan away.
  * The two keys say so and pan it a screen at a time; a finger still drags
- * the strip itself, and a key at the strip's end is marked as done.
+ * the strip itself, and a key at the strip's end is marked as done. The
+ * east key is named for the axis's last month, where the sea begins.
+ * Lettering the strip's edge would cut is left off until it is wholly in
+ * view, so no fragment of a name reads as a word.
  */
 export function StripPan({
   from,
@@ -14,7 +18,8 @@ export function StripPan({
   year,
 }: {
   from: number;
-  to: number;
+  /** The axis's last month, as it is lettered there ("Dec 2026"). */
+  to: string;
   /** One grid square's share of the sheet's width, for the scale bar. */
   year: number;
 }) {
@@ -58,6 +63,47 @@ export function StripPan({
     read();
     el.addEventListener("scroll", read, { passive: true });
     return () => el.removeEventListener("scroll", read);
+  }, [strip]);
+
+  // Lettering cut by the strip's edges is hidden until it is wholly in view.
+  // One pass per frame, only while the strip or the lens moves, and only where
+  // the strip folds (from `md` the whole sheet is in view and nothing runs).
+  React.useEffect(() => {
+    const el = strip();
+    if (!el) return;
+    let raf = 0;
+    const clip = () => {
+      raf = 0;
+      const folded = el.scrollWidth - el.clientWidth > 1;
+      const box = el.getBoundingClientRect();
+      for (const text of el.querySelectorAll<SVGTextElement>(
+        "[data-atlas-layer] text"
+      )) {
+        const r = text.getBoundingClientRect();
+        const cut =
+          folded &&
+          r.width > 0 &&
+          ((r.left < box.left && r.right > box.left) ||
+            (r.left < box.right && r.right > box.right));
+        if (cut) text.dataset.cut = "";
+        else delete text.dataset.cut;
+      }
+    };
+    const onScroll = () => {
+      raf ||= requestAnimationFrame(clip);
+    };
+    clip();
+    el.addEventListener("scroll", onScroll, { passive: true });
+    const observer = new ResizeObserver(onScroll);
+    observer.observe(el);
+    // The lens's readout travels with the lens.
+    const offLoupe = onLoupe(onScroll);
+    return () => {
+      cancelAnimationFrame(raf);
+      offLoupe();
+      observer.disconnect();
+      el.removeEventListener("scroll", onScroll);
+    };
   }, [strip]);
 
   const pan = (dir: -1 | 1) => {

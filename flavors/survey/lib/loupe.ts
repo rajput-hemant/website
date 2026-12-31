@@ -15,7 +15,9 @@ let lastNow = 0;
 const still = () => document.documentElement.dataset.motion !== "on";
 
 function step(now = performance.now()) {
-  const dt = lastNow > 0 ? Math.min((now - lastNow) / 1000, 1 / 30) : 1 / 60;
+  // Up to 0.1s a step: the ease is exact at any step, so slow frames still
+  // land the lens on time.
+  const dt = lastNow > 0 ? Math.min((now - lastNow) / 1000, 0.1) : 1 / 60;
   lastNow = now;
   const k = still() ? 1 : 1 - Math.exp(-13.4 * dt);
   loupe.x += (loupe.tx - loupe.x) * k;

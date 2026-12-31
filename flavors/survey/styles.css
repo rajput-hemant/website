@@ -465,6 +465,20 @@
     opacity: 1 !important;
   }
 
+  /* The sheet prints at about 0.7 of its drawn size, so its small lettering
+     (grid figures, notes, site names) is raised to read at 8pt on paper. */
+  [data-atlas-layer]
+    :is(
+      .text-\[10px\],
+      .text-\[10\.5px\],
+      .text-\[11px\],
+      .text-\[12\.5px\],
+      .text-\[13px\],
+      .text-\[14px\]
+    ) {
+    font-size: 15.5px;
+  }
+
   /* A role, a station or a row never splits across pages. */
   article,
   [data-print="keep"] {
@@ -525,4 +539,10 @@ button[aria-pressed] > .tabular-nums {
       transparent
     );
   mask-composite: intersect;
+}
+
+/* The folded phone strip leaves off lettering its edge would cut
+   (`home/strip-pan.tsx`), so no fragment of a name reads as a word. */
+[data-atlas-layer] text[data-cut] {
+  visibility: hidden;
 }

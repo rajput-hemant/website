@@ -3,7 +3,7 @@ import { SheetGround } from "@/flavors/survey/components/relief/sheet-ground";
 import { SheetMap } from "@/flavors/survey/components/relief/sheet-map";
 import { Container } from "@/flavors/survey/components/ui/container";
 import { RichText } from "@/flavors/survey/components/ui/rich-text";
-import { SHEET, type Relief } from "@/flavors/survey/lib/relief";
+import { isoMonth, SHEET, type Relief } from "@/flavors/survey/lib/relief";
 import {
   encodeBoard,
   poseFor,
@@ -95,7 +95,7 @@ export async function Hero({
 
       <StripPan
         from={relief.from}
-        to={relief.to - 1}
+        to={formatMonthYear(isoMonth(relief.today))}
         year={sheet.yearW / SHEET.W}
       />
 

@@ -66,6 +66,8 @@ Pages render their ground, lists and text on the server and mark an empty `[data
 
 The adjoining-sheets strip opens scrolled to the current sheet, the home strip carries a one-year scale bar, and the revision scrubber takes a sideways drag or a tap while an upright swipe scrolls.
 
+On a phone the folded home strip leaves off any lettering its edge would cut (a site name, a note, the lens readout), re-checked once a frame only while the strip scrolls or the lens moves, so no fragment such as "ion" reads as a word; its east key is named for the axis's last month ("Dec 2026"), where the sea begins.
+
 ## Motion and interaction
 
 - **The loupe** (`lib/loupe.ts`) is the signature: a lens in sheet units shared by the DOM and the mesh. It eases 0.2 of the way per frame and snaps with motion off; the relief listens and draws one frame per step of the lens, so it stops the frame the lens lands. On home it follows the pointer over the map, magnifies the relief under it and reads out real data; pointing at or focusing a summit, site, summit row or gazetteer row sends it there.
@@ -90,6 +92,7 @@ One persistent canvas on the shared scene store, clock, tiers and loader (`lib/s
 - Reduced motion: tints only, no lift, ripple, bob or sweep; the cutting plane jumps; the beam points west; a drag moves the buoy without inertia. The flat sheet (`SheetGround`) draws every prop's twin, so the poster and T0 show them too.
 - The page hands the scene its data on the slot's `data-scene-board` (hills, window, focus, props and the points of every `data-scene-item`). The band, plate or atlas puts the props on the relief (`withProps`); ask pages pass the notebook's size.
 - **Idle:** zero frames. The clock wakes only for the loupe, a flight, a lean or a theme change.
+- **Settling on a slow GPU:** the springs step by the wall clock, up to 0.1s a frame (a longer gap is a wake from sleep and starts afresh), as does the loupe's ease. The shared clock's scene time steps at most 1/30s, which on software GL played every settle in slow motion: home went quiet 10.7s after the pointer left, now 3.1s (1.2s of that is the shared pointer-awake window).
 - **Colour:** tokens are read as sRGB into three's linear working space and every shader ends with `colorspace_fragment`, so flat ground matches the poster's CSS colour in both themes; the hillshade is applied as `shade^2.2` in linear light.
 - **Fallback:** the same ground drawn as SVG terraces (`SheetGround`), the poster before WebGL is ready and the permanent fallback on T0.
 
@@ -146,3 +149,5 @@ The shared standard schema (`lib/prefs/standard.ts`): theme (day sheet, night ch
 The resume prints on one A4 or Letter page with no type under 8pt, light in either theme, and shows the site address only when it is a public host. `e2e/contract-print.spec.ts` checks it.
 
 A site report prints on two pages in either theme: the plate, then the relief block as its drawn poster (half the page wide, without "Drag to turn it"), and the traverse. Every glyph's printed twin shows on paper (`posterClass` has `print:opacity-100`), so the Position station prints its symbol, not an empty box where the canvas was.
+
+On paper the atlas drops its controls (key, zoom keys, sun dial, contour keys, the gesture hint) and its small lettering (grid figures, notes, site names, the scale bar) is raised to 15.5 sheet units, so at the 0.7 the sheet prints at nothing on it is under 8pt.

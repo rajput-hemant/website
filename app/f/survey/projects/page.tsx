@@ -99,7 +99,10 @@ export default async function ProjectsPage() {
               sites are on the first screen.
             */}
             <div className="flex flex-col xl:grid xl:grid-cols-[11rem_minmax(0,1fr)] xl:items-start xl:gap-x-8">
-              <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-rule pb-4 max-md:order-last max-md:mt-4 max-md:border-t max-md:border-b-0 max-md:pt-4 max-md:pb-0 xl:flex-col xl:items-stretch xl:justify-start xl:border-b-0 xl:pb-0">
+              <div
+                data-print="hide"
+                className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-rule pb-4 max-md:order-last max-md:mt-4 max-md:border-t max-md:border-b-0 max-md:pt-4 max-md:pb-0 xl:flex-col xl:items-stretch xl:justify-start xl:border-b-0 xl:pb-0"
+              >
                 <RowFilter
                   boardId="gazetteer"
                   filterKey="status"
@@ -125,7 +128,10 @@ export default async function ProjectsPage() {
             <p className="mt-4 font-serif text-ink-soft italic md:hidden">
               {lede}
             </p>
-            <div className="mt-4 flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
+            <div
+              data-print="hide"
+              className="mt-4 flex flex-wrap items-start justify-between gap-x-10 gap-y-4"
+            >
               <p className="caps max-w-[60ch] text-ink-faint">
                 Drag to pan · pinch or Ctrl and wheel to zoom · arrow keys step
                 site to site

@@ -241,3 +241,65 @@ test.describe("survey under a finger", () => {
     await expect(current).toBeInViewport();
   });
 });
+
+// Round 7: the folded phone strip, the atlas on paper and the settle.
+test.describe("survey sheet, folded and printed", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "survey",
+      `runs on the survey projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("the phone strip's east key is the axis's last month, and no name is cut", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the strip folds only on a phone");
+    await gotoSettled(page, "/");
+    const east = page.getByRole("button", { name: /Pan the sheet east/ });
+    await expect(east).toHaveAccessibleName(/towards [A-Z][a-z]{2} \d{4}$/);
+    const cut = await page.evaluate(() => {
+      const strip = document.querySelector("[data-sheet-strip]");
+      if (!strip) return ["no strip"];
+      const box = strip.getBoundingClientRect();
+      return [...strip.querySelectorAll("[data-atlas-layer] text")]
+        .filter((t) => getComputedStyle(t).visibility !== "hidden")
+        .filter((t) => {
+          const r = t.getBoundingClientRect();
+          return (
+            r.width > 0 &&
+            ((r.left < box.left - 1 && r.right > box.left + 1) ||
+              (r.left < box.right - 1 && r.right > box.right + 1))
+          );
+        })
+        .map((t) => t.textContent ?? "");
+    });
+    expect(cut).toEqual([]);
+  });
+
+  test("the atlas prints without its controls, lettered at 8pt or more", async ({
+    page,
+  }) => {
+    // About an A4 sheet's width, so the sheet is laid out as it prints.
+    await page.setViewportSize({ width: 794, height: 1123 });
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.getByRole("button", { name: "Whole sheet" })
+    ).toBeHidden();
+    await expect(page.getByText(/Drag to pan/)).toBeHidden();
+    const smallest = await page.evaluate(() => {
+      const svg = document.querySelector("[data-atlas-layer] svg");
+      if (!(svg instanceof SVGSVGElement)) return 0;
+      const paper =
+        svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;
+      return Math.min(
+        ...[...svg.querySelectorAll("text")]
+          .filter((t) => getComputedStyle(t).display !== "none")
+          .map((t) => parseFloat(getComputedStyle(t).fontSize) * paper * 0.75)
+      );
+    });
+    expect(smallest).toBeGreaterThanOrEqual(8);
+  });
+});
