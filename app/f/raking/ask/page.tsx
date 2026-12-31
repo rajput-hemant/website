@@ -50,6 +50,7 @@ export default async function AskPage() {
 
         <section
           id="start"
+          data-print="hide"
           aria-label="Ask a question"
           className="rl-desk mt-12 scroll-mt-8"
         >

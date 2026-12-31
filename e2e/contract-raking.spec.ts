@@ -723,6 +723,12 @@ test.describe("Raking Light: the water clock and the stone plan", () => {
       await page.keyboard.press("End");
       await expect(stones.last()).toBeFocused();
       await expect(stones.last()).toHaveAttribute("aria-pressed", "true");
+      // Focus is drawn on the name, not as a second ring round the stone.
+      await expect(stones.last()).toHaveCSS("outline-style", "none");
+      await expect(stones.last().locator(".rl-plan-name")).toHaveCSS(
+        "outline-style",
+        "solid"
+      );
     }
     // Live, the eye eases round to the last turn in about a second.
     await page.waitForTimeout(1800);
@@ -972,6 +978,25 @@ test.describe("Raking Light: paper, hosts and hints", () => {
     expect(sizes.min).toBeGreaterThanOrEqual(10.66);
     expect(sizes.body).toBeGreaterThanOrEqual(12);
     expect(sizes.body).toBeLessThanOrEqual(13.34);
+  });
+
+  test("Ask prints on one sheet and Now without its year links", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/ask");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("#start")).toBeHidden();
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages).toHaveLength(1);
+    await page.emulateMedia({ media: "screen" });
+    await gotoSettled(page, "/now");
+    await page.emulateMedia({ media: "print" });
+    await expect(
+      page.getByRole("navigation", { name: "Years", includeHidden: true })
+    ).toBeHidden();
   });
 
   test("an internal link opens no preview card", async ({ page, hasTouch }) => {

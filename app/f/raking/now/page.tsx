@@ -133,7 +133,10 @@ export default async function NowPage() {
               Log
             </h2>
           </div>
-          <nav aria-label="Years" className="flex flex-wrap gap-x-5">
+          <nav
+            aria-label="Years"
+            className="flex flex-wrap gap-x-5 print:hidden"
+          >
             {years.map((year) => (
               <a
                 key={year.year}

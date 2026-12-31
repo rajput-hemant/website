@@ -591,6 +591,12 @@
     display: none !important;
   }
 
+  /* Ask on one sheet, at the paper's width. */
+  .rl-room-head,
+  [aria-labelledby="requests-heading"] {
+    max-width: none !important;
+  }
+
   /* Every light-dark() token resolves to its daylight value on paper. */
   :root,
   :root[data-theme="dark"] {
@@ -3748,7 +3754,12 @@
     cursor: pointer;
   }
 
+  /* Focus shows on the name, so a picked stone keeps its one ring. */
   .rl-plan-stone-hit:focus-visible {
+    outline: none;
+  }
+
+  .rl-plan-stone-hit:focus-visible .rl-plan-name {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
