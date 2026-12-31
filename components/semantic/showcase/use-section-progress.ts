@@ -77,7 +77,7 @@ export function useSectionProgress(
       // past) or the first (not reached yet).
       if (index === -1) {
         const firstNear = near.indexOf(1);
-        index = firstNear > 0 ? firstNear - 1 : lastIndex;
+        index = firstNear === 0 ? 0 : firstNear > 0 ? firstNear - 1 : lastIndex;
         progressRaw = firstNear > 0 ? 1 : 0;
       }
       lastIndex = index;
