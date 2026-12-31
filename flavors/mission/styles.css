@@ -720,6 +720,35 @@
   .seq-vehicle li {
     padding-block: 0.3rem;
   }
+
+  /* Every stage name in black, flown or not. */
+  .seq-vehicle li * {
+    color: black !important;
+  }
+
+  /* The dossier's crew patch stays whole and small. */
+  figure:has(> .relief) {
+    break-inside: avoid;
+  }
+
+  figure > .relief {
+    max-width: 40mm;
+  }
+
+  /* The narrow training plot, at a width that keeps its type at 8pt. */
+  .train-wide {
+    display: none !important;
+  }
+
+  .train-narrow {
+    display: block !important;
+    max-width: 100mm;
+  }
+
+  .train-narrow .tx,
+  .train-narrow .tl {
+    font-size: 10.67px;
+  }
 }
 
 /* The 3D layer is screen only: canvases, their posters and the glyph hosts do not print. */

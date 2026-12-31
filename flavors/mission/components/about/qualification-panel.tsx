@@ -27,7 +27,7 @@ export function QualificationPanel({
     <div className="quals">
       <p className="label text-ink-soft">
         <b className="font-semibold text-signal">{lit}</b> of {all.length}{" "}
-        systems flown · point at a lit lamp
+        systems flown<span data-print="hide"> · point at a lit lamp</span>
       </p>
       <dl className="quals-panel">
         {groups.map((group, g) => (
@@ -76,7 +76,12 @@ export function QualificationPanel({
           </div>
         ))}
       </dl>
-      <div id={readoutId} aria-live="polite" className="quals-readout">
+      <div
+        id={readoutId}
+        aria-live="polite"
+        data-print="hide"
+        className="quals-readout"
+      >
         {picked ? (
           <p>
             <b>{picked.name}</b> flew on{" "}

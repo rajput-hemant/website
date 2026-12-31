@@ -181,8 +181,18 @@ function TrainingStrip({
   // at a phone's own width, so its type stays at reading size.
   return (
     <figure className="m-0">
-      <TrainingPlot {...props} W={960} id="w" className="max-md:hidden" />
-      <TrainingPlot {...props} W={360} id="n" className="md:hidden" />
+      <TrainingPlot
+        {...props}
+        W={960}
+        id="w"
+        className="train-wide max-md:hidden"
+      />
+      <TrainingPlot
+        {...props}
+        W={360}
+        id="n"
+        className="train-narrow md:hidden"
+      />
       <figcaption className="mt-2 label">
         <b className="font-semibold text-ink">Fig. 3</b>&nbsp; Training before
         launch, the ground tests (dotted) and the flight (red), in years.

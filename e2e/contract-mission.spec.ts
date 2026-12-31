@@ -127,6 +127,29 @@ test.describe("Flight Plan", () => {
     });
   });
 
+  test("the MET clock stops while the tab is hidden", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "the clock is the same code on a phone");
+    await gotoSettled(page, "/");
+    const clock = page.getByRole("timer").first();
+    const setVisibility = (state: "hidden" | "visible") =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, "visibilityState", {
+          configurable: true,
+          get: () => value,
+        });
+        document.dispatchEvent(new Event("visibilitychange"));
+      }, state);
+    await setVisibility("hidden");
+    const held = await clock.textContent();
+    await page.waitForTimeout(2_500);
+    expect(await clock.textContent()).toBe(held);
+    await setVisibility("visible");
+    await expect(clock).not.toHaveText(held ?? "");
+  });
+
   test.describe("print", () => {
     test("prints on Paper from the Orbit theme", async ({ page }) => {
       await page.emulateMedia({ colorScheme: "dark" });
