@@ -436,7 +436,9 @@
   }
 
   .planisphere .pl-field {
-    fill: var(--color-sky-ink);
+    fill: none;
+    stroke: var(--color-sky-ink);
+    stroke-linecap: round;
     opacity: 0.42;
   }
 
@@ -918,9 +920,32 @@
     fill: var(--color-accent);
   }
 
+  /* A name further out is tied back to its planet by a hairline. */
+  .orrery .orrery-leader {
+    stroke: var(--color-line-strong);
+    stroke-width: 1;
+  }
+
+  /*
+   * Both layouts of the names are drawn, each placed for its own size
+   * (orrery.tsx); the screen shows its own, so the server's first picture
+   * is already the phone's on a phone.
+   */
+  .orrery .orrery-name-phone {
+    display: none;
+  }
+
+  .orrery .orrery-name-phone .orrery-name {
+    font-size: 34px;
+  }
+
   @media (width < 40rem) {
-    .orrery .orrery-name {
-      font-size: 34px;
+    .orrery .orrery-name-desk {
+      display: none;
+    }
+
+    .orrery .orrery-name-phone {
+      display: inline;
     }
   }
 
@@ -1437,9 +1462,18 @@
     font-size: 32px !important;
   }
 
-  /* The orrery prints half the leaf wide: its names at a phone's size, 8pt. */
+  /* The orrery prints half the leaf wide: its names at a phone's size, 8pt,
+     in the layout placed for that size. */
   .orrery .orrery-name {
     font-size: 34px !important;
+  }
+
+  .orrery .orrery-name-desk {
+    display: none !important;
+  }
+
+  .orrery .orrery-name-phone {
+    display: inline !important;
   }
 
   main table.figures caption {

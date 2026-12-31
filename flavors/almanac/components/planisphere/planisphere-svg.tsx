@@ -22,6 +22,24 @@ const C = PLANI_SIZE / 2;
 const RING_IN = DISC_R + 6;
 const RING_OUT = DISC_R + 58;
 
+/** The field stars as dots, grouped by width: `[stroke width, path]`. */
+export function fieldDots(
+  field: readonly Sky["field"][number][]
+): [string, string][] {
+  const groups = new Map<string, string>();
+  for (const s of field) {
+    const { ra, dec } = equatorial(s);
+    if (dec < DEC_EDGE) continue;
+    const p = discPoint(ra, dec);
+    const width = f(Math.max(0.8, starRadius(s.mag) * 0.5) * 2);
+    groups.set(
+      width,
+      `${groups.get(width) ?? ""}M${f(C + p.x)} ${f(C + p.y)}h0`
+    );
+  }
+  return [...groups];
+}
+
 /**
  * The disc's fixed drawing: graticule, field stars and the date ring. It never
  * changes with the turn, so it is memoised apart from the figures.
@@ -58,20 +76,16 @@ const DiscBase = React.memo(function DiscBase({
           <line key={i} x1={f(s.x1)} y1={f(s.y1)} x2={f(s.x2)} y2={f(s.y2)} />
         ))}
       </g>
+      {/*
+        One path per star size: each star a zero-length step with a round
+        cap as wide as the star, so 500 field stars are a few short strings
+        rather than an element each (the empty planisphere of the 404 rides
+        in every page's data).
+      */}
       <g className="pl-field">
-        {field.map((s, i) => {
-          const { ra, dec } = equatorial(s);
-          if (dec < DEC_EDGE) return null;
-          const p = discPoint(ra, dec);
-          return (
-            <circle
-              key={i}
-              cx={f(C + p.x)}
-              cy={f(C + p.y)}
-              r={f(Math.max(0.8, starRadius(s.mag) * 0.5))}
-            />
-          );
-        })}
+        {fieldDots(field).map(([width, d]) => (
+          <path key={width} d={d} strokeWidth={width} />
+        ))}
       </g>
       <g className="pl-ring">
         <circle className="pl-ring-edge" cx={C} cy={C} r={RING_IN} />

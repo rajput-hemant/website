@@ -16,7 +16,11 @@ import {
   TILT_RANGE,
   type OrreryGroup,
 } from "@/flavors/almanac/lib/orrery";
-import { placeLabels } from "@/flavors/almanac/lib/orrery-labels";
+import {
+  placeLabels,
+  type LabelPlace,
+  type LabelSide,
+} from "@/flavors/almanac/lib/orrery-labels";
 import { cn } from "@/flavors/almanac/lib/utils";
 
 const TURNS = 4;
@@ -30,20 +34,6 @@ const RAD = Math.PI / 180;
 /** The names' size in drawing units (styles.css `.orrery-name`), larger on a phone. */
 const NAME_SIZE = 22;
 const NAME_SIZE_NARROW = 34;
-const NARROW = "(width < 40rem)";
-
-/** Whether the names are set at the phone's size; the server draws the desk's. */
-function useNarrow() {
-  return React.useSyncExternalStore(
-    (change) => {
-      const query = matchMedia(NARROW);
-      query.addEventListener("change", change);
-      return () => query.removeEventListener("change", change);
-    },
-    () => matchMedia(NARROW).matches,
-    () => false
-  );
-}
 
 /**
  * Handling the orrery like a model on the desk: a drag across turns it,
@@ -149,6 +139,16 @@ function useOrbitDrag(
   return { surfaceRef, dragging };
 }
 
+/** Each name's side, by planet. */
+const sidesOf = (places: ReadonlyMap<number, LabelPlace>) =>
+  new Map([...places].map(([index, place]) => [index, place.side]));
+
+/** The sides as one string, to tell a change of layout from none. */
+const sideKey = (places: ReadonlyMap<number, LabelPlace | LabelSide>) =>
+  [...places]
+    .map(([index, v]) => `${index}:${typeof v === "string" ? v : v.side}`)
+    .join(",");
+
 /** A case of instruments, read: its name, its count of moons and each one. */
 function CaseLine({
   group,
@@ -192,6 +192,11 @@ export function Orrery({
   const [t, setT] = React.useState(0);
   const [tilt, setTilt] = React.useState(TILT);
   const [chosen, setChosen] = React.useState(() => frontPlanet(planets, 0));
+  // Each name's side at the last drawing, at either size (see `layout`).
+  const [sides, setSides] = React.useState<{
+    desk: ReadonlyMap<number, LabelSide>;
+    phone: ReadonlyMap<number, LabelSide>;
+  }>(() => ({ desk: new Map(), phone: new Map() }));
   // Turning reads the case it brings to the front; the radios still pick any.
   const turn = (next: number) => {
     const v = Math.round(Math.min(TURNS, Math.max(0, next)) * 100) / 100;
@@ -229,36 +234,52 @@ export function Orrery({
   const bottom = Math.round(frame.down + 66);
   const tiltSin = Math.sin(view.tilt * RAD);
   const sun = 30 * view.fit;
-  const narrow = useNarrow();
-  // Each name takes the first clear place round its planet (lib/orrery-labels.ts).
-  const names = new Map(
-    placeLabels(
-      placed.map(({ p, at }) => ({
-        index: p.index,
-        x: at.x,
-        y: at.y,
-        reach: p.moons > 0 ? (p.size + 12 + 3.4) * at.k : p.size * at.k,
-        title: p.title,
-        depth: at.depth,
-      })),
-      {
-        size: narrow ? NAME_SIZE_NARROW : NAME_SIZE,
+  // Each name takes the first clear place round its planet
+  // (lib/orrery-labels.ts), at the desk's size and at the phone's: both are
+  // drawn and CSS shows the one for the screen (styles.css
+  // `.orrery-name-phone`), so the server's picture is already the phone's.
+  // A name keeps its last side while it is still clear.
+  const bodies = placed.map(({ p, at }) => ({
+    index: p.index,
+    x: at.x,
+    y: at.y,
+    reach: p.moons > 0 ? (p.size + 12 + 3.4) * at.k : p.size * at.k,
+    title: p.title,
+    depth: at.depth,
+  }));
+  const bounds = {
+    x: -ORRERY_R - 20,
+    y: top,
+    w: ORRERY_R * 2 + 40,
+    h: bottom - top,
+  };
+  const layout = (size: number, previous: ReadonlyMap<number, LabelSide>) =>
+    new Map(
+      placeLabels(bodies, {
+        size,
         sun: sun * 1.27,
-        bounds: {
-          x: -ORRERY_R - 20,
-          y: top,
-          w: ORRERY_R * 2 + 40,
-          h: bottom - top,
-        },
+        bounds,
         chosen,
-      }
-    ).map((place) => [place.index, place])
-  );
+        previous,
+      }).map((place) => [place.index, place])
+    );
+  const desk = layout(NAME_SIZE, sides.desk);
+  const phone = layout(NAME_SIZE_NARROW, sides.phone);
+  const deskSides = sideKey(desk);
+  const phoneSides = sideKey(phone);
+  // Remembered for the next drawing during this render, as React allows
+  // for state taken from the last render; it settles in one more pass,
+  // since a kept side is still clear when nothing else has moved.
+  if (sideKey(sides.desk) !== deskSides || sideKey(sides.phone) !== phoneSides)
+    setSides({ desk: sidesOf(desk), phone: sidesOf(phone) });
 
   const planet = ({ p, at }: (typeof placed)[number]) => {
     const r = p.size * at.k;
     const on = p.index === chosen;
-    const name = names.get(p.index);
+    const names: [LabelPlace | undefined, string][] = [
+      [desk.get(p.index), "orrery-name-desk"],
+      [phone.get(p.index), "orrery-name-phone"],
+    ];
     // The lit side faces the sun: the gradient's bright focus leans toward it.
     const d = Math.hypot(at.x, at.y) || 1;
     const lx = 0.5 - (at.x / d) * 0.32;
@@ -304,16 +325,29 @@ export function Orrery({
           r={f(r)}
           style={{ fill: `url(#${shade})` }}
         />
-        {name ? (
-          <text
-            className="orrery-name"
-            x={f(name.x)}
-            y={f(name.y)}
-            textAnchor={name.anchor}
-          >
-            {p.title}
-          </text>
-        ) : null}
+        {names.map(([name, which]) =>
+          name ? (
+            <g key={which} className={which}>
+              {name.leader ? (
+                <line
+                  className="orrery-leader"
+                  x1={f(name.leader.x1)}
+                  y1={f(name.leader.y1)}
+                  x2={f(name.leader.x2)}
+                  y2={f(name.leader.y2)}
+                />
+              ) : null}
+              <text
+                className="orrery-name"
+                x={f(name.x)}
+                y={f(name.y)}
+                textAnchor={name.anchor}
+              >
+                {p.title}
+              </text>
+            </g>
+          ) : null
+        )}
       </g>
     );
   };

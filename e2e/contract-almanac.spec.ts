@@ -284,6 +284,30 @@ test.describe("almanac instruments", () => {
     expect(front).toContain(name.trim());
   });
 
+  test("the orrery's names are the screen's own from the first paint", async ({
+    page,
+    isMobile,
+  }) => {
+    // The server draws both layouts; CSS shows the one for this screen, so
+    // hydration places nothing again.
+    const html = await (await page.request.get("/about")).text();
+    const layer = isMobile ? "orrery-name-phone" : "orrery-name-desk";
+    expect(html).toContain(layer);
+    await gotoSettled(page, "/about");
+    const shown = page
+      .locator("svg.orrery .orrery-name")
+      .filter({ visible: true });
+    expect(await shown.count()).toBeGreaterThanOrEqual(4);
+    const parents = await shown.evaluateAll((els) =>
+      els.map((e) => e.parentElement?.getAttribute("class") ?? "")
+    );
+    for (const c of parents) expect(c).toBe(layer);
+    const placed = await shown.evaluateAll((els) =>
+      els.map((e) => `${e.getAttribute("x")},${e.getAttribute("y")}`)
+    );
+    for (const at of placed) expect(html).toContain(`x="${at.split(",")[0]}"`);
+  });
+
   test("the transit needle reads who was up in a month", async ({ page }) => {
     await gotoSettled(page, "/work");
     const needle = page.getByRole("slider", { name: /Transit needle/ });
