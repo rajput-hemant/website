@@ -1,3 +1,5 @@
+import { dialogOpen } from "@/flavors/lens/lib/scene/dialog";
+
 import { kick } from "@/lib/scene/clock";
 import { createSessionScene } from "@/lib/scene/session";
 import { input } from "@/lib/scene/store";
@@ -12,13 +14,22 @@ const clamp = (v: number) => Math.min(1, Math.max(-1, v));
  * not over an open dialog.
  */
 function bindLean(host: HTMLElement) {
+  // The bench's box, read once and kept until a scroll, a resize or a
+  // change of layout moves it.
+  let box: DOMRect | null = null;
+  const forget = () => {
+    box = null;
+  };
+  const resized = new ResizeObserver(forget);
+  resized.observe(host);
+  resized.observe(document.body);
   const move = (e: PointerEvent) => {
     if (e.pointerType === "touch") return;
     // With a dialog open (the command menu, Customize) the glass is behind a
     // blurred backdrop: leaning it would redraw the scene, and the blur
     // over it, on every move, for nothing anyone can see.
-    if (document.querySelector("[role='dialog']")) return;
-    const r = host.getBoundingClientRect();
+    if (dialogOpen()) return;
+    const r = (box ??= host.getBoundingClientRect());
     input.px = clamp((e.clientX - (r.left + r.width / 2)) / (innerWidth / 2));
     input.py = clamp(-(e.clientY - (r.top + r.height / 2)) / (innerHeight / 2));
     input.inside = true;
@@ -32,9 +43,14 @@ function bindLean(host: HTMLElement) {
     kick();
   };
   addEventListener("pointermove", move, { passive: true });
+  addEventListener("scroll", forget, { passive: true, capture: true });
+  addEventListener("resize", forget);
   document.documentElement.addEventListener("pointerleave", leave);
   return () => {
     removeEventListener("pointermove", move);
+    removeEventListener("scroll", forget, { capture: true });
+    removeEventListener("resize", forget);
+    resized.disconnect();
     document.documentElement.removeEventListener("pointerleave", leave);
     leave();
   };

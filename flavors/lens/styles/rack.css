@@ -579,6 +579,12 @@
       scroll-snap-align: start;
     }
 
+    /* The top of the page is already a resting place for the first plate:
+       snapping to its stop would load the page scrolled past the header. */
+    .rack-stop:first-child {
+      scroll-snap-align: none;
+    }
+
     [data-motion="on"]:has(.rack-stops) {
       scroll-snap-type: y proximity;
     }

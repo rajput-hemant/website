@@ -13,6 +13,9 @@ import { clipPolygon, LensDrawing, outlinePoints } from "./lens-drawing";
 import { LoupeWarp } from "./loupe-warp";
 import { PlateFace } from "./plate-face";
 
+/** A share of the glass's box, to the four places its profile is drawn at. */
+const share = (v: number) => Math.round(v * 10_000) / 10_000;
+
 /**
  * One plate on the drawn bench: its title and matter magnified in a loupe
  * cut to the glass's outline as the live glass rests, evenly over the
@@ -76,8 +79,8 @@ export function PosterView({
           outline={outlinePoints(form, 1, pose, stretch)
             .filter((_, i) => i % 2 === 0)
             .map(([x, y]): [number, number] => [
-              0.5 + (x / stretch) * 0.5,
-              0.5 - y * 0.5,
+              share(0.5 + (x / stretch) * 0.5),
+              share(0.5 - y * 0.5),
             ])}
         />
         <span className="poster-caustic" />

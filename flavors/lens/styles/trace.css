@@ -499,26 +499,57 @@
     white-space: normal;
   }
 
-  /* On paper the head sits beside its notes, set close, so the first role
-     starts under the chart on sheet 1. A head stays whole. */
+  /* On paper a role is a block that runs on over a sheet break: as one
+     grid row, each role moved to the next sheet in one piece. Its head is
+     a few lines across the top, so the first role starts under the chart
+     on sheet 1, and it stays whole and with its first lines. The notes
+     under it are set in two columns. */
   .surface-note {
-    grid-template-columns: 13rem minmax(0, 1fr);
-    column-gap: 1.5rem;
+    display: block;
     padding-block: 0.75rem;
   }
 
   .surface-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 1rem;
     break-inside: avoid;
+    break-after: avoid;
   }
 
-  .surface-head :is(h3, h3 + p) {
+  .surface-head > :is(.micro, dl) {
+    flex-basis: 100%;
+  }
+
+  .surface-head :is(h3, h3 + p, dl + p) {
     margin-top: 0.25rem;
   }
 
+  .surface-head a {
+    min-height: 0;
+  }
+
+  /* Each label over its value, so a wrap never parts them. */
   .surface-head dl {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
-    row-gap: 0;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
+    grid-template-columns: none;
+    justify-content: start;
+    gap: 0 1.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .surface-head + div {
+    columns: 2;
+    column-gap: 1.5rem;
     margin-top: 0.5rem;
+  }
+
+  .surface-head + div :is(p, li) {
+    orphans: 3;
+    widows: 3;
   }
 
   .lens-data :is(th, td) {

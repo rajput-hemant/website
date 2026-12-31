@@ -809,6 +809,47 @@ test.describe("lens instruments", () => {
     });
     expect(min).toBeGreaterThanOrEqual(10.6);
   });
+
+  test("Projects loads at the top of the page, the header whole", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    // Long enough for a scroll snap to have moved the page.
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test("Work prints its roles across the sheets, not one to a sheet", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    await gotoSettled(page, "/work");
+    await page.emulateMedia({ media: "print" });
+    const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+    const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+    expect(pages.length).toBeLessThanOrEqual(4);
+  });
+
+  test("one warp is served to a bench, and its carried twin built on pick-up", async ({
+    page,
+    isMobile,
+    baseURL,
+  }) => {
+    test.skip(isMobile, "a keyboard path");
+    const response = await page.request.get(`${baseURL}/f/lens`);
+    const markup = await response.text();
+    expect(markup.match(/<filter /g)).toHaveLength(1);
+    await gotoSettled(page, "/");
+    const carried = page.locator('.bench filter[id$="-carried"]');
+    await expect(carried).toHaveCount(0);
+    await page.locator(".glass-grip").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(carried).toHaveCount(1);
+    await expect(page.locator(".bench")).toHaveAttribute("data-carried", "");
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".bench")).not.toHaveAttribute("data-carried");
+  });
 });
 
 test.describe("lens: the stage on Lab and the path of a note on Ask", () => {

@@ -31,6 +31,7 @@ export function GlassGrip() {
     const bench: HTMLElement = found;
     let x = 0;
     let y = 0;
+    let carried = false;
 
     /** The bench, the glass's home (from the bench's centre) and its size, now. */
     const measure = () => {
@@ -60,9 +61,17 @@ export function GlassGrip() {
       bench.style.setProperty("--dy", `${y.toFixed(1)}px`);
       if (held) bench.dataset.held = "";
       else delete bench.dataset.held;
-      // Off its home, the drawn glass eases over its wider rim (styles.css).
-      if (held && (x !== 0 || y !== 0)) bench.dataset.carried = "";
-      else delete bench.dataset.carried;
+      // Off its home, the drawn glass eases over its wider rim (styles.css),
+      // a filter built the first time it is wanted.
+      carried = held && (x !== 0 || y !== 0);
+      if (!carried) delete bench.dataset.carried;
+      else {
+        void import("./carried-warp").then(({ addCarriedWarps }) => {
+          if (!carried) return;
+          addCarriedWarps(bench);
+          bench.dataset.carried = "";
+        });
+      }
     };
 
     const moveTo = (nx: number, ny: number, held: boolean) => {

@@ -27,9 +27,14 @@ import { CLEAR, GLASS_MAG } from "@/flavors/lens/lib/scene/aperture";
 /** The rim's profile at `t` of the way from the clear aperture to the edge. */
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-const svg = (body: string) =>
-  `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none" width="64" height="64">${body}</svg>`
+/**
+ * An SVG image as a `data:` URL, escaping only what a URL or an attribute
+ * needs: escaping it all would treble its size.
+ */
+export const svg = (body: string) =>
+  `data:image/svg+xml,${`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none" width="64" height="64">${body}</svg>`.replace(
+    /[%#<>"]/g,
+    encodeURIComponent
   )}`;
 
 const ramp = (x2: number, y2: number, color: string) =>
@@ -87,8 +92,10 @@ const SOFT = 0.003;
 export const CARRIED_FROM = 0.6;
 
 /**
- * The two warps for one glass: at rest (`id`), evenly over the clear
- * aperture, and carried (`${id}-carried`), over a wider, gentler rim.
+ * The warp for one glass at rest (`id`), even over the clear aperture. The
+ * wider, gentler one for a carried glass (`${id}-carried`) is made from it
+ * the first time the glass is picked up (`carried-warp.ts`): served too, it
+ * would double every bench's weight.
  */
 export function LoupeWarp({
   id,
@@ -101,10 +108,6 @@ export function LoupeWarp({
   return (
     <svg aria-hidden focusable="false" className="loupe-warp-defs">
       <WarpFilter id={id} profile={profileImage(outline)} />
-      <WarpFilter
-        id={`${id}-carried`}
-        profile={profileImage(outline, CARRIED_FROM)}
-      />
     </svg>
   );
 }
@@ -113,6 +116,7 @@ function WarpFilter({ id, profile }: { id: string; profile: string }) {
   return (
     <filter
       id={id}
+      data-warp=""
       filterUnits="objectBoundingBox"
       primitiveUnits="objectBoundingBox"
       x={-REACH}
@@ -152,6 +156,7 @@ function WarpFilter({ id, profile }: { id: string; profile: string }) {
         result="ramp"
       />
       <feImage
+        data-profile=""
         href={profile}
         x="0"
         y="0"

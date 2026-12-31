@@ -1,5 +1,6 @@
 import * as React from "react";
 import { indexForm, type Form } from "@/flavors/lens/lib/optics";
+import { dialogOpen } from "@/flavors/lens/lib/scene/dialog";
 import {
   blendInto,
   gridIndex,
@@ -294,7 +295,7 @@ function createWorld(tier: 1 | 2) {
     // Behind an open dialog's blurred backdrop every frame costs the blur
     // too, and nobody is watching the glass: whatever is easing lands at
     // once, so the scene sleeps in a frame instead of easing for seconds.
-    const moving = motionOn() && !document.querySelector("[role='dialog']");
+    const moving = motionOn() && !dialogOpen();
     const nextStretch = moving
       ? approach(stretch, goalStretch, 0.12, dt)
       : goalStretch;
