@@ -42,6 +42,30 @@ const MAX_ZOOM = 6;
 const FLY_ZOOM = 2.4;
 /** The projection the table opens at: magnified, so a drag moves it at once. */
 const OPEN_ZOOM = 1.6;
+/**
+ * The chamber's window as fractions of the plate (`.fd-rim`, drawn in the
+ * plate's own units), or the whole plate if it is not drawn.
+ */
+function windowBox(plate: HTMLElement) {
+  const rim = plate.querySelector(".fd-rim");
+  const svg = rim instanceof SVGGraphicsElement ? rim.ownerSVGElement : null;
+  if (!rim || !(rim instanceof SVGGraphicsElement) || !svg) {
+    return { x: 0, y: 0, w: 1, h: 1 };
+  }
+  const box = rim.getBBox();
+  const view = svg.viewBox.baseVal;
+  if (!(box.width > 0 && box.height > 0 && view.width > 0 && view.height > 0))
+    return { x: 0, y: 0, w: 1, h: 1 };
+  return {
+    x: box.x / view.width,
+    y: box.y / view.height,
+    w: box.width / view.width,
+    h: box.height / view.height,
+  };
+}
+
+/** How far past covering the table the opening projection reaches. */
+const OPEN_COVER = 1.18;
 /** Degrees the chamber leans as the pointer crosses the table. */
 const LEAN = 7;
 const FLIGHT_MS = 700;
@@ -187,11 +211,48 @@ export function TableStage({
         )
           e = c;
       if (e) {
-        const scale = next * OPEN_ZOOM;
+        // Magnified, and never short of the table: the chamber's window
+        // (the rim, inset in the plate) fills the table top to bottom from
+        // the first frame, with enough over that a turned view stays covered.
+        const win = windowBox(c);
+        const cover =
+          Math.max(b.vw / (b.w * win.w), b.vh / (b.h * win.h)) * OPEN_COVER;
+        const scale = Math.min(
+          next * MAX_ZOOM,
+          Math.max(next * OPEN_ZOOM, cover)
+        );
+        // Its event as near the reticle as the plate can come while the
+        // window still covers the table on every side.
+        const fit = (
+          view: number,
+          start: number,
+          size: number,
+          from: number,
+          span: number,
+          at: number
+        ) =>
+          Math.min(
+            -start - from * size * scale,
+            Math.max(view - start - (from + span) * size * scale, at)
+          );
         pz.set({
           scale,
-          x: b.vw / 2 - b.l - e.vu * b.w * scale,
-          y: b.vh / 2 - b.t - e.vv * b.h * scale,
+          x: fit(
+            b.vw,
+            b.l,
+            b.w,
+            win.x,
+            win.w,
+            b.vw / 2 - b.l - e.vu * b.w * scale
+          ),
+          y: fit(
+            b.vh,
+            b.t,
+            b.h,
+            win.y,
+            win.h,
+            b.vh / 2 - b.t - e.vv * b.h * scale
+          ),
         });
         return;
       }
@@ -326,6 +387,33 @@ export function TableStage({
 
   React.useEffect(() => stop, []);
 
+  // The chamber leans toward a resting mouse. The lean is written at most
+  // once a frame, to a tenth of a degree, as `--tilt-x` and `--tilt-y` on
+  // the turning stage itself (registered as not inherited in styles.css),
+  // so a move restyles one element and the layers inside only re-composite.
+  const lean = React.useRef({ u: 0, v: 0, frame: 0, x: "", y: "" });
+  const writeLean = React.useCallback(() => {
+    const l = lean.current;
+    l.frame = 0;
+    const stage =
+      content.current?.querySelector<HTMLElement>(".fd-depth-stage");
+    if (!stage) return;
+    const y = `${(Math.round(l.u * 2 * LEAN * 10) / 10).toFixed(1)}deg`;
+    const x = `${(Math.round(-l.v * 2 * LEAN * 0.6 * 10) / 10).toFixed(1)}deg`;
+    if (x === l.x && y === l.y) return;
+    l.x = x;
+    l.y = y;
+    stage.style.setProperty("--tilt-x", x);
+    stage.style.setProperty("--tilt-y", y);
+  }, []);
+  const leanTo = (u: number, v: number) => {
+    const l = lean.current;
+    l.u = u;
+    l.v = v;
+    if (!l.frame) l.frame = requestAnimationFrame(writeLean);
+  };
+  React.useEffect(() => () => cancelAnimationFrame(lean.current.frame), []);
+
   const current = reticle >= 0 ? events[reticle] : undefined;
 
   return (
@@ -357,21 +445,12 @@ export function TableStage({
         onPointerMove={(event) => {
           if (event.pointerType !== "mouse" || !motion) return;
           const r = event.currentTarget.getBoundingClientRect();
-          const u = (event.clientX - r.left) / r.width - 0.5;
-          const v = (event.clientY - r.top) / r.height - 0.5;
-          event.currentTarget.style.setProperty(
-            "--lean-y",
-            `${(u * 2 * LEAN).toFixed(2)}deg`
-          );
-          event.currentTarget.style.setProperty(
-            "--lean-x",
-            `${(-v * 2 * LEAN * 0.6).toFixed(2)}deg`
+          leanTo(
+            (event.clientX - r.left) / r.width - 0.5,
+            (event.clientY - r.top) / r.height - 0.5
           );
         }}
-        onPointerLeave={(event) => {
-          event.currentTarget.style.setProperty("--lean-y", "0deg");
-          event.currentTarget.style.setProperty("--lean-x", "0deg");
-        }}
+        onPointerLeave={() => leanTo(0, 0)}
         onWheel={stop}
         onKeyDown={(event) => {
           if (event.key === "Enter" && event.target === event.currentTarget) {

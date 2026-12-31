@@ -33,7 +33,7 @@ export default async function ResumePage() {
             it prints.
           </p>
         </div>
-        <PointerLean className="fd-stand-copy" degrees={3}>
+        <PointerLean className="fd-stand-copy" target=".fd-sheet" degrees={3}>
           <ResumeDocument {...resume} />
         </PointerLean>
       </section>

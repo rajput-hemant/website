@@ -1,4 +1,3 @@
-/* Scan only this edition, so another flavor's classes never leak in. */
 @import "tailwindcss" source(none);
 @source "./";
 /* Generated merge tables: their packed strings would read as class names. */
@@ -21,6 +20,24 @@
  * the focus ring. Each token is one light-dark() pair, resolved by
  * color-scheme, which data-theme pins, so an explicit choice wins.
  */
+/*
+ * The pointer's lean (pointer-lean.tsx, table-stage.tsx): written on the
+ * element that turns and not inherited, so a mouse move restyles that one
+ * element, never the tracks and type inside it.
+ */
+@property --tilt-x {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --tilt-y {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* Scan only this edition, so another flavor's classes never leak in. */
 @theme static {
   --color-ground: light-dark(#ecebe6, #0f1010);
   --color-raise: light-dark(#f4f3ef, #171818);
@@ -1275,11 +1292,10 @@
     container-type: size;
     height: clamp(21rem, 60svh, 34rem);
     border-radius: 3px;
-    background: radial-gradient(
-      90% 120% at 50% 50%,
-      color-mix(in srgb, var(--color-table) 80%, var(--color-film)),
-      var(--color-table)
-    );
+    /* The table under the plate is the film's own surround, so wherever
+       the plate stops (the whole plate in a tall window, a turned view, a
+       pan to an edge) the body runs on with no bar or band to show it. */
+    background: var(--color-film);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
     cursor: grab;
     user-select: none;
@@ -1302,6 +1318,20 @@
     .fd-table-viewport {
       height: clamp(30rem, calc(100svh - 13rem), 50rem);
     }
+  }
+
+  /* The projector's falloff, over everything on the table alike, so the
+     plate's edge and the table under it darken as one toward the frame. */
+  .fd-table-viewport::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      120% 110% at 50% 50%,
+      transparent 55%,
+      color-mix(in srgb, var(--color-table) 70%, transparent)
+    );
   }
 
   .fd-table-viewport:active {
@@ -1357,8 +1387,8 @@
     position: absolute;
     inset: 0;
     transform-style: preserve-3d;
-    transform: rotateY(calc(var(--turn-y) + var(--lean-y, 0deg)))
-      rotateX(calc(var(--turn-x) + var(--lean-x, 0deg)));
+    transform: rotateY(calc(var(--turn-y) + var(--tilt-y)))
+      rotateX(calc(var(--turn-x) + var(--tilt-x)));
     transition: transform 520ms var(--ease-out);
   }
 
@@ -1936,6 +1966,10 @@
     height: auto !important;
     aspect-ratio: 2 / 1;
     box-shadow: none !important;
+  }
+
+  .fd-table-viewport::after {
+    display: none;
   }
 
   .fd-table-bar,
@@ -4042,23 +4076,41 @@
     padding: clamp(1.25rem, 1rem + 2vw, 3rem);
     border-radius: 1.75rem;
     color: var(--color-track);
-    background:
-      radial-gradient(
-        60% 70% at var(--glint-x, 46%) var(--glint-y, 40%),
-        var(--color-liquid-lit),
-        transparent 70%
-      ),
-      radial-gradient(
-        ellipse at 46% 40%,
-        var(--color-liquid-lit),
-        var(--color-liquid) 72%,
-        var(--color-liquid-edge)
-      );
+    background: radial-gradient(
+      ellipse at 46% 40%,
+      var(--color-liquid-lit),
+      var(--color-liquid) 72%,
+      var(--color-liquid-edge)
+    );
     box-shadow:
       inset 0 0 0 1px var(--color-rim),
       0 30px 60px -30px rgb(0 0 0 / 0.6);
-    transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
     transition: transform 600ms var(--ease-out);
+  }
+
+  /* The lamp's glint: a soft pool of light twice the frame's size, clipped
+     to it and moved by translate only, so following the mouse repaints
+     nothing (pointer-lean.tsx). At rest it sits where the frame's own
+     light does, a little left of and above the middle. */
+  .fd-lightbox-glint {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .fd-lightbox-glint > [data-glint] {
+    position: absolute;
+    inset: -50%;
+    translate: -2% -5%;
+    background: radial-gradient(
+      30% 35% at 50% 50%,
+      var(--color-liquid-lit),
+      transparent 70%
+    );
   }
 
   .fd-lightbox-edge {
@@ -4592,7 +4644,7 @@
 
   .fd-stand-copy .fd-sheet {
     transform-origin: 50% 0%;
-    transform: rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
     box-shadow: 0 40px 70px -40px rgb(0 0 0 / 0.55);
     transition: transform 600ms var(--ease-out);
   }

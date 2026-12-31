@@ -96,8 +96,24 @@ test.describe("fiducial: the scanning table", () => {
   }) => {
     test.skip(isMobile, "a mouse drag");
     await gotoSettled(page, "/projects");
-    await expect(page.locator(".fd-table-readout")).toContainText("×1.6");
+    const readout = page.locator(".fd-table-readout");
+    await expect
+      .poll(async () =>
+        Number(/×([\d.]+)/.exec(await readout.innerText())?.[1] ?? 0)
+      )
+      .toBeGreaterThanOrEqual(1.6);
     const plate = page.locator(".fd-table-plate");
+    // The plate's body covers the table top to bottom: no band shows.
+    const covered = () =>
+      page.evaluate(() => {
+        const v = document.querySelector(".fd-table-viewport");
+        const p = document.querySelector(".fd-table-plate");
+        if (!v || !p) return false;
+        const a = v.getBoundingClientRect();
+        const b = p.getBoundingClientRect();
+        return b.top <= a.top + 0.5 && b.bottom >= a.bottom - 0.5;
+      });
+    await expect.poll(covered).toBe(true);
     const before = await plate.evaluate((el) => el.style.transform);
     const box = await page.locator(".fd-table-viewport").boundingBox();
     if (!box) throw new Error("no table");
@@ -120,6 +136,10 @@ test.describe("fiducial: the scanning table", () => {
       (await page.locator("[data-fd-log] .fd-log-name").nth(1).textContent()) ??
       "";
     const plate = page.locator(".fd-table-plate");
+    // From the whole plate, where every circled event is in view (the
+    // opening magnification can leave one under the table's head).
+    await page.getByRole("button", { name: "Whole plate" }).click();
+    await expect(page.locator(".fd-table-readout")).toContainText("×1.0");
     const before = await plate.evaluate((el) => el.style.transform);
     await page.locator('.fd-table-mark[data-event="1"]').click();
     await expect
@@ -138,6 +158,10 @@ test.describe("fiducial: the scanning table", () => {
     test.skip(projects.length < 2, "needs two projects");
     await gotoSettled(page, "/projects");
     const mark = page.locator('.fd-table-mark[data-event="1"]');
+    const whole = page.getByRole("button", { name: "Whole plate" });
+    if (isMobile) await whole.tap();
+    else await whole.click();
+    await expect(page.locator(".fd-table-readout")).toContainText("×1.0");
     // The first press flies it under the reticle.
     if (isMobile) await mark.tap();
     else await mark.click();
@@ -195,6 +219,59 @@ test.describe("fiducial: the scanning table", () => {
         };
       });
     expect(reach).toEqual({ left: true, right: true, top: true, bottom: true });
+  });
+});
+
+test.describe("fiducial: leans that only re-composite", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(editionFromTestInfo(testInfo) !== "fiducial", "fiducial only");
+  });
+
+  test("a mouse leans the table and the light box by the turning element alone", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "a mouse lean");
+    await gotoSettled(page, "/projects");
+    const table = page.locator(".fd-table-viewport");
+    await table.scrollIntoViewIfNeeded();
+    const box = await table.boundingBox();
+    if (!box) throw new Error("no table");
+    await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.3);
+    const stage = page.locator(".fd-depth-stage");
+    await expect
+      .poll(() => stage.evaluate((el) => el.style.getPropertyValue("--tilt-y")))
+      .not.toBe("");
+    // Written on the turning stage, never on the table round it.
+    expect(
+      await table.evaluate((el) => el.style.getPropertyValue("--tilt-y"))
+    ).toBe("");
+    await page.mouse.move(box.x - 40, box.y - 40);
+    await expect
+      .poll(() => stage.evaluate((el) => el.style.getPropertyValue("--tilt-y")))
+      .toBe("0.0deg");
+
+    await gotoSettled(page, "/now");
+    const lightbox = page.locator(".fd-lightbox");
+    const lb = await lightbox.boundingBox();
+    if (!lb) throw new Error("no light box");
+    const glint = page.locator(".fd-lightbox-glint > [data-glint]");
+    const before = await glint.evaluate((el) => getComputedStyle(el).translate);
+    await page.mouse.move(lb.x + 40, lb.y + 40);
+    await page.mouse.move(lb.x + lb.width - 40, lb.y + 60, { steps: 4 });
+    const frame = page.locator(".fd-lightbox-frame");
+    await expect
+      .poll(() => frame.evaluate((el) => el.style.getPropertyValue("--tilt-y")))
+      .not.toBe("");
+    // The glint moves by translate; the frame's own background never moves.
+    await expect
+      .poll(() => glint.evaluate((el) => getComputedStyle(el).translate))
+      .not.toBe(before);
+    const layers = await frame.evaluate(
+      (el) =>
+        getComputedStyle(el).backgroundImage.split("radial-gradient").length - 1
+    );
+    expect(layers).toBe(1);
   });
 });
 

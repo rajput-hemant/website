@@ -34,8 +34,16 @@ export default async function NowPage() {
   return (
     <Page>
       <section aria-labelledby="now-title" className="fd-lightbox-wrap">
-        <PointerLean className="fd-lightbox" degrees={4}>
+        <PointerLean
+          className="fd-lightbox"
+          target=".fd-lightbox-frame"
+          degrees={4}
+        >
           <div className="fd-lightbox-frame">
+            {/* The lamp's glint, moved by transform alone (pointer-lean.tsx). */}
+            <span aria-hidden className="fd-lightbox-glint">
+              <span data-glint />
+            </span>
             <p aria-hidden className="fd-lightbox-edge">
               <span>Roll {roll} · the current frame</span>
               <span>
