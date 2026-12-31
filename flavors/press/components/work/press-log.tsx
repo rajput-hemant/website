@@ -103,7 +103,7 @@ export function PressLog({
               </span>
               <span
                 aria-hidden
-                className="relative col-span-3 h-4 shadow-[inset_0_-1px_0_var(--color-rule)] lg:col-span-1"
+                className="relative col-span-2 col-start-2 h-4 shadow-[inset_0_-1px_0_var(--color-rule)] lg:col-span-1 lg:col-start-auto"
               >
                 {log.years.map((tick) => (
                   <span

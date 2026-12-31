@@ -673,6 +673,11 @@ html[data-plate-swap][data-motion="off"]::view-transition-new(root) {
     break-inside: avoid;
   }
 
+  /* The status stamp's screen size is under 8pt on paper. */
+  main .stamp-ink {
+    font-size: 8pt;
+  }
+
   main a[data-print-url]::after {
     content: " " attr(href);
     font-weight: 400;
