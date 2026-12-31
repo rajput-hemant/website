@@ -1379,4 +1379,32 @@ test.describe("Ringdown: the drawn pendulum and the balance at full size", () =>
       width >= 1024 ? 400 : Math.min(320, width * 0.8)
     );
   });
+
+  test("the beam can be seen from the card it weighs", async ({ page }) => {
+    await gotoSettled(page, "/ask");
+    const field = page.locator("#start textarea");
+    await field.click();
+    await field.fill("How do you choose which instrument to build next?");
+    await expect(page.locator(".rd-bal-read")).toContainText("9 words");
+    const width = page.viewportSize()?.width ?? 0;
+    const height = page.viewportSize()?.height ?? 0;
+    // The needle's point that reads the letter: the balance's own beside the
+    // card on a wide sheet, Fig. 8a in the card on a narrow one.
+    const tip =
+      width >= 1024
+        ? page.locator(".rd-bal-frame .rd-bal-arrow")
+        : page.locator(".rd-gauge-tip path");
+    if (width < 1024) {
+      await expect(page.locator(".rd-gauge-read")).toHaveText("9 words");
+    } else {
+      await expect(page.locator(".rd-gauge")).toBeHidden();
+    }
+    const t = await tip.boundingBox();
+    const f = await field.boundingBox();
+    for (const b of [t, f]) {
+      expect(b).not.toBeNull();
+      expect(b?.y ?? -1).toBeGreaterThanOrEqual(0);
+      expect((b?.y ?? 0) + (b?.height ?? 0)).toBeLessThanOrEqual(height);
+    }
+  });
 });

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Composer } from "@/flavors/ringdown/components/ask/composer";
+import { DraftGauge } from "@/flavors/ringdown/components/ask/draft-gauge";
 import { Feed } from "@/flavors/ringdown/components/ask/feed";
 import { requestLabel } from "@/flavors/ringdown/components/ask/labels";
 import {
@@ -85,26 +86,26 @@ export default async function AskPage() {
               <LetterBalance letters={weighed} />
             </section>
           }
+          card={
+            <section
+              id="start"
+              data-print="hide"
+              aria-label="Ask a question"
+              className="rd-letters-compose scroll-mt-8"
+            >
+              <DraftGauge className="mb-4" />
+              <Composer
+                handle={site.handle}
+                label="Ask a question"
+                placeholder="Write your letter…"
+                expandedPlaceholder="A question, a thought, or just hello."
+                collapsible
+              />
+              <ModerationStrip className="mt-8" />
+            </section>
+          }
         >
-          <section
-            id="start"
-            data-print="hide"
-            aria-label="Ask a question"
-            className="rd-letters-compose scroll-mt-8"
-          >
-            <Composer
-              handle={site.handle}
-              label="Ask a question"
-              placeholder="Write your letter…"
-              expandedPlaceholder="A question, a thought, or just hello."
-              collapsible
-            />
-            <ModerationStrip className="mt-8" />
-          </section>
-          <section
-            aria-labelledby="requests-heading"
-            className="mt-16 print:mt-0"
-          >
+          <section aria-labelledby="requests-heading" className="print:mt-0">
             <h2 id="requests-heading" className="rd-letters-h2">
               Letters received
               {total > 0 ? (

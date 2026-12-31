@@ -13,17 +13,16 @@ export function Feed({
 }) {
   if (threads.length === 0) {
     return (
-      <div className="break-inside-avoid bg-raise px-6 py-12 text-center ring-1 ring-line print:py-3">
-        <p className="text-[1.625rem] leading-tight font-medium tracking-[-0.03em]">
-          No letters yet.
-        </p>
-        <p className="mx-auto mt-3 max-w-[42ch] text-soft">
+      <div className="rd-letters-empty break-inside-avoid print:p-2">
+        <p className="label figures">{requestLabel(1)}</p>
+        <p className="rd-letters-empty-title">No letters yet.</p>
+        <p className="mt-3 max-w-[42ch] text-soft">
           Ask about something I built, how I work, or anything on your mind. The
           first question could be yours.
         </p>
         <a
           href="#start"
-          className="mt-6 inline-flex min-h-11 items-center font-medium underline decoration-accent decoration-2 underline-offset-[0.3em] print:hidden"
+          className="mt-5 inline-flex min-h-11 items-center underline decoration-accent underline-offset-[0.2em] print:hidden"
         >
           Ask a question
         </a>

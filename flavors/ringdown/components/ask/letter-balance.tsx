@@ -16,6 +16,7 @@ import {
 import { hear } from "@/flavors/ringdown/lib/sound/ring";
 import { cn } from "@/flavors/ringdown/lib/utils";
 
+import { onSceneEvent } from "@/lib/scene/store";
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
 export type BalanceLetter = {
@@ -57,7 +58,8 @@ const draftWords = () => {
  * click, tap, arrows, Home and End; one stop in the tab order) and the
  * weighted pendulum swings up the quadrant and rings down to the letter's
  * weight in words, its answers with it. "Your letter" weighs the one being
- * written in the composer, and follows it as it grows. A tap on the glass
+ * written in the composer, and follows it as it grows; writing puts it on
+ * the pan, and sending takes it off again. A tap on the glass
  * knocks the pendulum and it rings back to its reading. The swing is a Web
  * Animation that ends; with motion off the needle stands at once. Nothing
  * is dragged, so a swipe over it always scrolls.
@@ -122,19 +124,45 @@ export function LetterBalance({
     angleRef.current = balanceAngle(nextWords);
   };
 
-  // While the reader's own letter is on the pan, it follows the composer.
-  React.useEffect(() => {
+  // Writing puts the reader's own letter on the pan (one of the book's may
+  // be there), and while it is there the pan follows the composer.
+  const onDraft = React.useEffectEvent(() => {
+    if (at !== own) {
+      choose(own);
+      return;
+    }
+    const w = draftWords();
+    setDraft(w);
+    angleRef.current = balanceAngle(w);
+  });
+  // Sent: the card is cleared and the letter leaves the pan, which rings
+  // back to its reading.
+  const onSent = React.useEffectEvent(() => {
     if (at !== own) return;
+    const w = draftWords();
+    setDraft(w);
+    ring(angleRef.current, balanceAngle(w));
+    angleRef.current = balanceAngle(w);
+  });
+  React.useEffect(() => {
     const read = (e: Event) => {
       if (!(e.target instanceof HTMLTextAreaElement)) return;
       if (!e.target.closest("#start")) return;
-      const w = draftWords();
-      setDraft(w);
-      angleRef.current = balanceAngle(w);
+      onDraft();
     };
+    let timer = 0;
+    const off = onSceneEvent((event) => {
+      if (event.type !== "ask:sent") return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => onSent(), 0);
+    });
     document.addEventListener("input", read);
-    return () => document.removeEventListener("input", read);
-  }, [at, own]);
+    return () => {
+      document.removeEventListener("input", read);
+      off();
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   React.useEffect(() => {
     angleRef.current = angle;
