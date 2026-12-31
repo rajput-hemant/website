@@ -53,14 +53,42 @@ export const settleTurn = (angle: number, n: number) =>
   n < 2 ? 0 : Math.round(angle / faceStep(n)) * faceStep(n);
 
 /**
- * A turn let go in a case of `bays` bays, `filled` of them holding a face:
- * it settles on the nearest bay, and a turn that would leave an empty bay
- * in front goes on to the nearest face instead (the first or the last).
+ * A turn let go in a case of `bays` bays, `filled` of them holding a face,
+ * after a drag that began at the turn `from`. A drag past a third of a
+ * face goes on at least one bay its own way, so a light pull is never a
+ * dead one. A turn that would leave an empty bay in front carries on the
+ * way it was going, round the back to the face at the other end: a pull
+ * past the first face brings the last one round, and the case never rests
+ * on an empty bay. With no `from` (or no travel) it takes the nearest
+ * face, the first or the last.
  */
-export function settleFilled(angle: number, filled: number, bays: number) {
-  const settled = settleTurn(angle, bays);
+export function settleFilled(
+  angle: number,
+  filled: number,
+  bays: number,
+  from: number = angle
+) {
+  if (bays < 2 || filled < 1) return 0;
+  const step = faceStep(bays);
+  const travel = angle - from;
+  const dir = Math.sign(travel);
+  let settled = settleTurn(angle, bays);
+  if (
+    dir !== 0 &&
+    Math.abs(travel) >= step / 3 &&
+    settled === settleTurn(from, bays)
+  ) {
+    settled += dir * step;
+  }
   const at = faceAt(settled, bays);
-  if (at < filled) return settled;
+  // (+ 0 so a turn back to the start reads 0, not -0.)
+  if (at < filled) return settled + 0;
+  if (dir !== 0) {
+    // A turn the positive way brings lower bays round: the last face is
+    // next; the other way the first face comes round past the back.
+    const steps = dir > 0 ? at - (filled - 1) : bays - at;
+    return settled + dir * steps * step;
+  }
   const toFirst = turnTo(settled, 0, bays);
   const toLast = turnTo(settled, filled - 1, bays);
   return Math.abs(toFirst - settled) <= Math.abs(toLast - settled)

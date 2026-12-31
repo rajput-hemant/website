@@ -2039,6 +2039,43 @@
   }
 
   /*
+   * The two bays beside the round carry the case's own label, lettered on
+   * the frosted glass like a wall label: how many cases and materials, the
+   * cases in order, and where a turn on round the back leads. A press on
+   * one turns the case on round to that face.
+   */
+  .case-bay[data-label] {
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem 1.25rem 1.5rem;
+    color: var(--color-soft);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .case-index {
+    display: grid;
+    gap: 0.3rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-line-strong);
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+  }
+
+  .case-index span {
+    display: inline-block;
+    min-width: 1.5em;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-soft);
+  }
+
+  .case-onward {
+    margin-top: auto;
+    padding-top: 1rem;
+  }
+
+  /*
    * On a narrow wall the faces at the side stand mostly past the stage's
    * edge, so they are frosted: their names and labels fade behind the
    * glass instead of being cut into unreadable slivers, and come clear as
@@ -2047,7 +2084,8 @@
   /* Screen only: a sheet of paper is narrow too, and lays every case flat. */
   @media screen {
     @container (width < 60rem) {
-      .case-face:not([data-front]) > * {
+      .case-face:not([data-front]) > *,
+      .case-bay > * {
         opacity: calc(max(0, cos(var(--a)) - 0.75) * 4);
       }
     }

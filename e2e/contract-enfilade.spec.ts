@@ -619,6 +619,42 @@ test.describe("enfilade showcase", () => {
     await expect(dial).toHaveAttribute("aria-valuenow", "3");
   });
 
+  test("the case turns full circle: a pull past either end comes round the back", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/about");
+    const dial = page.getByRole("slider", { name: "Turn the case" });
+    const n = await page.locator(".case-face").count();
+    await page.locator(".case-stage").scrollIntoViewIfNeeded();
+    // Beside the first case stands the case's own label, not a blank bay.
+    await expect(page.locator(".case-bay[data-label]").first()).toContainText(
+      "The case"
+    );
+    const box = await page.locator(".case-stage").boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    const face = await page
+      .locator(".case-drum")
+      .evaluate((el) => (el instanceof HTMLElement ? el.offsetWidth : 0));
+    const y = box.y + 80;
+    const pull = async (dx: number) => {
+      const x = box.x + box.width / 2 - dx / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y, { steps: 10 });
+      await page.mouse.up();
+    };
+    // From the first case a pull to the right (toward the back) brings the last.
+    await pull(face * 0.5);
+    await expect(dial).toHaveAttribute("aria-valuenow", String(n));
+    await page.waitForTimeout(1000);
+    // And from the last a pull to the left carries on round to the first.
+    await pull(-face * 0.5);
+    await expect(dial).toHaveAttribute("aria-valuenow", "1");
+    await page.waitForTimeout(1000);
+    expect(await countFrames(page)).toBe(0);
+  });
+
   test("the revolving case stands still with motion off, one face at a time", async ({
     page,
   }) => {

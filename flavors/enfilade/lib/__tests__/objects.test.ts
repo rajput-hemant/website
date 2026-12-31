@@ -187,4 +187,30 @@ describe("the case's bays", () => {
     expect(faceAt(settleFilled(45, 5, 8), 8)).toBe(0);
     expect(faceAt(settleFilled(-45 * 6.4, 5, 8), 8)).toBe(0);
   });
+
+  test("a pull past the first or last face carries on round the back", () => {
+    // From case 1 a pull the positive way (to the right) brings case 5 round.
+    expect(faceAt(settleFilled(30, 5, 8, 0), 8)).toBe(4);
+    expect(settleFilled(30, 5, 8, 0)).toBe(180);
+    expect(faceAt(settleFilled(50, 5, 8, 0), 8)).toBe(4);
+    // From case 5 a pull the other way brings case 1 round, past the back.
+    expect(settleFilled(-180 - 30, 5, 8, -180)).toBe(-360);
+    expect(faceAt(settleFilled(-180 - 30, 5, 8, -180), 8)).toBe(0);
+  });
+
+  test("a pull past a third of a face goes on a bay; a lighter one stays", () => {
+    expect(settleFilled(-16, 5, 8, 0)).toBe(-45);
+    expect(settleFilled(-10, 5, 8, 0)).toBe(0);
+    expect(settleFilled(-90 + 10, 5, 8, -90)).toBe(-90);
+    expect(settleFilled(-90 - 60, 5, 8, -90)).toBe(-135);
+  });
+
+  test("the case never rests on an empty bay", () => {
+    for (let from = 0; from < 5; from++) {
+      for (let d = -400; d <= 400; d += 7) {
+        const base = -45 * from;
+        expect(faceAt(settleFilled(base + d, 5, 8, base), 8)).toBeLessThan(5);
+      }
+    }
+  });
 });

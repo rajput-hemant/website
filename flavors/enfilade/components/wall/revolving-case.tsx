@@ -24,7 +24,9 @@ const count = (n: number) => `${n} ${n === 1 ? "material" : "materials"}`;
  * face to each case of materials, its labels laid on the shelf. The
  * column has at least eight bays, so the faces either side of the front
  * stand open at 45 degrees and can be read; bays past the last face stand
- * empty at the back, frosted. Turn it
+ * at the back, frosted, the two beside the round carrying the case's own
+ * label. The case turns full circle: a pull past the first face carries
+ * on round the back to the last, and it never rests on an empty bay. Turn it
  * by a sideways drag across the glass (a vertical swipe still scrolls),
  * a press on a face at the side, the arrow keys, Home and End on the case
  * itself (one tab stop, a slider), or the turn buttons under it. The
@@ -59,7 +61,8 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
       const next = settleFilled(
         dragTurn(base.current, dx, width.current, m),
         n,
-        m
+        m,
+        base.current
       );
       writeTurn(next);
       setDragging(false);
@@ -70,6 +73,7 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
   if (n === 0) return null;
   const go = (index: number) => setTurn((t) => turnTo(t, index, m));
   const current = cases[front];
+  const total = cases.reduce((sum, c) => sum + c.items.length, 0);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
     const k = event.key;
@@ -99,6 +103,13 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
           const face = event.target.closest("[data-face]");
           const i = Number(face?.getAttribute("data-face"));
           if (face && Number.isInteger(i) && i !== front) go(i);
+          // A press on a labelled bay turns on round the back, the way it stands.
+          const bay = Number(
+            event.target.closest("[data-bay]")?.getAttribute("data-bay")
+          );
+          if (!face && Number.isInteger(bay) && bay >= n) {
+            setTurn((t) => settleFilled(turnTo(t, bay, m), n, m, t));
+          }
         }}
       >
         <div
@@ -135,14 +146,43 @@ export function RevolvingCase({ cases }: { cases: readonly CaseFace[] }) {
               </ul>
             </section>
           ))}
-          {Array.from({ length: m - n }, (_, k) => (
-            <span
-              key={k}
-              aria-hidden
-              className="case-bay"
-              style={cssVars({ "--i": String(n + k) })}
-            />
-          ))}
+          {Array.from({ length: m - n }, (_, k) => {
+            const bay = n + k;
+            // The bays either side of the round carry the case's own label.
+            const after = bay === n;
+            const before = bay === m - 1;
+            const to = after ? cases[0] : before ? cases[n - 1] : undefined;
+            return (
+              <div
+                key={bay}
+                aria-hidden
+                data-bay={bay}
+                data-label={to ? "" : undefined}
+                className="case-bay"
+                style={cssVars({ "--i": String(bay) })}
+              >
+                {to ? (
+                  <>
+                    <p className="smallcaps">The case</p>
+                    <p className="mt-2 font-display text-[1.5rem] leading-tight">
+                      {capital(spell(n))} cases, {count(total)}
+                    </p>
+                    <ol className="case-index">
+                      {cases.map((c, i) => (
+                        <li key={c.id}>
+                          <span>{i + 1}</span> {c.title}
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="case-onward smallcaps">
+                      {after ? "On round to case 1" : `Back round to case ${n}`}
+                      , {to.title}
+                    </p>
+                  </>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
         <span aria-hidden className="case-plinth" />
       </div>
