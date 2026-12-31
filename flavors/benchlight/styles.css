@@ -258,6 +258,23 @@
     background: var(--color-stage-paper);
   }
 
+  /*
+   * Where the sign lifted off the wall lands: the poster's frame, fitted
+   * in the stage as its view box is (`meet`), and in it the sign's box.
+   */
+  .bn-lift-frame {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100cqw, 100cqh * var(--bn-frame, 2));
+    height: min(100cqh, 100cqw / var(--bn-frame, 2));
+    pointer-events: none;
+  }
+
+  .bn-lift-box {
+    position: absolute;
+  }
+
   /* The job, written on the pattern; too small to read on a narrow stage. */
   .bn-job {
     fill: var(--color-stage-line);
@@ -871,8 +888,10 @@
 
 /*
  * A sign opened from the wall is lifted down onto its bench: the hung sign
- * travels to the project page's stage and grows into it, the wall's dark
- * giving way to the bench's paper on the way; back to the wall, it is hung
+ * travels to the box the project page's bench draws it in and settles
+ * there, holding until it is nearly down and then giving way to the
+ * bench's own sign under it (the landing box is empty: the bench is what
+ * is seen after). By the page's own link back to the wall, it is hung
  * again. Above the pages' own fade, and off with motion.
  */
 ::view-transition-group(.bn-lift) {
@@ -881,12 +900,28 @@
   animation-timing-function: var(--ease-enter);
 }
 
+/* The wall's drawing is the sign's box: it fills the landing box exactly. */
+::view-transition-old(.bn-lift),
+::view-transition-new(.bn-lift) {
+  block-size: 100%;
+}
+
 ::view-transition-old(.bn-lift) {
-  animation: bn-out 240ms var(--ease-in) both;
+  animation: bn-land 560ms linear both;
 }
 
 ::view-transition-new(.bn-lift) {
   animation: bn-fade 360ms var(--ease-out) 120ms both;
+}
+
+@keyframes bn-land {
+  0%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
 ::view-transition-old(.bn-page-out) {

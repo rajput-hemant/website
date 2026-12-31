@@ -10,8 +10,12 @@ import {
   type Sign,
   type SignSource,
 } from "@/flavors/benchlight/lib/neon/sign";
+import { liftOf } from "@/flavors/benchlight/lib/neon/svg";
 import { phoneAspect, viewOf } from "@/flavors/benchlight/lib/neon/view";
 import { cn, cssVars } from "@/flavors/benchlight/lib/utils";
+import { WALL_MARGIN } from "@/flavors/benchlight/lib/wall";
+
+import { SharedTransition } from "@/components/semantic/showcase/view-transition";
 
 import { BenchDrawing } from "./bench-drawing";
 import { BendControl } from "./bend-control";
@@ -46,9 +50,14 @@ export function BenchStage({
   route,
   shape = "auto",
   bend = false,
+  lift,
   className,
 }: {
   sources: readonly SignSource[];
+  /**
+   * The signs the stage can show (by their `index`): every sign where the
+   * page points at them all, or only those a page can point at.
+   */
   signs: readonly Sign[];
   /** The sign on the bench when nothing is pointed at. */
   focus: number;
@@ -58,12 +67,20 @@ export function BenchStage({
   shape?: StageShape;
   /** The sign is still being bent: the reader feeds the tube (About). */
   bend?: boolean;
+  /**
+   * The view transition name of the sign lifted off the wall onto this
+   * bench (the project page): it lands on the box the bench draws it in.
+   */
+  lift?: string | undefined;
   className?: string;
 }) {
   // On a phone the bench is framed to the sign it opens on, so the name
   // fills it without bare paper above and below.
-  const own = signs[phone] ?? signs[focus] ?? signs[0];
+  const at = (index: number) => signs.find((s) => s.index === index);
+  const own = at(phone) ?? at(focus) ?? signs[0];
   const aspect = own ? phoneAspect(viewOf(own)) : 1.5;
+  const landing = at(focus);
+  const land = lift && landing ? liftOf(landing, WALL_MARGIN) : null;
   return (
     <div
       data-scene-slot
@@ -100,6 +117,28 @@ export function BenchStage({
           />
         ))}
       </div>
+      {lift && land ? (
+        // The poster's frame (its view box, fitted as `meet` fits it), and
+        // in it the box the sign's face is drawn in: the wall's hung sign
+        // lands there. Empty, so the bench itself is what is seen after.
+        <span
+          aria-hidden
+          className="bn-lift-frame"
+          style={cssVars({ "--bn-frame": String(land.aspect) })}
+        >
+          <SharedTransition name={lift} share="bn-lift">
+            <span
+              className="bn-lift-box"
+              style={{
+                left: `${land.left}%`,
+                top: `${land.top}%`,
+                width: `${land.width}%`,
+                height: `${land.height}%`,
+              }}
+            />
+          </SharedTransition>
+        </span>
+      ) : null}
       <LazySceneLoader route={route} />
       <SignHover />
       <PowerState clickable={!bend} />
@@ -178,6 +217,7 @@ export function Bench({
   shape = "auto",
   controls = true,
   bend,
+  lift,
   className,
 }: {
   sources: readonly SignSource[];
@@ -193,6 +233,8 @@ export function Bench({
   controls?: boolean;
   /** A bending bench: the caption's control feeds the tube, naming this. */
   bend?: string | undefined;
+  /** The view transition name of the sign lifted onto this bench. */
+  lift?: string | undefined;
   className?: string;
 }) {
   const stacked = shape === "tall";
@@ -206,6 +248,7 @@ export function Bench({
         route={route}
         shape={shape}
         bend={bend !== undefined}
+        lift={lift}
       />
       <figcaption
         className={cn(

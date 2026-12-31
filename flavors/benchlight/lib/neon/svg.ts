@@ -15,18 +15,100 @@ export const UNIT = 100;
 /** Room around the sign on its pattern, in x-heights. */
 const MARGIN = 0.9;
 
-const n = (v: number) => {
-  const r = Math.round(v * UNIT * 10) / 10;
-  return Object.is(r, -0) ? "0" : String(r);
+const whole = (v: number) => {
+  const n = Math.round(v);
+  return Object.is(n, -0) ? 0 : n;
 };
 
-/** Points as an SVG path (y down). */
-export function pathOf(points: readonly Pt[]): string {
-  let d = "";
-  points.forEach((p, i) => {
-    d += `${i === 0 ? "M" : "L"}${n(p.x)} ${n(-p.y)}`;
+/**
+ * The points of a line worth keeping (Ramer-Douglas-Peucker): every
+ * point left out lies within `tolerance` of the line kept.
+ */
+function simplify(xs: number[], ys: number[], tolerance: number): number[] {
+  const n = xs.length;
+  if (n < 3) return xs.map((_, i) => i);
+  const kept = new Array<boolean>(n).fill(false);
+  kept[0] = kept[n - 1] = true;
+  const stack: [number, number][] = [[0, n - 1]];
+  for (let span = stack.pop(); span; span = stack.pop()) {
+    const [a, b] = span;
+    const ax = xs[a] ?? 0;
+    const ay = ys[a] ?? 0;
+    const dx = (xs[b] ?? 0) - ax;
+    const dy = (ys[b] ?? 0) - ay;
+    const len = Math.hypot(dx, dy);
+    let far = -1;
+    let most = tolerance;
+    for (let i = a + 1; i < b; i++) {
+      const px = (xs[i] ?? 0) - ax;
+      const py = (ys[i] ?? 0) - ay;
+      const off =
+        len > 1e-9 ? Math.abs(px * dy - py * dx) / len : Math.hypot(px, py);
+      if (off > most) {
+        most = off;
+        far = i;
+      }
+    }
+    if (far >= 0) {
+      kept[far] = true;
+      stack.push([a, far], [far, b]);
+    }
+  }
+  const out: number[] = [];
+  kept.forEach((k, i) => {
+    if (k) out.push(i);
   });
-  return d;
+  return out;
+}
+
+/** A whole number for path data: the sign is its own separator. */
+const num = (v: number, first: boolean) =>
+  first || v < 0 ? String(v) : ` ${v}`;
+
+/**
+ * A line as compact path data: the points worth keeping (within
+ * `tolerance` drawing units), on whole units, the first as a moveto and
+ * the rest as relative linetos ("M-475 -85l-5-5 3 0"), so a sign's paths
+ * are about a third the size the absolute tenths were and draw the same
+ * to well under a CSS pixel. Empty for fewer than two distinct points.
+ */
+export function compactPath(
+  xs: readonly number[],
+  ys: readonly number[],
+  tolerance: number
+): string {
+  const keep = simplify([...xs], [...ys], tolerance);
+  let d = "";
+  let lx = 0;
+  let ly = 0;
+  let n = 0;
+  for (const i of keep) {
+    const x = whole(xs[i] ?? 0);
+    const y = whole(ys[i] ?? 0);
+    if (n > 0 && x === lx && y === ly) continue;
+    if (n === 0) d += `M${x}${num(y, false)}`;
+    else {
+      const dx = x - lx;
+      const dy = y - ly;
+      d += `${n === 1 ? "l" : ""}${num(dx, n === 1)}${num(dy, false)}`;
+    }
+    lx = x;
+    ly = y;
+    n++;
+  }
+  return n > 1 ? d : "";
+}
+
+/** Drawing units a sign's simplified line may stray: a hair at any size it is shown. */
+const SIGN_TOLERANCE = 0.5;
+
+/** Points as an SVG path (y down), in drawing units. */
+export function pathOf(points: readonly Pt[]): string {
+  return compactPath(
+    points.map((p) => p.x * UNIT),
+    points.map((p) => -p.y * UNIT),
+    SIGN_TOLERANCE
+  );
 }
 
 export type UnitDrawing = {
@@ -88,52 +170,6 @@ export function drawingOf(sign: Sign, margin = MARGIN): SignDrawing {
 /** Drawing units a simplified line may stray: under half a CSS pixel. */
 const TOLERANCE = 0.6;
 
-const whole = (v: number) => {
-  const n = Math.round(v);
-  return Object.is(n, -0) ? 0 : n;
-};
-
-/**
- * The points of a line worth keeping (Ramer-Douglas-Peucker): every
- * point left out lies within `tolerance` of the line kept.
- */
-function simplify(xs: number[], ys: number[], tolerance: number): number[] {
-  const n = xs.length;
-  if (n < 3) return xs.map((_, i) => i);
-  const kept = new Array<boolean>(n).fill(false);
-  kept[0] = kept[n - 1] = true;
-  const stack: [number, number][] = [[0, n - 1]];
-  for (let span = stack.pop(); span; span = stack.pop()) {
-    const [a, b] = span;
-    const ax = xs[a] ?? 0;
-    const ay = ys[a] ?? 0;
-    const dx = (xs[b] ?? 0) - ax;
-    const dy = (ys[b] ?? 0) - ay;
-    const len = Math.hypot(dx, dy);
-    let far = -1;
-    let most = tolerance;
-    for (let i = a + 1; i < b; i++) {
-      const px = (xs[i] ?? 0) - ax;
-      const py = (ys[i] ?? 0) - ay;
-      const off =
-        len > 1e-9 ? Math.abs(px * dy - py * dx) / len : Math.hypot(px, py);
-      if (off > most) {
-        most = off;
-        far = i;
-      }
-    }
-    if (far >= 0) {
-      kept[far] = true;
-      stack.push([a, far], [far, b]);
-    }
-  }
-  const out: number[] = [];
-  kept.forEach((k, i) => {
-    if (k) out.push(i);
-  });
-  return out;
-}
-
 export type BenchUnitDrawing = {
   fill: Fill;
   /** The glass at the face, and the painted runs behind it (drops included). */
@@ -185,19 +221,7 @@ export function benchDrawingOf(sign: Sign): BenchDrawing {
       xs.push(p.x * k);
       ys.push(-p.y * k);
     }
-    const keep = simplify(xs, ys, TOLERANCE);
-    let d = "";
-    let last = "";
-    let n = 0;
-    // After the first lineto, the pairs that follow are linetos too.
-    for (const i of keep) {
-      const pair = `${whole(xs[i] ?? 0)} ${whole(ys[i] ?? 0)}`;
-      if (pair === last) continue;
-      d += `${n === 0 ? "M" : n === 1 ? "L" : " "}${pair}`;
-      last = pair;
-      n++;
-    }
-    return n > 1 ? d : "";
+    return compactPath(xs, ys, TOLERANCE);
   };
   const scaleAt = (z: number) => {
     project(view, view.target.x, view.target.y, z, p);
@@ -332,5 +356,51 @@ export function benchDrawingOf(sign: Sign): BenchDrawing {
     guides,
     units,
     job,
+  };
+}
+
+/**
+ * Where a sign drawn with `margin` (as the wall hangs it) lies on its
+ * bench: the box of its face seen through the bench's eye, as
+ * percentages of the poster's frame, and that frame's aspect (the
+ * poster's view box, fitted `xMidYMid meet` in the stage). The sign
+ * lifted off the wall lands on this box, so it settles where the bench
+ * draws it.
+ */
+export function liftOf(
+  sign: Sign,
+  margin: number
+): {
+  aspect: number;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+} {
+  const view = viewOf(sign);
+  const k = VIEW_UNIT;
+  const vw = Math.round(view.hw * k * 2);
+  const vh = Math.round(view.hh * k * 2);
+  const p = { x: 0, y: 0, depth: 1 };
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  const { box } = sign;
+  for (const x of [box.x0 - margin, box.x1 + margin])
+    for (const y of [box.y0 - margin, box.y1 + margin]) {
+      project(view, x, y, FACE, p);
+      x0 = Math.min(x0, p.x * k);
+      x1 = Math.max(x1, p.x * k);
+      y0 = Math.min(y0, -p.y * k);
+      y1 = Math.max(y1, -p.y * k);
+    }
+  const pc = (v: number) => Math.round(v * 10000) / 100;
+  return {
+    aspect: vh > 0 ? Math.round((vw / vh) * 1000) / 1000 : 1,
+    left: pc((x0 + vw / 2) / vw),
+    top: pc((y0 + vh / 2) / vh),
+    width: pc((x1 - x0) / vw),
+    height: pc((y1 - y0) / vh),
   };
 }
