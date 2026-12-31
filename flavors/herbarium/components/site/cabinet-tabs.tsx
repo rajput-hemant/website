@@ -6,11 +6,16 @@ import { pages } from "@/flavors/herbarium/content";
 import { cn, cssVars } from "@/flavors/herbarium/lib/utils";
 
 import { usePublicPathname } from "@/lib/public-pathname";
+import { PrePaintScript } from "@/components/semantic/prefs/pre-paint-script";
 
 export const isActive = (pathname: string, href: string) =>
   href === "/"
     ? pathname === "/"
     : pathname === href || pathname.startsWith(`${href}/`);
+
+/** The effect's sum, run on the server's strip before it is first painted. */
+const CENTRE_CURRENT =
+  "(()=>{const l=document.currentScript.previousElementSibling,c=l&&l.querySelector('[aria-current=page]');if(c&&l.scrollWidth>l.clientWidth)l.scrollLeft=c.offsetLeft-(l.clientWidth-c.offsetWidth)/2})()";
 
 /**
  * The cabinet's index tabs: one per page, cut into the edge of the folder
@@ -54,6 +59,7 @@ export function CabinetTabs() {
           );
         })}
       </ul>
+      <PrePaintScript html={CENTRE_CURRENT} />
     </nav>
   );
 }

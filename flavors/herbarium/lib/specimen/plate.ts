@@ -82,6 +82,23 @@ const lerp = (a: Vec3, b: Vec3, t: number): Vec3 => ({
   z: a.z + (b.z - a.z) * t,
 });
 
+/**
+ * One path from many: a stroke that starts where the last one ended runs on
+ * with a line, so a joint is written once, not twice.
+ */
+export function chain(parts: readonly string[]): string {
+  let out = "";
+  let end = "";
+  for (const run of parts.join("").split("M")) {
+    if (!run) continue;
+    const points = run.split("L");
+    out += points[0] === end ? `L${points.slice(1).join("L")}` : `M${run}`;
+    // A closed run leaves the pen at its start: the next one moves again.
+    end = run.endsWith("Z") ? "" : (points.at(-1) ?? "");
+  }
+  return out;
+}
+
 /** Where side vein `k` of `count` leaves the midrib and where it ends, on side `e`. */
 function sideVein(blade: Blade, k: number, count: number, e: number) {
   const u = (k / (count + 1)) * 0.82 + 0.06;
@@ -394,10 +411,10 @@ export function plateParts(
   }
 
   return {
-    stems: [...stems].map(([width, parts]) => ({ width, d: parts.join("") })),
+    stems: [...stems].map(([width, parts]) => ({ width, d: chain(parts) })),
     stemFill: detail === "full" ? stemOutline(specimen, project, girth, f) : "",
     blades,
-    lines: [...lines].map(([tone, parts]) => ({ tone, d: parts.join("") })),
+    lines: [...lines].map(([tone, parts]) => ({ tone, d: chain(parts) })),
   };
 }
 

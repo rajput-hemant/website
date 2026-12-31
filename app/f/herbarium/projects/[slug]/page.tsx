@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DeepSheet } from "@/flavors/herbarium/components/sheet/deep-sheet";
 import { FragmentPacket } from "@/flavors/herbarium/components/sheet/fragment-packet";
+import { PlainImage } from "@/flavors/herbarium/components/sheet/plain-image";
 import { Page } from "@/flavors/herbarium/components/site/page";
 import { buttonClass } from "@/flavors/herbarium/components/ui/button";
 import { RichText } from "@/flavors/herbarium/components/ui/rich-text";
+import { cdnSrcSet } from "@/flavors/herbarium/lib/cdn-image";
 import { loadCollection } from "@/flavors/herbarium/lib/collection";
 import {
   authority,
@@ -184,17 +185,26 @@ export default async function ProjectPage({ params }: Props) {
               <div className="mt-4 grid gap-6">
                 {photos.map((photo) => (
                   <figure key={photo.id} className="sheet m-0 p-3">
-                    <Image
+                    {/* The CDN's own widths, no image runtime: the route
+                        is at its budget. */}
+                    <PlainImage
                       src={photo.image.url}
+                      {...cdnSrcSet(photo.image.url)}
+                      sizes="(min-width: 64rem) 38vw, 100vw"
                       alt={photo.image.alt}
                       width={photo.image.width}
                       height={photo.image.height}
-                      placeholder={photo.image.blurDataUrl ? "blur" : "empty"}
-                      {...(photo.image.blurDataUrl !== undefined && {
-                        blurDataURL: photo.image.blurDataUrl,
-                      })}
-                      sizes="(min-width: 64rem) 38vw, 100vw"
+                      loading="lazy"
+                      decoding="async"
                       className="h-auto w-full"
+                      style={
+                        photo.image.blurDataUrl
+                          ? {
+                              backgroundImage: `url(${photo.image.blurDataUrl})`,
+                              backgroundSize: "cover",
+                            }
+                          : undefined
+                      }
                     />
                     <figcaption className="mt-2 label">
                       {photo.caption ??

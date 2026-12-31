@@ -80,7 +80,7 @@ export function PhenologyChart({
           );
           return (
             <div key={role.id} className="contents">
-              <div className="border-b border-line pt-3 pb-1 md:py-3 md:pr-4">
+              <div className="border-b border-line pt-3 pb-1 md:py-3 md:pr-4 print:py-1">
                 {hrefFor ? (
                   <a href={hrefFor(role)} tabIndex={-1} className="block">
                     {label}
@@ -89,7 +89,7 @@ export function PhenologyChart({
                   label
                 )}
               </div>
-              <div className="relative min-h-10 border-b border-line max-md:-mt-px max-md:border-t-0">
+              <div className="relative min-h-10 border-b border-line max-md:-mt-px max-md:border-t-0 print:min-h-7">
                 {years.map((year) => (
                   <span
                     key={year}

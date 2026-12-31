@@ -80,7 +80,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="record-heading"
-        className="mt-section"
+        className="mt-section print:mt-6"
       >
         <div className="flora-head">
           <p className="flora-head__no figures" aria-hidden>
@@ -104,7 +104,7 @@ export default async function HomePage() {
       <Container
         as="section"
         aria-labelledby="collection-heading"
-        className="mt-section"
+        className="mt-section print:mt-6"
       >
         <div className="flora-head">
           <p className="flora-head__no figures" aria-hidden>
@@ -128,15 +128,15 @@ export default async function HomePage() {
             Work the key
           </Link>
         </div>
-        <CollectionGrid sheets={sheets} className="mt-10" />
+        <CollectionGrid sheets={sheets} className="mt-10 print:mt-4" />
       </Container>
 
       <Container
         as="section"
         aria-labelledby="season-heading"
-        className="mt-section grid gap-x-10 gap-y-8 lg:grid-cols-12"
+        className="mt-section grid gap-x-10 gap-y-8 lg:grid-cols-12 print:mt-4 print:grid-cols-12 print:gap-x-4 print:gap-y-3"
       >
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-4 print:col-span-4">
           <p className="label">This season</p>
           <h2 id="season-heading" className="mt-4 text-h2">
             Notes from the <em>bench</em>
@@ -148,16 +148,16 @@ export default async function HomePage() {
             </Link>
           </p>
         </div>
-        <ol className="lg:col-span-7 lg:col-start-6">
+        <ol className="lg:col-span-7 lg:col-start-6 print:col-span-8">
           {now.items.map((item, i) => (
             <li
               key={item.text}
-              className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-4 first:border-t first:border-t-line-strong"
+              className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-4 first:border-t first:border-t-line-strong print:py-1"
             >
               <span aria-hidden className="label figures">
                 {String(i + 1).padStart(2, "0")}
               </span>
-              <p className="text-lead">
+              <p className="text-lead print:text-sm">
                 {item.link ? (
                   <a {...hrefProps(item.link)} className={linkClass}>
                     {item.text}

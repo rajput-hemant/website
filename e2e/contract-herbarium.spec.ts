@@ -209,6 +209,12 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     await expect(page.locator(".ledger__table tr[data-unsown]")).toHaveCount(
       all - firsts
     );
+    // Faded ink, not a disabled control: a paled row's link drops its rule.
+    for (const link of await page
+      .locator(".ledger__table tr[data-unsown] a")
+      .all()) {
+      await expect(link).toHaveCSS("text-decoration-color", "rgba(0, 0, 0, 0)");
+    }
     await page.keyboard.press("End");
     await expect(said).toContainText(`${all} of ${all} sown`);
     await expect(page.locator('.tray-cell[data-stage="0"]')).toHaveCount(0);
@@ -494,6 +500,18 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     await expect(last).toBeInViewport({ ratio: 1 });
   });
 
+  test("on a phone the open tab is in view before any script chunk runs", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a strip that scrolls");
+    await page.route("**/*.js", (route) => route.abort());
+    await page.goto("/resume");
+    const current = page.locator(".cabinet-tab[aria-current=page]");
+    // The open tab sits 1px down onto the folder, which the strip clips.
+    await expect(current).toBeInViewport({ ratio: 0.95 });
+  });
+
   test("the cabinet tabs name every page and mark the open one", async ({
     page,
   }) => {
@@ -618,6 +636,22 @@ test.describe("herbarium: print, previews and the header on touch", () => {
     await expect(page.locator("body")).not.toContainText("localhost");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("body")).not.toContainText("localhost");
+  });
+
+  test("Home and Experience print without stranded heads or half sheets", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "one print check is enough");
+    const limits = { "/": 4, "/work": 6 };
+    for (const [path, sheets] of Object.entries(limits)) {
+      await gotoSettled(page, path);
+      await page.emulateMedia({ media: "print" });
+      const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+      const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
+      expect(pages.length, path).toBeLessThanOrEqual(sheets);
+      await page.emulateMedia({ media: "screen" });
+    }
   });
 
   test("the resume prints on one readable A4 page", async ({

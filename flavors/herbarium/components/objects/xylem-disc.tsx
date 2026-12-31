@@ -137,7 +137,8 @@ export function XylemDisc({
           className="xylem__marks"
         >
           {disc.wedges.map((w, i) => {
-            const [x, y] = ringPoint(1.1, w.angle);
+            // Clear of the slab: lying back, its lower edge stands out to 1.1.
+            const [x, y] = ringPoint(1.17, w.angle);
             return (
               <text
                 key={`n-${w.id}`}
@@ -179,7 +180,7 @@ export function XylemDisc({
               </text>
             </g>
           ))}
-          <path d="M-5.5 -133L5.5 -133L0 -119Z" className="xylem__needle" />
+          <path d="M-5 -134L5 -134L0 -124Z" className="xylem__needle" />
         </svg>
       }
     />

@@ -265,6 +265,9 @@
     stroke: var(--color-ink);
     stroke-width: 0.7;
     stroke-linecap: round;
+    /* Strokes that meet are written as one path: a round join draws the
+       joint as their two round ends did. */
+    stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
 
@@ -762,6 +765,12 @@
 
     /* The bed's heading goes over with its first row, never alone at a foot. */
     section[aria-labelledby="bed-heading"] > :first-child {
+      break-after: avoid;
+    }
+
+    /* A station's facts stay whole: the label never ends a sheet alone. */
+    .stem-entry__facts {
+      break-inside: avoid;
       break-after: avoid;
     }
 
@@ -2688,7 +2697,7 @@
 
   /* Turned back past it on the seed tray: not yet sown, so pale. */
   .ledger__table tr[data-unsown] td {
-    opacity: 0.45;
+    opacity: 0.6;
   }
 
   [data-motion="on"] .ledger__table td {
@@ -3622,4 +3631,13 @@
       display: inline;
     }
   }
+}
+
+/*
+ * A row the tray has turned back past reads as faded ink, so its link loses
+ * its rule until pointed at or focused. Unlayered, to outrank the link's
+ * own underline utilities.
+ */
+.ledger__table tr[data-unsown] a:not(:hover, :focus-visible) {
+  text-decoration-color: transparent;
 }

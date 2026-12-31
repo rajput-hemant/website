@@ -90,7 +90,11 @@ export function SpecimenIndex({
           </ul>
         </div>
       </div>
-      <div ref={benchRef} className="scroll-mt-4 lg:col-span-7">
+      {/* On paper the open sheet is cut down so its caption stays with it. */}
+      <div
+        ref={benchRef}
+        className="scroll-mt-4 lg:col-span-7 print:w-[30rem] print:max-w-full print:break-inside-avoid"
+      >
         <SpecimenSheet sheet={sheet} flora={flora} route="home" />
         <p className="mt-3 flex flex-wrap justify-between gap-x-6 gap-y-1 text-sm text-soft">
           <span>{sheet.tagline}</span>

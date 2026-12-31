@@ -23,16 +23,19 @@ export function CollectionGrid({
   return (
     <ul
       className={cn(
-        "grid grid-cols-2 gap-x-[clamp(0.75rem,0.3rem+1.6vw,2rem)] gap-y-10 md:grid-cols-3 xl:grid-cols-5",
+        "grid grid-cols-2 gap-x-[clamp(0.75rem,0.3rem+1.6vw,2rem)] gap-y-10 md:grid-cols-3 xl:grid-cols-5 print:grid-cols-5 print:gap-y-4",
         className
       )}
     >
       {sheets.map((sheet) => {
         const drawing = plateOfBoard(sheet.board, "thumb");
         return (
-          <li key={sheet.slug}>
+          <li
+            key={sheet.slug}
+            className="min-w-0 print:break-inside-avoid print:text-sm"
+          >
             <Link href={`/projects/${sheet.slug}`} className="group grid gap-3">
-              <span className="sheet relative block aspect-[3/4] transition-[box-shadow,translate] duration-(--duration-ui) ease-(--ease-out) motion:fine:group-hover:-translate-y-1">
+              <span className="sheet relative block aspect-[3/4] transition-[box-shadow,translate] duration-(--duration-ui) ease-(--ease-out) print:aspect-square motion:fine:group-hover:-translate-y-1">
                 <span className="absolute top-2.5 left-3 label">
                   {roman(sheet.n)}
                 </span>
@@ -42,8 +45,8 @@ export function CollectionGrid({
                   </span>
                 ) : null}
               </span>
-              <span className="grid gap-0.5">
-                <span className="text-lead leading-tight fine:group-hover:text-accent">
+              <span className="grid min-w-0 gap-0.5 [overflow-wrap:anywhere]">
+                <span className="text-lead leading-tight print:text-sm fine:group-hover:text-accent">
                   {sheet.name}
                 </span>
                 <span className="binomial text-sm text-soft">
