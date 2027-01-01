@@ -337,6 +337,34 @@ describe("the poster", () => {
     expect(gardenModel(sample, "wide", "stone").frame).toBe(FRAMES.wide);
   });
 
+  it("sends nothing far off the plate, however low the eye", () => {
+    for (const shape of ["wide", "tall"] satisfies Shape[]) {
+      for (let focus = 0; focus < sample.length; focus++) {
+        const drawing = drawGarden(
+          gardenModel(sample, shape, "stone", focus),
+          focus
+        );
+        const paths = [
+          ...drawing.rows.map((r) => r.d),
+          ...drawing.rings.map((r) => r.d),
+          ...drawing.stones.flatMap((s) => [
+            s.outline,
+            s.foot,
+            s.cast,
+            ...s.lit,
+          ]),
+        ].join("");
+        const pts = [...paths.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)];
+        expect(pts.length).toBeGreaterThan(0);
+        for (const [, x, y] of pts) {
+          expect(Math.abs(Number(x) - 500)).toBeLessThanOrEqual(549);
+          expect(Number(y)).toBeGreaterThanOrEqual(-49);
+          expect(Number(y)).toBeLessThanOrEqual(drawing.height + 49);
+        }
+      }
+    }
+  });
+
   it("looks down from above on a bed raked in waves", () => {
     const model = gardenModel(sample.slice(0, 3), "tall", "above");
     expect(model.pattern).toBe("waves");

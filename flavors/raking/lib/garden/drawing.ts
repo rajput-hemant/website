@@ -1,3 +1,4 @@
+import { clipLine, clipPolygon, windowOf, type Window } from "./clip";
 import {
   COLLAR,
   ellipseDistance,
@@ -84,6 +85,29 @@ function pathOf(points: readonly Pt[], close = false): string {
     d += `${i === 0 ? "M" : "L"}${r1(x)} ${r1(y)}`;
   });
   return close ? `${d}Z` : d;
+}
+
+/** A filled outline, cut to the window first when there is one. */
+function shapeOf(points: readonly Pt[], win: Window | null): string {
+  const kept = win ? clipPolygon(points, win) : points;
+  return kept.length >= 3 ? pathOf(kept, true) : "";
+}
+
+/**
+ * A line, cut to the window first when there is one: a closed line that
+ * crosses the edge comes back open, as the runs of it that show.
+ */
+function lineOf(
+  points: readonly Pt[],
+  closed: boolean,
+  win: Window | null
+): string {
+  if (!win) return pathOf(points, closed);
+  const first = points[0];
+  const runs = clipLine(closed && first ? [...points, first] : points, win);
+  const whole = runs.length === 1 && runs[0]?.length === points.length + 1;
+  if (closed && whole) return pathOf(points, true);
+  return runs.map((run) => pathOf(run)).join("");
 }
 
 /** Ramer-Douglas-Peucker, in place of thousands of marching-square steps. */
@@ -383,7 +407,8 @@ function rings(
   model: GardenModel,
   width: number,
   height: number,
-  count: number
+  count: number,
+  win: Window | null
 ): Stroke[] {
   const { frame, stones } = model;
   if (stones.length === 0) return [];
@@ -528,8 +553,10 @@ function rings(
         pts.push([s.x * width, s.y * height]);
       }
       const closed = (links.get(current) ?? []).includes(start);
+      const d = lineOf(simplify(pts, 0.35), closed, win);
+      if (!d) continue;
       out.push({
-        d: pathOf(simplify(pts, 0.35), closed),
+        d,
         opacity: Math.round(fogOf(frame, depth / chain.length) * 100) / 100,
       });
     }
@@ -549,7 +576,8 @@ function stoneShape(
   frame: Frame,
   width: number,
   height: number,
-  light: Vec3 = POSTER_LIGHT
+  light: Vec3 = POSTER_LIGHT,
+  win: Window | null = null
 ): Silhouette {
   const p: [number, number, number] = [0, 0, 0];
   const grid: Vec3[] = [];
@@ -621,7 +649,8 @@ function stoneShape(
   for (const level of [0.38, 0.55, 0.7, 0.84, 0.94]) {
     const cut = brightest * level;
     const keep = shade.filter((s) => s.b >= cut).map((s) => s.pt);
-    if (keep.length >= 3) lit.push(pathOf(hull(keep), true));
+    const d = keep.length >= 3 ? shapeOf(hull(keep), win) : "";
+    if (d) lit.push(d);
   }
 
   // The cast shadow: every point of the stone carried down the light's
@@ -644,9 +673,9 @@ function stoneShape(
   return {
     index: stone.index,
     hull: outline,
-    outline: pathOf(outline, true),
-    foot: pathOf(foot, true),
-    cast: pathOf(hull(castPts), true),
+    outline: shapeOf(outline, win),
+    foot: shapeOf(foot, win),
+    cast: shapeOf(hull(castPts), win),
     lit,
   };
 }
@@ -885,11 +914,17 @@ function horizonOf(frame: Frame): number {
 /** Drawing units per screen pixel, by plate shape, as the plates are usually shown. */
 const PX: Record<"wide" | "tall", number> = { wide: 0.8, tall: 2.4 };
 
-/** The plate drawn from the model: the poster, the print and the picker's card. */
+/**
+ * The plate drawn from the model: the poster, the print and the picker's
+ * card. Everything is cut to the plate's picture (and a margin), as a low
+ * eye projects the rings and stones beside it far off the plate; a drawing
+ * shown turned (the stone plan) passes `clip: false` to keep it whole.
+ */
 export function drawGarden(
   model: GardenModel,
   focus = -1,
-  px?: number
+  px?: number,
+  clip = true
 ): Drawing {
   const { frame, stones } = model;
   const pattern = model.pattern ?? "rows";
@@ -897,8 +932,9 @@ export function drawGarden(
   const band = COLLAR + ringCount * PITCH;
   const width = DRAWING_WIDTH;
   const height = Math.round(DRAWING_WIDTH / frame.aspect);
+  const win = clip ? windowOf(width, height) : null;
   const silhouettes = stones.map((s) =>
-    stoneShape(s, frame, width, height, model.light)
+    stoneShape(s, frame, width, height, model.light, win)
   );
   // Far stones first, so nearer ones overlap them.
   const byDepth = stones
@@ -913,9 +949,10 @@ export function drawGarden(
       pattern === "rows" && frame === FRAMES[frame.shape]
         ? rows(model, width, height, band)
         : patternRows(model, width, height, band, pattern),
-    rings: rings(model, width, height, ringCount),
+    rings: rings(model, width, height, ringCount, win),
+    // A stone wholly off the picture, shadow and all, is not drawn.
     stones: byDepth.flatMap(({ shape }) =>
-      shape
+      shape && (shape.outline || shape.cast || shape.foot)
         ? [
             {
               index: shape.index,

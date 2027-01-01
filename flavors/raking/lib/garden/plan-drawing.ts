@@ -40,7 +40,9 @@ export function planDrawing(
       light: planLight(AFTERNOON, turn, [0, 0, 0]),
     },
     -1,
-    PLAN_PX
+    PLAN_PX,
+    // Shown turned while the next turn is drawn, so kept whole.
+    false
   );
   return {
     turn,
