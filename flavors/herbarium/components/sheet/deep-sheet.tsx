@@ -3,7 +3,7 @@
 import * as React from "react";
 import { LazySceneLoader } from "@/flavors/herbarium/components/scene/lazy-scene-loader";
 import { Barcode } from "@/flavors/herbarium/components/specimen/barcode";
-import { Plate } from "@/flavors/herbarium/components/specimen/plate";
+import { LazyPlate } from "@/flavors/herbarium/components/specimen/lazy-drawn";
 import {
   authority,
   epithetMeaning,
@@ -19,7 +19,6 @@ import {
   setLens,
   setMarkBlade,
 } from "@/flavors/herbarium/lib/specimen/lens";
-import { plateOfBoard } from "@/flavors/herbarium/lib/specimen/plate";
 import { sow } from "@/flavors/herbarium/lib/specimen/sow";
 import { cn, cssVars } from "@/flavors/herbarium/lib/utils";
 
@@ -73,7 +72,10 @@ export function DeepSheet({
   const { name: collector, initials } = useSiteIdentity();
   const motion = useMotionOn();
   const live = useSceneStore((s) => s.live);
-  const drawing = plateOfBoard(sheet.board);
+  // Bumped when the plate is in (it hydrates once the grower has loaded,
+  // or draws then after a client-side visit), so the leaf mark finds it.
+  const [drawn, setDrawn] = React.useState(0);
+  const onDrawn = React.useCallback(() => setDrawn((n) => n + 1), []);
   const words = phenologyWords[sheet.phenology];
   const id = React.useId();
   const mountRef = React.useRef<HTMLDivElement | null>(null);
@@ -288,7 +290,7 @@ export function DeepSheet({
       off();
       setMarkBlade(-1);
     };
-  }, [sheet.board]);
+  }, [sheet.board, drawn]);
 
   // The first Ctrl or Cmd and wheel (or trackpad pinch) from the whole sheet
   // aims at the marked leaf as the + button does: as the lens comes in to
@@ -388,7 +390,7 @@ export function DeepSheet({
           aria-hidden
           className="deep-sheet__plate"
         >
-          {drawing ? <Plate drawing={drawing} /> : null}
+          <LazyPlate board={sheet.board} onReady={onDrawn} />
         </div>
         {motion ? <LazySceneLoader route="project" /> : null}
         <div ref={pinsRef} className="deep-sheet__pins">

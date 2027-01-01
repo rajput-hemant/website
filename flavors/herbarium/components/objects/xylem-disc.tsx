@@ -1,4 +1,5 @@
 import { monthLabel } from "@/flavors/herbarium/lib/tray";
+import { cssVars } from "@/flavors/herbarium/lib/utils";
 import {
   ringPath,
   ringPoint,
@@ -14,8 +15,12 @@ import { XylemTurn, type WedgeFacts } from "./xylem-turn";
 
 const R = 100;
 const f = (n: number) => Math.round(n * 100) / 100;
-/** The slab's thickness (0.2 of the wood's radius) seen past its 14 degree lean. */
-const EDGE_DROP = f(0.2 * R * Math.tan((14 * Math.PI) / 180));
+/**
+ * The slab's sawn edge is drawn as its bark round at this many depths
+ * through its thickness, back to its underside, so together they make the
+ * side of the slab as the lit slice's camera sees it (styles.css).
+ */
+const EDGE_STEPS = [0.25, 0.5, 0.75, 1];
 
 /**
  * The xylarium disc: the field record cut across like a stem (`lib/xylem.ts`),
@@ -64,16 +69,21 @@ export function XylemDisc({
       board={sliceBoard(stations, now)}
       wood={
         <>
-          {/* The slab's sawn edge, showing below the face as it lies back
-              (its thickness by the tangent of the lean): it does not turn. */}
-          <svg
-            aria-hidden
-            focusable="false"
-            viewBox="-134 -134 268 268"
-            className="xylem__edge"
-          >
-            <circle cy={EDGE_DROP} r={R * 1.035} />
-          </svg>
+          {/* The slab's sawn edge: its bark round set back through the
+              slab's thickness, in the same 3D as the lit slice, so it shows
+              below the face as the lean shows it. It does not turn. */}
+          <div aria-hidden className="xylem__edge">
+            {EDGE_STEPS.map((depth) => (
+              <svg
+                key={depth}
+                focusable="false"
+                viewBox="-134 -134 268 268"
+                style={cssVars({ "--depth": String(depth) })}
+              >
+                <circle r={R * 1.035} />
+              </svg>
+            ))}
+          </div>
           <svg
             aria-hidden
             focusable="false"

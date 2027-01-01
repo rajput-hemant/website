@@ -3204,7 +3204,7 @@
   }
 
   .xylem__wood,
-  .xylem__edge,
+  .xylem__edge svg,
   .xylem__marks,
   .xylem__scale {
     width: 100%;
@@ -3213,14 +3213,38 @@
   }
 
   .xylem__wood,
-  .xylem__edge {
+  .xylem__edge,
+  .xylem__edge svg {
     position: absolute;
     inset: 0;
   }
 
-  /* The sawn slab's edge, below the face as the lean shows it: bark. */
+  /*
+   * The sawn slab's side, as the lit slice draws it (scene/slice.ts, the
+   * side shader): the bark round set back through the slab's 0.2 of the
+   * radius (7.46cqw) in the poster's own 3D, so its band is as thick as the
+   * lit slab's at every point of the rim; and in the side's tone, the bark
+   * in shade (the lamp is above, the side faces down), the same in both
+   * themes as the lit side is.
+   */
+  .xylem__poster,
+  .xylem__edge {
+    transform-style: preserve-3d;
+  }
+
+  .xylem__edge svg {
+    transform: translateZ(calc(var(--depth, 1) * -7.46cqw));
+  }
+
   .xylem__edge circle {
-    fill: color-mix(in srgb, var(--color-dried) 38%, var(--color-ink));
+    fill: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--color-dried) 55%, var(--color-ink)) 72%,
+      #000
+    );
+  }
+
+  .xylem__edge svg:last-child {
     filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.2));
   }
 

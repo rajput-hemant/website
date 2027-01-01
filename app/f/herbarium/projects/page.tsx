@@ -11,6 +11,7 @@ import {
   roman,
 } from "@/flavors/herbarium/lib/herbarium";
 import { keyOf } from "@/flavors/herbarium/lib/key-data";
+import { encodeBed } from "@/flavors/herbarium/lib/specimen/bed-layout";
 import { phenologyOf } from "@/flavors/herbarium/lib/specimen/grow";
 import { plateOfBoard } from "@/flavors/herbarium/lib/specimen/plate";
 import { cssVars } from "@/flavors/herbarium/lib/utils";
@@ -35,6 +36,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default async function ProjectsPage() {
   const { entries, sheets, flora } = await loadCollection();
   const couplets = keyOf(entries);
+  const bed = sheets.map((s) => ({ slug: s.slug, board: s.board }));
   const years = sheets.flatMap((s) => (s.year === null ? [] : [s.year]));
   const range =
     years.length > 0 ? `${Math.min(...years)} to ${Math.max(...years)}` : "";
@@ -73,7 +75,8 @@ export default async function ProjectsPage() {
           </div>
 
           <BedStage
-            plants={sheets.map((s) => ({ slug: s.slug, board: s.board }))}
+            plants={bed}
+            board={encodeBed(bed)}
             className="order-first lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1"
           />
 

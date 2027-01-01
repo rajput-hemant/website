@@ -327,17 +327,22 @@ test.describe("herbarium: the key, the sheet and the cabinet", () => {
     page,
   }) => {
     await page.addInitScript(() => {
-      const w = window as Window & { __raf?: number };
-      w.__raf = 0;
+      // A frame count on the window, kept without widening its type.
+      let frames = 0;
+      Reflect.set(window, "__raf", frames);
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (cb) =>
         raf((t) => {
-          w.__raf = (w.__raf ?? 0) + 1;
+          frames += 1;
+          Reflect.set(window, "__raf", frames);
           cb(t);
         });
     });
     const count = () =>
-      page.evaluate(() => (window as Window & { __raf?: number }).__raf ?? 0);
+      page.evaluate(() => {
+        const frames: unknown = Reflect.get(window, "__raf");
+        return typeof frames === "number" ? frames : 0;
+      });
     await gotoSettled(page, "/now");
     await page.getByRole("slider", { name: "Turn the season back" }).focus();
     await page.keyboard.press("Home");
@@ -775,10 +780,13 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
     );
     expect(tilt[0]).toMatch(/^matrix3d/);
     expect(new Set(tilt).size).toBe(1);
-    // The slab's edge is the face's round dropped below it (the face turns,
-    // so its own box is a turned square's; the edge's frame does not turn).
+    // The slab's edge is the face's round set back through its thickness,
+    // so its underside shows below it (the face turns, so its own box is a
+    // turned square's; the edge's frame does not turn).
     const frame = await page.locator(".xylem__edge").boundingBox();
-    const edge = await page.locator(".xylem__edge circle").boundingBox();
+    const edge = await page
+      .locator(".xylem__edge svg:last-child circle")
+      .boundingBox();
     if (!frame || !edge) throw new Error("no box");
     const drop = edge.y + edge.height / 2 - (frame.y + frame.height / 2);
     expect(drop).toBeGreaterThan(3);
@@ -1223,5 +1231,66 @@ test.describe("herbarium: the xylarium disc and the card index", () => {
       await page.emulateMedia({ media: "print" });
       await expect(page.locator(object)).toBeHidden();
     }
+  });
+});
+
+test.describe("herbarium: the plates come drawn, the grower apart", () => {
+  test.beforeEach(({}, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "herbarium",
+      "runs on the herbarium projects"
+    );
+  });
+
+  test("each page's plates are in its HTML in place, not streamed after it", async ({
+    page,
+  }) => {
+    const pages: { path: string; slot: string }[] = [
+      { path: "/", slot: "data-scene-poster" },
+      { path: "/projects", slot: "bed-stage__poster" },
+      { path: "/projects/infinitunes", slot: "deep-sheet__plate" },
+    ];
+    for (const { path, slot } of pages) {
+      const html = await (await page.request.get(path)).text();
+      // A boundary still pending when the page was written (`<!--$?-->`)
+      // would leave the plate to a script at the foot of the page.
+      expect(html, path).not.toContain("<!--$?-->");
+      const at = html.indexOf(slot);
+      expect(at, path).toBeGreaterThan(0);
+      expect(html.slice(at, at + 4000), path).toMatch(/<path d="M-?\d/);
+    }
+  });
+
+  test("a sheet the key determines after load still draws its plate", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    const plates = page.locator("svg.plate");
+    const before = await plates.count();
+    for (let i = 0; i < projects.length; i++) {
+      const lead = page.locator(".key-lead").first();
+      if ((await lead.count()) === 0) break;
+      await lead.click();
+    }
+    await expect(page.getByText("Determined")).toBeVisible();
+    // The determined sheet's own plate, drawn here once the grower is in.
+    await expect(plates).toHaveCount(before + 1);
+    await expect(plates.last().locator("path").first()).toBeAttached();
+  });
+
+  test("the slab's drawn edge stands back through its thickness, as the lit one", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/work");
+    const steps = page.locator(".xylem__edge svg");
+    await expect(steps).toHaveCount(4);
+    const deepest = await steps
+      .last()
+      .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m43);
+    const width = await page
+      .locator(".xylem__host")
+      .evaluate((el) => el.getBoundingClientRect().width);
+    // 0.2 of the wood's radius (7.46cqw), as the lit slab's thickness.
+    expect(deepest).toBeCloseTo(-0.0746 * width, 0);
   });
 });

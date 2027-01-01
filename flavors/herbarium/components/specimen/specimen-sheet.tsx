@@ -10,10 +10,6 @@ import {
   seasons,
   type SheetData,
 } from "@/flavors/herbarium/lib/herbarium";
-import {
-  plateOfBoard,
-  type PlateDrawing,
-} from "@/flavors/herbarium/lib/specimen/plate";
 import { sow } from "@/flavors/herbarium/lib/specimen/sow";
 import { cn } from "@/flavors/herbarium/lib/utils";
 
@@ -22,7 +18,7 @@ import { useSiteIdentity } from "@/components/semantic/identity/site-identity";
 import { useMotionOn } from "@/components/semantic/use-root-data";
 
 import { Barcode } from "./barcode";
-import { Plate } from "./plate";
+import { LazyPlate, LazyScale } from "./lazy-drawn";
 
 /**
  * A mounted herbarium sheet: the plant in the middle, the label card in the
@@ -30,6 +26,8 @@ import { Plate } from "./plate";
  * barcode. The plant is the static plate until the live scene takes over
  * the same box (the scene frames itself to the plate's own viewBox, so the
  * handoff does not move a line). Without motion the scene never loads.
+ * The plate and the scale bar are drawn into the page by the server and
+ * hydrate once the grower has loaded apart from the page (`lazy-drawn`).
  */
 export function SpecimenSheet({
   sheet,
@@ -52,7 +50,6 @@ export function SpecimenSheet({
   const { name: collector, initials } = useSiteIdentity();
   const motion = useMotionOn();
   const live = useSceneStore((s) => s.live);
-  const drawing = plateOfBoard(sheet.board);
   const words = phenologyWords[sheet.phenology];
   const id = React.useId();
 
@@ -93,7 +90,7 @@ export function SpecimenSheet({
           aria-hidden
           className="absolute inset-0 transition-opacity duration-(--duration-ui)"
         >
-          {drawing ? <Plate drawing={drawing} /> : null}
+          <LazyPlate board={sheet.board} />
         </div>
         {motion && scene ? <LazySceneLoader route={route} /> : null}
         {motion && scene && live ? (
@@ -108,14 +105,7 @@ export function SpecimenSheet({
       </div>
 
       <p aria-hidden className="mt-2 flex items-center gap-3 label">
-        {drawing ? (
-          <span
-            className="relative h-1.5 shrink-0 border-x border-b border-ink"
-            style={{ width: scaleWidth(drawing, compact ? 6 / 5 : 5 / 4) }}
-          >
-            <span className="absolute bottom-0 left-1/2 h-1 w-px bg-ink" />
-          </span>
-        ) : null}
+        <LazyScale board={sheet.board} compact={compact} />
         Scale: one season
       </p>
 
@@ -187,16 +177,4 @@ export function SpecimenSheet({
       </figcaption>
     </figure>
   );
-}
-
-/**
- * One season at the plant's own scale, as a CSS width. The slot is the
- * sheet's full content width (100cqw) and `ratio` times as tall, and the
- * plate meets it like SVG's `xMidYMid meet`, so its scale is the smaller of
- * the two fits.
- */
-function scaleWidth(drawing: PlateDrawing, ratio: number): string {
-  const [, , w = 1, h = 1] = drawing.viewBox.split(" ").map(Number);
-  const share = Math.min(drawing.season / w, (ratio * drawing.season) / h);
-  return `${(share * 100).toFixed(2)}cqw`;
 }
