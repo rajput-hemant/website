@@ -85,8 +85,11 @@ export function ExperimentStage({
           </p>
         ) : null}
       </div>
-      {hint && show ? (
-        <figcaption className="mt-3 label">{hint}</figcaption>
+      {/* Its line is held before the scene mounts, so nothing below moves. */}
+      {hint ? (
+        <figcaption className={cn("mt-3 label", !show && "invisible")}>
+          {hint}
+        </figcaption>
       ) : null}
     </figure>
   );

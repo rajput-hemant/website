@@ -1,4 +1,5 @@
 import type { Drawing } from "@/flavors/raking/lib/garden/drawing";
+import { stonesBox } from "@/flavors/raking/lib/garden/stones-box";
 import { cn } from "@/flavors/raking/lib/utils";
 
 /**
@@ -155,13 +156,8 @@ export function PlateDrawing({
       ))}
       {grain ? (
         <g clipPath={`url(#${id}-rock)`} className="rl-stone-weather">
-          <rect
-            x="0"
-            y="0"
-            width={width}
-            height={height}
-            filter={`url(#${id}-grain)`}
-          />
+          {/* Only the stones' own box, so the noise is not worked out plate-wide. */}
+          <rect {...stonesBox(drawing.stones)} filter={`url(#${id}-grain)`} />
         </g>
       ) : null}
     </svg>

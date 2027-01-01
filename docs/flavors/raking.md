@@ -99,6 +99,8 @@ The shared engine (`lib/sound/voices.ts` in this edition): `tap`, `pluck`, `lamp
 
 ## Budgets
 
+The project page's pictures are plain `<img>`s with the CDN's own widths (`lib/cdn-image.ts`), which keeps `next/image`'s runtime off the route. The drawn plan's weathering filter covers the stones' own box (`lib/garden/stones-box.ts`), not the whole plate. A study's hint line is held before its scene mounts, so the sill under it does not move.
+
 Measured with `next build` and `bun run budget` (fallback content):
 
 | Route                  | Initial JS (gz) | Ceiling |
@@ -108,9 +110,9 @@ Measured with `next build` and `bun run budget` (fallback content):
 | `/work` (water clock)  |        165.9 KB |  180 KB |
 | `/about` (post)        |        163.7 KB |  180 KB |
 | `/now` (incense clock) |        164.2 KB |  180 KB |
-| `/resume` (stone plan) |        170.5 KB |  180 KB |
-| `/projects`            |        165.3 KB |  180 KB |
-| `/projects/<slug>`     |        171.2 KB |  180 KB |
+| `/resume` (stone plan) |        170.6 KB |  180 KB |
+| `/projects`            |        165.6 KB |  180 KB |
+| `/projects/<slug>`     |        166.1 KB |  180 KB |
 | `/owner`               |        163.6 KB |  180 KB |
 | `/ask`                 |        174.5 KB |  240 KB |
 | `/lab/signature-field` |        162.0 KB |  170 KB |
