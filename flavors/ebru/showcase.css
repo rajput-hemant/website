@@ -37,6 +37,21 @@
       0 calc(100% - 1.45rem) / 100% 1px no-repeat;
   }
 
+  /*
+   * A phone under 416 px: the pots stand closer, so all eight
+   * fit the screen and no word is cut at its edge.
+   */
+  @media (width < 26rem) {
+    .eb-rack {
+      gap: 1px;
+    }
+
+    .eb-rack .eb-pot-link {
+      min-width: 2.5rem;
+      padding-inline: 0;
+    }
+  }
+
   @media (width >= 40rem) {
     .eb-rack {
       justify-content: flex-start;
@@ -2081,7 +2096,7 @@
     text-underline-offset: 0.3em;
   }
 
-  .eb-rest:not([data-rest-live]) .eb-rest-tool {
+  .eb-rest[data-rest-kept] .eb-rest-tool {
     cursor: default;
   }
 
@@ -2103,6 +2118,25 @@
     .eb-rest-name,
   .eb-rest[data-rest-kept] .eb-rest-name {
     visibility: hidden;
+  }
+
+  /* What the rest says, chosen by the same marks. */
+  .eb-rest-says-kept {
+    display: none;
+  }
+
+  :root:is(:not([data-motion="on"]), [data-eb-still], [data-scene="off"])
+    .eb-rest:not([data-rest-live])
+    .eb-rest-says-live,
+  .eb-rest[data-rest-kept] .eb-rest-says-live {
+    display: none;
+  }
+
+  :root:is(:not([data-motion="on"]), [data-eb-still], [data-scene="off"])
+    .eb-rest:not([data-rest-live])
+    .eb-rest-says-kept,
+  .eb-rest[data-rest-kept] .eb-rest-says-kept {
+    display: inline;
   }
 
   /*
@@ -2236,11 +2270,22 @@
   }
 
   /*
-   * A phone: the title leaf set close, and the three ways on (the same
-   * three as the pots above it) left to the pots, so the rest under the
-   * bath shows in the first screen.
+   * Every phone, upright or on its side, and a short laptop window: the
+   * three ways on (the same three as the pots above them, in reach of the
+   * thumb or the pointer) are left to the pots, so the rest under the bath
+   * shows in the first screen.
    */
-  @media (width < 64rem) and (height < 56rem) {
+  @media (width < 48rem), (height < 40rem) {
+    .eb-home-go {
+      display: none;
+    }
+  }
+
+  /*
+   * Under the wide layout on any phone's height (the tallest are about
+   * 930 px), the title leaf set close; closer still on a short one.
+   */
+  @media (width < 64rem) and (height < 60rem) {
     .eb-home-head {
       row-gap: 1rem;
       padding-top: 1rem;
@@ -2250,19 +2295,33 @@
     .eb-home-head .eb-name {
       margin-top: 0.75rem;
     }
+  }
 
-    .eb-home-go {
-      display: none;
+  @media (width < 64rem) and (height < 42rem) {
+    .eb-home-head {
+      row-gap: 0.5rem;
+      padding-top: 0.75rem;
+      padding-bottom: 0.75rem;
+    }
+
+    .eb-home-head .eb-name {
+      margin-top: 0.25rem;
     }
   }
 
   /*
    * A phone holds the bath upright (4:5): on one wider for its height the
-   * figure stops short of the full width, so the rest still shows under it.
+   * bath stops short of the full width, so the rest still shows under it.
+   * The rest itself keeps the page's width (up to its own 30rem), so the
+   * tools' names never crowd on a short phone's narrower bath.
    */
   @media (width < 48rem) {
-    .eb-bath-tools {
-      max-inline-size: max(16rem, calc((100svh - 26rem) * 0.8));
+    .eb-bath-tools > .eb-stage {
+      max-inline-size: max(13rem, calc((100svh - 24rem) * 0.8));
+      margin-inline: auto;
+    }
+
+    .eb-bath-tools > .eb-rest {
       margin-inline: auto;
     }
   }
@@ -2275,10 +2334,21 @@
   @media (width >= 64rem) {
     .eb-bath-tools {
       display: grid;
+      /*
+       * Never narrower than 40rem while the window is tall enough to hold
+       * it with its rail; on a shorter one (a laptop's window under its
+       * browser bars) it gives way, to 26rem at the least.
+       */
       grid-template-columns:
         minmax(
           0,
-          min(calc(100% - 20rem), max(40rem, calc((100svh - 32rem) * 2)))
+          min(
+            calc(100% - 20rem),
+            max(
+              clamp(26rem, calc((100svh - 24.5rem) * 2), 40rem),
+              calc((100svh - 32rem) * 2)
+            )
+          )
         )
         minmax(0, 1fr);
       column-gap: clamp(2rem, 4vw, 4rem);
@@ -3098,6 +3168,11 @@
 
   .eb-pb-plate {
     max-width: 7rem;
+  }
+
+  /* The leaf's heading names the sample under it: the ticket would only hide it. */
+  .eb-pb-plate .eb-ticket {
+    display: none;
   }
 
   /* Set close, so the six leaves stand on one sheet. */

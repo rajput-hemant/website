@@ -614,18 +614,28 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect(comb).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("the rest lies in the first screen, under the bath, on laptops and a phone", async ({
+  test("the rest lies in the first screen, under the bath, on laptops and phones", async ({
     page,
     isMobile,
   }) => {
-    // Wide screens down to a short laptop; the phone runs at its own size.
+    // Wide screens down to a laptop's window under its browser bars;
+    // phones from short (browser bars showing) to tall.
     const sizes = isMobile
-      ? [page.viewportSize() ?? { width: 390, height: 844 }]
+      ? [
+          page.viewportSize() ?? { width: 390, height: 844 },
+          { width: 390, height: 664 },
+          { width: 375, height: 667 },
+          { width: 360, height: 640 },
+          { width: 412, height: 915 },
+          { width: 430, height: 932 },
+        ]
       : [
           { width: 1440, height: 900 },
           { width: 1366, height: 768 },
           { width: 1280, height: 720 },
           { width: 1024, height: 768 },
+          { width: 1366, height: 657 },
+          { width: 1100, height: 620 },
         ];
     await gotoSettled(page, "/");
     for (const size of sizes) {
@@ -648,6 +658,50 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     }
   });
 
+  test("a tool picked up while the bath is made ready is in hand when it arrives", async ({
+    page,
+  }) => {
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const rest = page.locator(".eb-rest");
+    const stylus = rest.getByRole("button", { name: "Stylus", exact: true });
+    // The first press the page can hear (a press before hydration is lost
+    // on any page): never refused because the bath is not there yet.
+    await expect(async () => {
+      if ((await stylus.getAttribute("aria-pressed")) !== "true")
+        await stylus.click({ timeout: 2000 });
+      await expect(stylus).toHaveAttribute("aria-pressed", "true", {
+        timeout: 500,
+      });
+    }).toPass({ timeout: 20_000 });
+    const live = await rest
+      .and(page.locator("[data-rest-live]"))
+      .waitFor({ timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    test.skip(!live, "No live bath in this browser");
+    await expect(stylus).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".eb-stage").first()).toHaveAttribute(
+      "data-held",
+      "stylus"
+    );
+    await page.keyboard.press("Escape");
+  });
+
+  test("on a narrow phone every pot stands on the screen, none cut at its edge", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "Phones only");
+    for (const width of [390, 375, 360]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/");
+      const fit = await page
+        .locator(".eb-shelf")
+        .evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(fit).toBeLessThanOrEqual(0);
+    }
+  });
+
   test("while the live bath is made ready the tools wait drawn as tools", async ({
     page,
   }) => {
@@ -660,12 +714,32 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
       kept: el.hasAttribute("data-rest-kept"),
       opacity: getComputedStyle(el.querySelector(".eb-rest-tool") ?? el)
         .opacity,
-      says: el.textContent ?? "",
+      says: el instanceof HTMLElement ? el.innerText : "",
     }));
     if (!seen.live && !seen.kept) {
       expect(seen.opacity).toBe("1");
       expect(seen.says).not.toContain("kept still");
     }
+  });
+
+  test("with motion off the rest says it is kept still from first paint", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    const says = page.locator(".eb-rest-says");
+    await says.waitFor();
+    // Read at once, before the page is live, and again once it is.
+    const first = await says.evaluate((el) =>
+      el instanceof HTMLElement ? el.innerText : ""
+    );
+    expect(first).toContain("kept still");
+    expect(first).not.toContain("Pick up a tool");
+    await gotoSettled(page, "/");
+    await expect(says).toContainText("kept still", { useInnerText: true });
+    await expect(says).not.toContainText("Pick up a tool", {
+      useInnerText: true,
+    });
   });
 
   test("a tool picked up from the keyboard hands the focus to its use", async ({
@@ -733,7 +807,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
       keep();
     });
     await expect(rest.locator(".eb-rest-rail")).toHaveAttribute("inert", "");
-    await expect(rest).toContainText("kept still");
+    await expect(rest).toContainText("kept still", { useInnerText: true });
   });
 
   test("with motion off the tools rest as a still picture, out of the tab order", async ({
@@ -745,7 +819,7 @@ test.describe("Ebru: the tool rest, the comb rack and the pattern book", () => {
     await expect(rest.locator(".eb-rest-art")).toHaveCount(4);
     await expect(rest.locator(".eb-rest-art").first()).toBeVisible();
     await expect(rest.locator(".eb-rest-rail")).toHaveAttribute("inert", "");
-    await expect(rest).toContainText("kept still");
+    await expect(rest).toContainText("kept still", { useInnerText: true });
     // Drawn as a picture, not as tools ready to be taken.
     await expect(rest.locator(".eb-rest-tool").first()).toHaveCSS(
       "opacity",
