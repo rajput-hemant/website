@@ -15,7 +15,7 @@
  */
 @font-face {
   font-family: "Darkroom Text Fit";
-  font-weight: 100 500;
+  font-weight: 100 400;
   src:
     local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
     local("Helvetica Neue");
@@ -23,6 +23,18 @@
   descent-override: 25.08%;
   line-gap-override: 0%;
   size-adjust: 102.8%;
+}
+
+@font-face {
+  font-family: "Darkroom Text Fit";
+  font-weight: 500;
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 93.46%;
+  descent-override: 24.67%;
+  line-gap-override: 0%;
+  size-adjust: 104.49%;
 }
 
 @font-face {
