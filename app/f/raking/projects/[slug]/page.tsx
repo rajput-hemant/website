@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GardenPlate } from "@/flavors/raking/components/garden/garden-plate";
@@ -9,8 +8,10 @@ import { Handscroll } from "@/flavors/raking/components/handscroll/handscroll";
 import { PlanBand } from "@/flavors/raking/components/handscroll/plan-band";
 import { Seal } from "@/flavors/raking/components/kakejiku/seal";
 import { Page } from "@/flavors/raking/components/site/page";
+import { PlainImage } from "@/flavors/raking/components/site/plain-image";
 import { buttonClass } from "@/flavors/raking/components/ui/button";
 import { RichText } from "@/flavors/raking/components/ui/rich-text";
+import { cdnSrcSet } from "@/flavors/raking/lib/cdn-image";
 import {
   capital,
   collection,
@@ -301,17 +302,25 @@ export default async function ProjectPage({ params }: Props) {
               className="rl-hs-panel"
               style={width(panel++)}
             >
-              <Image
+              {/* A plain image with the CDN's own widths: no image runtime. */}
+              <PlainImage
                 src={plate.image.url}
+                {...cdnSrcSet(plate.image.url)}
+                sizes="(min-width: 64rem) 36rem, 100vw"
                 alt={plate.image.alt}
                 width={plate.image.width}
                 height={plate.image.height}
-                placeholder={plate.image.blurDataUrl ? "blur" : "empty"}
-                {...(plate.image.blurDataUrl !== undefined && {
-                  blurDataURL: plate.image.blurDataUrl,
-                })}
-                sizes="(min-width: 64rem) 36rem, 100vw"
+                loading="lazy"
+                decoding="async"
                 className="h-auto w-full"
+                style={
+                  plate.image.blurDataUrl
+                    ? {
+                        backgroundImage: `url(${plate.image.blurDataUrl})`,
+                        backgroundSize: "cover",
+                      }
+                    : undefined
+                }
               />
               {plate.caption ? (
                 <figcaption className="mt-3 text-sm text-soft">
