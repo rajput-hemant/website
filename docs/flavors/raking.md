@@ -105,17 +105,17 @@ Measured with `next build` and `bun run budget` (fallback content):
 
 | Route                  | Initial JS (gz) | Ceiling |
 | ---------------------- | --------------: | ------: |
-| Home                   |        163.9 KB |  180 KB |
+| Home                   |        164.1 KB |  180 KB |
 | Text pages             |  159.3 to 160.5 |  180 KB |
 | `/work` (water clock)  |        165.9 KB |  180 KB |
-| `/about` (post)        |        163.7 KB |  180 KB |
-| `/now` (incense clock) |        164.2 KB |  180 KB |
-| `/resume` (stone plan) |        170.6 KB |  180 KB |
+| `/about` (post)        |        163.9 KB |  180 KB |
+| `/now` (incense clock) |        164.5 KB |  180 KB |
+| `/resume` (stone plan) |        171.8 KB |  180 KB |
 | `/projects`            |        165.6 KB |  180 KB |
 | `/projects/<slug>`     |        166.1 KB |  180 KB |
-| `/owner`               |        163.6 KB |  180 KB |
-| `/ask`                 |        174.5 KB |  240 KB |
-| `/lab/signature-field` |        162.0 KB |  170 KB |
+| `/owner`               |        163.7 KB |  180 KB |
+| `/ask`                 |        174.7 KB |  240 KB |
+| `/lab/signature-field` |        162.2 KB |  170 KB |
 | Fonts                  |      2 preloads |       3 |
 
 ## Tests
