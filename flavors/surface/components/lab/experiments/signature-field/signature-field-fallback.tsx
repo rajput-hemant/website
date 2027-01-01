@@ -15,7 +15,7 @@ export function SignatureFieldFallback({
         className
       )}
     >
-      <span className="font-display text-[24cqw] leading-none tracking-[-0.02em] text-lcd-ink select-none">
+      <span className="poster-word text-[24cqw] leading-none tracking-[-0.02em] text-lcd-ink select-none">
         <SiteIdentityText field="shortName" />
       </span>
     </div>

@@ -104,7 +104,7 @@ export function DraftFigure({
               d={grid}
               className="fill-none stroke-rule [stroke-width:1] [vector-effect:non-scaling-stroke]"
             />
-            <g className="fill-ink-faint font-mono text-[0.56px] max-md:hidden">
+            <g className="fill-ink-faint font-mono text-[0.625px] max-md:hidden">
               {ticks.map((n) => (
                 <text key={n} x={n - 0.5} y="0.72" textAnchor="middle">
                   {n}

@@ -133,7 +133,7 @@ export async function Hero({
         </span>
         <Link
           href="/projects"
-          className="inline-flex min-h-11 items-center sm:min-h-0 fine:hover:text-ink"
+          className="inline-flex min-h-11 items-center sm:min-h-6 fine:hover:text-ink"
         >
           {projectCount} sites in the gazetteer
         </Link>

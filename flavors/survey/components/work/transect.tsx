@@ -48,87 +48,100 @@ export function Transect({
   const end = sx(eastingOf(relief, summit.end));
   const colour = summit.current ? "stroke-revision" : "stroke-contour";
 
+  const last = summit.current ? "NOW" : monthLabel(summit.end - 1);
+
+  // Under 30rem the drawing's own lettering would fall below 7px, so it
+  // drops out and the two ends are lettered under it at full size.
   return (
-    <svg
-      aria-hidden
-      data-draw
-      viewBox={`0 0 ${W} ${H}`}
-      className={cn("block h-auto w-full overflow-visible", className)}
-    >
-      <g className="stroke-rule" strokeWidth="0.6">
-        {ticks.map((m) => (
-          <line
-            key={m}
-            x1="0"
-            x2={W}
-            y1={sy(m)}
-            y2={sy(m)}
-            strokeDasharray={m % 8 ? "2 4" : undefined}
-          />
-        ))}
-      </g>
-      <path d={area} className="fill-tint-4" />
-      <path
-        d={line(own)}
-        className={cn("draw-line fill-none", colour)}
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-      <line
-        x1="0"
-        x2={W}
-        y1={BASE}
-        y2={BASE}
-        className="stroke-ink"
-        strokeWidth="0.9"
-      />
-      {[start, end].map((x, i) => (
+    <div className={cn("@container", className)}>
+      <svg
+        aria-hidden
+        data-draw
+        viewBox={`0 0 ${W} ${H}`}
+        className="block h-auto w-full overflow-visible [&_text]:@max-[30rem]:hidden"
+      >
+        <g className="stroke-rule" strokeWidth="0.6">
+          {ticks.map((m) => (
+            <line
+              key={m}
+              x1="0"
+              x2={W}
+              y1={sy(m)}
+              y2={sy(m)}
+              strokeDasharray={m % 8 ? "2 4" : undefined}
+            />
+          ))}
+        </g>
+        <path d={area} className="fill-tint-4" />
+        <path
+          d={line(own)}
+          className={cn("draw-line fill-none", colour)}
+          strokeWidth="1.6"
+          strokeLinejoin="round"
+        />
         <line
-          key={i}
-          x1={x}
-          x2={x}
+          x1="0"
+          x2={W}
           y1={BASE}
-          y2={BASE + 6}
+          y2={BASE}
           className="stroke-ink"
           strokeWidth="0.9"
         />
-      ))}
-      <circle
-        cx={sx(summit.x)}
-        cy={sy(summit.h)}
-        r="2.4"
-        className={summit.current ? "fill-revision" : "fill-ink"}
-      />
-      <text
-        x={sx(summit.x) + 7}
-        y={sy(summit.h) - 5}
-        className="fill-ink font-sans text-[11px] font-semibold tabular-nums"
-      >
-        {summit.h}
-      </text>
-      <g className="fill-ink-faint font-sans text-[10px] font-semibold tracking-[0.12em]">
-        <text x={start} y={BASE + 20} textAnchor="middle">
-          {monthLabel(summit.start)}
+        {[start, end].map((x, i) => (
+          <line
+            key={i}
+            x1={x}
+            x2={x}
+            y1={BASE}
+            y2={BASE + 6}
+            className="stroke-ink"
+            strokeWidth="0.9"
+          />
+        ))}
+        <circle
+          cx={sx(summit.x)}
+          cy={sy(summit.h)}
+          r="2.4"
+          className={summit.current ? "fill-revision" : "fill-ink"}
+        />
+        <text
+          x={sx(summit.x) + 7}
+          y={sy(summit.h) - 5}
+          className="fill-ink font-sans text-[11px] font-semibold tabular-nums print:text-[12px]"
+        >
+          {summit.h}
         </text>
-        <text x={end} y={BASE + 20} textAnchor="middle">
-          {summit.current ? "NOW" : monthLabel(summit.end - 1)}
+        <g className="fill-ink-faint font-sans text-[10px] font-semibold tracking-[0.12em] print:text-[11px]">
+          <text x={start} y={BASE + 20} textAnchor="middle">
+            {monthLabel(summit.start)}
+          </text>
+          <text x={end} y={BASE + 20} textAnchor="middle">
+            {last}
+          </text>
+        </g>
+        <text
+          x="0"
+          y="10"
+          className="fill-ink-faint font-sans text-[10px] font-semibold tracking-[0.12em] print:text-[11px]"
+        >
+          W
         </text>
-      </g>
-      <text
-        x="0"
-        y="10"
-        className="fill-ink-faint font-sans text-[10px] font-semibold tracking-[0.12em]"
+        <text
+          x={W}
+          y="10"
+          textAnchor="end"
+          className="fill-ink-faint font-sans text-[10px] font-semibold tracking-[0.12em] print:text-[11px]"
+        >
+          E
+        </text>
+      </svg>
+      <p
+        aria-hidden
+        className="mt-1 hidden justify-between text-[0.6875rem] font-semibold tracking-[0.12em] text-ink-faint @max-[30rem]:flex"
       >
-        W
-      </text>
-      <text
-        x={W}
-        y="10"
-        textAnchor="end"
-        className="fill-ink-faint font-sans text-[10px] font-semibold tracking-[0.12em]"
-      >
-        E
-      </text>
-    </svg>
+        <span>W · {monthLabel(summit.start)}</span>
+        <span>{last} · E</span>
+      </p>
+    </div>
   );
 }

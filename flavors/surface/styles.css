@@ -41,11 +41,70 @@
   --color-meter-well: #121410;
 }
 
+/*
+ * next/font's swap fallbacks are sized from local Arial or Times. Android and
+ * most Linux have neither, so these take the same job over every common name
+ * for a stand-in: size-adjust is the width ratio against the real face, ascent
+ * and descent are the real face's divided by it.
+ */
+@font-face {
+  font-family: "Surface Display Fit";
+  src:
+    local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial Bold"),
+    local("Roboto Bold"), local("Helvetica Neue Bold");
+  ascent-override: 121.21%;
+  descent-override: 24.24%;
+  line-gap-override: 0%;
+  size-adjust: 82.5%;
+}
+
+@font-face {
+  font-family: "Surface Text Fit";
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 102.88%;
+  descent-override: 20.58%;
+  line-gap-override: 0%;
+  size-adjust: 97.2%;
+}
+
+@font-face {
+  font-family: "Surface Dot Fit";
+  src:
+    local("Liberation Mono Bold"), local("Cousine Bold"),
+    local("Courier New Bold"), local("Roboto Mono Bold"),
+    local("Liberation Mono"), local("Cousine"), local("Courier New"),
+    local("Roboto Mono"), local("DejaVu Sans Mono");
+  ascent-override: 95%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+/* The poster's one word, matched by its own width so it lands in place. */
+@font-face {
+  font-family: "Surface Poster Fit";
+  src:
+    local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial Bold"),
+    local("Roboto Bold"), local("Helvetica Neue Bold");
+  ascent-override: 117.92%;
+  descent-override: 23.58%;
+  line-gap-override: 0%;
+  size-adjust: 84.8%;
+}
+
+@utility poster-word {
+  font-family: var(--font-barlow-sc), "Surface Poster Fit", sans-serif;
+}
+
 @theme {
   --font-display:
-    var(--font-barlow-sc), "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-dot: var(--font-doto), ui-monospace, monospace;
+    var(--font-barlow-sc), "Surface Display Fit", "Arial Narrow", ui-sans-serif,
+    system-ui, sans-serif;
+  --font-sans:
+    var(--font-barlow), "Surface Text Fit", ui-sans-serif, system-ui, sans-serif;
+  --font-dot: var(--font-doto), "Surface Dot Fit", ui-monospace, monospace;
 
   --text-legend: 0.6875rem;
   --text-legend--line-height: 1.2;
@@ -746,7 +805,7 @@
     bottom: 0;
     translate: 0 50%;
     font-family: var(--font-display);
-    font-size: 0.5625rem;
+    font-size: 0.625rem;
     line-height: 1;
     color: var(--color-ink-3);
     white-space: nowrap;
@@ -1428,7 +1487,7 @@
   }
 
   .chart-v .chart-pen-label {
-    font-size: 0.5625rem;
+    font-size: 0.625rem;
     letter-spacing: 0.06em;
     max-width: 100%;
     overflow: hidden;
@@ -1685,8 +1744,9 @@
   }
 
   /* Prose from the CMS. */
+  /* 64ch of Barlow, in em so the stand-in face wraps to the same width. */
   .prose-plate {
-    max-width: 64ch;
+    max-width: 36.2em;
   }
 
   .prose-plate p + p {
@@ -1854,6 +1914,13 @@
 
   [data-bench-live] [data-bench-poster] {
     visibility: visible;
+  }
+}
+
+/* The readout captions name dates and counts, so they are set at 10px. */
+@media screen {
+  .legend.text-\[0\.59375rem\] {
+    font-size: 0.625rem;
   }
 }
 

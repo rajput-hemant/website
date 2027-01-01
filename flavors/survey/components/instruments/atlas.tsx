@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { clipLettering } from "@/flavors/survey/lib/clip-lettering";
+import { onLoupe } from "@/flavors/survey/lib/loupe";
 import { SHEET } from "@/flavors/survey/lib/relief";
 import { instruments } from "@/flavors/survey/lib/scene/instruments";
 
@@ -86,6 +88,7 @@ export function Atlas({ host }: { host: HTMLElement }) {
           : { cx: left + w / 2, cy: top + h / 2, w, h };
     }
     kick();
+    clipRef.current?.();
     setScale((s) => (Math.abs(s - t.scale) > 0.01 ? t.scale : s));
   };
 
@@ -126,6 +129,35 @@ export function Atlas({ host }: { host: HTMLElement }) {
       kick();
     };
   }, [slot, overlay, poster, viewportRef, contentRef]);
+
+  // Folded to a square (a phone), the frame cuts the drawing: lettering it
+  // would cut is left off until wholly in view, as on the home strip. One
+  // pass per frame, only while the sheet, its frame or the lens moves.
+  const clipRef = React.useRef<(() => void) | null>(null);
+  React.useEffect(() => {
+    if (!slot || !overlay) return;
+    let raf = 0;
+    const clip = () => {
+      raf = 0;
+      clipLettering(slot, overlay, overlay.offsetWidth > slot.clientWidth + 1);
+    };
+    const schedule = () => {
+      raf ||= requestAnimationFrame(clip);
+    };
+    clipRef.current = schedule;
+    const observer = new ResizeObserver(schedule);
+    observer.observe(slot);
+    const offLoupe = onLoupe(schedule);
+    return () => {
+      clipRef.current = null;
+      cancelAnimationFrame(raf);
+      offLoupe();
+      observer.disconnect();
+      for (const text of overlay.querySelectorAll("text[data-cut]")) {
+        text.removeAttribute("data-cut");
+      }
+    };
+  }, [slot, overlay]);
 
   // The condition key filters the gazetteer's rows; the map follows it by
   // dimming every site whose condition is not shown (the relief sinks their

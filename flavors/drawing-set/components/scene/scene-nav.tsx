@@ -85,7 +85,7 @@ export function SceneNav({
               <span className="font-display text-[13px] leading-none font-semibold tracking-[0.09em] uppercase [font-stretch:72%] transition-colors duration-200 group-data-[on]:text-accent fine:group-hover:text-accent">
                 {d.label}
               </span>
-              <span className="hidden font-mono text-[9.5px] leading-[1.4] tracking-[0.08em] text-ink-faint uppercase tabular-nums md:block">
+              <span className="hidden font-mono text-[0.625rem] leading-[1.4] tracking-[0.08em] text-ink-faint uppercase tabular-nums md:block">
                 {meta?.[d.href] ?? `Sheet ${d.sheet}`}
               </span>
             </Link>

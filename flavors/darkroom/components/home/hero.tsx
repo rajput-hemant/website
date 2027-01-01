@@ -43,7 +43,7 @@ export function Hero({
           >
             {profile.name}
           </h1>
-          <p className="max-w-[30ch] text-[clamp(1.3125rem,1.1rem+0.6vw,1.625rem)] leading-[1.22] font-medium tracking-[-0.018em] lg:pb-2">
+          <p className="max-w-[29rem] text-[clamp(1.3125rem,1.1rem+0.6vw,1.625rem)] leading-[1.22] font-medium tracking-[-0.018em] lg:pb-2">
             {profile.headline.replace(/\.?$/, ".")}
           </p>
         </div>

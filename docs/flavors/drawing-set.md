@@ -107,3 +107,9 @@ Lettering inside generated elevations is hidden on paper and on narrow viewports
 
 - The body is a flow root (`display: flow-root`), so the shell's frame margin stays inside it. Without it the first paint (an empty, streamed body) put the body at the top and the arriving shell's margin then collapsed through it, moving the body 12px: CLS 0.008 on /work and /ask under load.
 - The scene chunk sets GSAP's `autoSleep` to 8 frames. GSAP checks whether its ticker can sleep only every `autoSleep` frames (120 by default), so after the clock left the ticker the page still ran up to two seconds of empty frames; now it stops about eight frames after the desk settles. The chunk loads only on Drawing Set pages.
+
+## Late faces and paper
+
+The Archivo stand-in has one face for the condensed titles and one for text at
+full width, plus one for the lab poster's word (`poster-word`). Paper drops the
+plan chest and the stack filter: the drawing list is the register.

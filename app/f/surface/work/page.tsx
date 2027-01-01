@@ -79,7 +79,7 @@ export default async function WorkPage() {
 
           <ol className="grid gap-4">
             {experience.map((role, i) => (
-              <li key={role.id}>
+              <li key={role.id} className="print:break-inside-avoid">
                 <RoleStrip role={role} track={i + 1} today={today} />
               </li>
             ))}

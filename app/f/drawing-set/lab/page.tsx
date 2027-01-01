@@ -93,7 +93,7 @@ export default function LabPage() {
                     <th scope="row">
                       <Link
                         href={`/lab/${experiment.slug}`}
-                        className="underline decoration-line underline-offset-4 fine:hover:text-accent"
+                        className="inline-flex min-h-6 items-center underline decoration-line underline-offset-4 fine:hover:text-accent"
                       >
                         {experiment.title}
                       </Link>

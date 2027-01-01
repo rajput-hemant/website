@@ -46,11 +46,83 @@
   --color-selvedge-ink: #cfcbc0;
 }
 
+/*
+ * next/font's swap fallbacks are sized from local Arial or Times. Android and
+ * most Linux have neither, so these take the same job over every common name
+ * for a stand-in: size-adjust is the width ratio against the real face, ascent
+ * and descent are the real face's divided by it.
+ */
+@font-face {
+  font-family: "Jacquard Display Fit";
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 84.32%;
+  descent-override: 22.91%;
+  line-gap-override: 0%;
+  size-adjust: 109.11%;
+}
+
+@font-face {
+  font-family: "Jacquard Text Fit";
+  font-weight: 100 500;
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 100.22%;
+  descent-override: 30.07%;
+  line-gap-override: 0%;
+  size-adjust: 99.78%;
+}
+
+@font-face {
+  font-family: "Jacquard Text Fit";
+  font-weight: 600 900;
+  src:
+    local("Liberation Sans Bold"), local("Arimo Bold"), local("Arial Bold"),
+    local("Roboto Bold"), local("Helvetica Neue Bold");
+  ascent-override: 105.82%;
+  descent-override: 31.75%;
+  line-gap-override: 0%;
+  size-adjust: 94.5%;
+}
+
+@font-face {
+  font-family: "Jacquard Mono Fit";
+  src:
+    local("Liberation Mono"), local("Cousine"), local("Courier New"),
+    local("Roboto Mono"), local("DejaVu Sans Mono");
+  ascent-override: 94.02%;
+  descent-override: 25.01%;
+  line-gap-override: 0%;
+  size-adjust: 99.98%;
+}
+
+/* The poster's one word, matched by its own width so it lands in place. */
+@font-face {
+  font-family: "Jacquard Poster Fit";
+  src:
+    local("Liberation Sans"), local("Arimo"), local("Arial"), local("Roboto"),
+    local("Helvetica Neue");
+  ascent-override: 87.73%;
+  descent-override: 23.84%;
+  line-gap-override: 0%;
+  size-adjust: 104.87%;
+}
+
+@utility poster-word {
+  font-family: var(--font-tenor), "Jacquard Poster Fit", sans-serif;
+}
+
 @theme {
-  --font-display: var(--font-tenor), "Gill Sans", ui-serif, serif;
+  --font-display:
+    var(--font-tenor), "Jacquard Display Fit", "Gill Sans", ui-serif, serif;
   --font-sans:
-    var(--font-hanken), ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-chivo), ui-monospace, "SFMono-Regular", monospace;
+    var(--font-hanken), "Jacquard Text Fit", ui-sans-serif, system-ui,
+    -apple-system, sans-serif;
+  --font-mono:
+    var(--font-chivo), "Jacquard Mono Fit", ui-monospace, "SFMono-Regular",
+    monospace;
 
   --text-label: 0.6875rem;
   --text-label--line-height: 1.4;

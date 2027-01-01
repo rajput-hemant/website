@@ -58,3 +58,28 @@ test.describe("drawing set title block and work print", () => {
     expect(width).toBeGreaterThan(400);
   });
 });
+
+test.describe("drawing set round 8 small fixes", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "drawing-set",
+      `runs on the drawing-set projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("the study's title link is tall enough to tap", async ({ page }) => {
+    await gotoSettled(page, "/lab");
+    const link = page.locator('tbody th a[href*="/lab/"]').first();
+    const box = await link.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+  });
+
+  test("the projects print is the drawing list, without the chest", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/projects");
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".chest")).toBeHidden();
+    await expect(page.locator("[data-project-list]")).toBeVisible();
+  });
+});

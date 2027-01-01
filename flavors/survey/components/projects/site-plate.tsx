@@ -246,7 +246,7 @@ export function SitePlate({
               y="-29"
               textAnchor="middle"
               stroke="none"
-              className="fill-ink font-sans text-[9px] font-semibold"
+              className="fill-ink font-sans text-[11px] font-semibold"
             >
               N
             </text>

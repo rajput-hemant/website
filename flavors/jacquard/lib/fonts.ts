@@ -19,6 +19,8 @@ const hanken = Hanken_Grotesk({
 const chivo = Chivo_Mono({
   subsets: ["latin"],
   display: "swap",
+  /* styles.css matches it to a monospace instead of Arial. */
+  adjustFontFallback: false,
   variable: "--font-chivo",
 });
 

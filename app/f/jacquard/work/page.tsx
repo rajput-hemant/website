@@ -72,7 +72,7 @@ export default async function WorkPage() {
                   id={role.id}
                   aria-labelledby={`${role.id}-heading`}
                   data-scene-item={`role:${role.id}`}
-                  className="grid scroll-mt-40 gap-x-10 gap-y-5 border-t border-rule py-12 md:grid-cols-[11rem_minmax(0,1fr)]"
+                  className="grid scroll-mt-40 gap-x-10 gap-y-5 border-t border-rule py-12 md:grid-cols-[11rem_minmax(0,1fr)] print:break-inside-avoid print:py-4"
                 >
                   <div className="font-mono text-[0.75rem] leading-relaxed tracking-[0.02em] text-ink-soft">
                     <p className="flex items-center gap-2.5 label">
@@ -158,7 +158,7 @@ export default async function WorkPage() {
                 {role.continuedFrom ? (
                   <p
                     className={cn(
-                      "carry grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-4 py-4 text-sm text-ink-soft md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10",
+                      "carry grid grid-cols-[3rem_minmax(0,1fr)] items-center gap-4 py-4 text-sm text-ink-soft md:grid-cols-[11rem_minmax(0,1fr)] md:gap-10 print:break-before-avoid",
                       !carried && "border-t border-rule"
                     )}
                   >
@@ -200,7 +200,7 @@ export default async function WorkPage() {
             caption="The roles woven across the months, one band per role in its thread's yarn. The role you are reading stays lit."
             className="w-full max-w-[16rem] lg:max-w-none"
           />
-          <p className="mt-6 text-sm text-ink-soft">
+          <p data-print="hide" className="mt-6 text-sm text-ink-soft">
             Skills and education are in the{" "}
             <Link href="/about" className="thread-link text-ink">
               threading draft

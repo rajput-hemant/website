@@ -356,3 +356,36 @@ test.describe("surface patch bay, stacked", () => {
     await expect(page.locator("[data-output-wires]")).toHaveCount(0);
   });
 });
+
+test.describe("surface: round 8 small fixes", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "surface",
+      `runs on the surface projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("the phone key is a control a finger can hit", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "the key is only a fold on a phone");
+    await gotoSettled(page, "/projects");
+    const key = page.locator("summary", { hasText: "Key" });
+    const box = await key.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(32);
+  });
+
+  test("the work tracks print every title in full", async ({ page }) => {
+    await page.setViewportSize({ width: 718, height: 1045 });
+    await gotoSettled(page, "/work");
+    await page.emulateMedia({ media: "print" });
+    const cut = await page
+      .locator("[data-track] .truncate")
+      .evaluateAll(
+        (all) => all.filter((el) => el.scrollWidth > el.clientWidth + 1).length
+      );
+    expect(cut).toBe(0);
+  });
+});

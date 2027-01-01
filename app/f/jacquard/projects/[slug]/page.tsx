@@ -221,7 +221,7 @@ export default async function ProjectPage({ params }: Props) {
                   aria-hidden
                   className="selvedge-label flex min-h-[5.5rem] flex-col items-center self-start rounded-[1px] bg-ink py-3 text-ground"
                 >
-                  <span className="rotate-180 font-mono text-[0.5625rem] leading-5 tracking-[0.24em] whitespace-nowrap uppercase [writing-mode:vertical-rl]">
+                  <span className="rotate-180 font-mono text-[0.625rem] leading-5 tracking-[0.24em] whitespace-nowrap uppercase [writing-mode:vertical-rl]">
                     Band {pad2(i + 1)}
                   </span>
                 </span>

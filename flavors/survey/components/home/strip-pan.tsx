@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { clipLettering } from "@/flavors/survey/lib/clip-lettering";
 import { onLoupe } from "@/flavors/survey/lib/loupe";
 
 /**
@@ -74,20 +75,8 @@ export function StripPan({
     let raf = 0;
     const clip = () => {
       raf = 0;
-      const folded = el.scrollWidth - el.clientWidth > 1;
-      const box = el.getBoundingClientRect();
-      for (const text of el.querySelectorAll<SVGTextElement>(
-        "[data-atlas-layer] text"
-      )) {
-        const r = text.getBoundingClientRect();
-        const cut =
-          folded &&
-          r.width > 0 &&
-          ((r.left < box.left && r.right > box.left) ||
-            (r.left < box.right && r.right > box.right));
-        if (cut) text.dataset.cut = "";
-        else delete text.dataset.cut;
-      }
+      const layer = el.querySelector("[data-atlas-layer]");
+      if (layer) clipLettering(el, layer, el.scrollWidth - el.clientWidth > 1);
     };
     const onScroll = () => {
       raf ||= requestAnimationFrame(clip);

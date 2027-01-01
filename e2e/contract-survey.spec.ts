@@ -303,3 +303,68 @@ test.describe("survey sheet, folded and printed", () => {
     expect(smallest).toBeGreaterThanOrEqual(8);
   });
 });
+
+test.describe("survey: round 8 small fixes", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      editionFromTestInfo(testInfo) !== "survey",
+      `runs on the survey projects (mobile: ${isMobile})`
+    );
+  });
+
+  test("a phone letters the transect's ends at full size", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "a wide column letters the drawing itself");
+    await gotoSettled(page, "/work");
+    const transect = page.locator("svg[data-draw]").first();
+    await expect(transect.locator("text").first()).toBeHidden();
+    await expect(transect.locator("xpath=following-sibling::p")).toBeVisible();
+  });
+
+  test("the home link to the gazetteer is tall enough to hit", async ({
+    page,
+  }) => {
+    await gotoSettled(page, "/");
+    const link = page.getByRole("link", { name: /sites in the gazetteer/ });
+    const box = await link.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(24);
+  });
+});
+
+test.describe("survey: the folded atlas", () => {
+  test.beforeEach(({ isMobile }, testInfo) => {
+    test.skip(
+      !isMobile || editionFromTestInfo(testInfo) !== "survey",
+      "runs on the survey phone project"
+    );
+  });
+
+  test("leaves off any name its frame would cut", async ({ page }) => {
+    await gotoSettled(page, "/projects");
+    const slot = page.locator("[data-scene-slot]").first();
+    await expect
+      .poll(
+        () =>
+          slot.evaluate((frame) => {
+            const box = frame.getBoundingClientRect();
+            const layer = frame
+              .closest("[data-atlas]")
+              ?.querySelector("[data-atlas-layer]");
+            return [...(layer?.querySelectorAll("text") ?? [])].filter(
+              (text) => {
+                const r = text.getBoundingClientRect();
+                return (
+                  getComputedStyle(text).visibility !== "hidden" &&
+                  r.left < box.right &&
+                  r.right > box.right + 1
+                );
+              }
+            ).length;
+          }),
+        { timeout: 15_000 }
+      )
+      .toBe(0);
+  });
+});
