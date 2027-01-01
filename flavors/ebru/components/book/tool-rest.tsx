@@ -132,9 +132,11 @@ function PaperArt() {
  * the rest, and over the bath a fine pointer carries it (`[data-held]` in
  * the stage), so the bath does only that tool's work (`hand.ts`). With
  * no live bath (motion off, no WebGL, a device that keeps it still) the
- * tools lie on the rest as a picture, inert; while the live bath is still
- * being made ready they are drawn as tools and wait, inert, with nothing
- * moving under them when it arrives. At the rail's end lies a
+ * tools lie on the rest as a picture, inert. While the live bath is still
+ * being made ready they are drawn as tools and already answer: a tool
+ * picked up then is in hand when the bath arrives (the bath reads the
+ * hand on each of its own events), and a use pressed then waits for the
+ * bath's first frame (`requests.ts`). At the rail's end lies a
  * fresh sheet: pressed, the sheet in the bath is pulled again from a clean
  * size. With a tool in hand, a button beside what the rest says uses it
  * once (a line, a pass of the comb, a drop), so the keyboard works the
@@ -168,9 +170,11 @@ export function ToolRest({ className }: { className?: string }) {
 
   // The page that picked a tool up puts it back when it goes.
   React.useEffect(() => () => holdTool("hand"), []);
+  // A bath kept still takes no tool; one still being made ready keeps
+  // the tool picked up while it waits.
   React.useEffect(() => {
-    if (!live) holdTool("hand");
-  }, [live]);
+    if (kept) holdTool("hand");
+  }, [kept]);
 
   React.useEffect(() => {
     if (held === "hand") return;
@@ -228,7 +232,7 @@ export function ToolRest({ className }: { className?: string }) {
       <span
         role="group"
         aria-label="Tools for the bath"
-        inert={!live}
+        inert={kept}
         className="eb-rest-rail"
       >
         {TOOLS.map(({ tool, name }) => (
@@ -264,20 +268,24 @@ export function ToolRest({ className }: { className?: string }) {
         </button>
       </span>
       <span className="eb-rest-says text-sm text-soft">
+        {/*
+         * Both sentences are always there and the page's marks choose one
+         * (showcase.css), so a bath kept still says so from first paint,
+         * not only once the page is live.
+         */}
         <span aria-live="polite">
-          {!kept ? (
-            <>
-              <span className="fine:hidden">{touch}</span>
-              <span className="hidden fine:inline">
-                {fine}
-                {held !== "hand" ? " Escape puts it back." : ""}
-              </span>
-            </>
-          ) : (
-            "The tools rest by the bath while it is kept still."
-          )}
+          <span className="eb-rest-says-live">
+            <span className="fine:hidden">{touch}</span>
+            <span className="hidden fine:inline">
+              {fine}
+              {held !== "hand" ? " Escape puts it back." : ""}
+            </span>
+          </span>
+          <span className="eb-rest-says-kept">
+            The tools rest by the bath while it is kept still.
+          </span>
         </span>
-        {live && use ? (
+        {!kept && use ? (
           <>
             {" "}
             <button
