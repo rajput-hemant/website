@@ -36,12 +36,105 @@ const paeth = (a: number, b: number, c: number) => {
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 };
 
+/** Joins a PNG's signature and chunks into one file. */
+function file(header: Uint8Array, ...chunks: Uint8Array[]): Uint8Array {
+  const parts = [
+    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk("IHDR", header),
+    ...chunks,
+    chunk("IEND", new Uint8Array(0)),
+  ];
+  const total = parts.reduce((n, p) => n + p.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
+function headerOf(width: number, height: number, depth: number, type: number) {
+  const header = new Uint8Array(13);
+  const hv = new DataView(header.buffer);
+  hv.setUint32(0, width);
+  hv.setUint32(4, height);
+  header[8] = depth;
+  header[9] = type;
+  return header;
+}
+
 /**
- * Encodes RGB bytes as an 8-bit truecolour PNG. Each row takes whichever
- * filter leaves the smallest sum of residuals (the usual heuristic), which
- * suits a marbled sheet: broad flat fields and fine veins.
+ * The same pixels as a palette PNG, when they hold 256 colours or fewer
+ * (a sheet pulled small holds a few dozen: its inks, its paper and the
+ * blends between them), packed at the fewest bits a pixel that fit: the
+ * exact image in about half the bytes. Null when there are more colours.
+ */
+export function encodeIndexed(
+  rgb: Uint8Array,
+  width: number,
+  height: number
+): Uint8Array | null {
+  const index = new Map<number, number>();
+  const pixels = new Uint8Array(width * height);
+  for (let i = 0; i < pixels.length; i++) {
+    const key =
+      ((rgb[i * 3] ?? 0) << 16) |
+      ((rgb[i * 3 + 1] ?? 0) << 8) |
+      (rgb[i * 3 + 2] ?? 0);
+    let at = index.get(key);
+    if (at === undefined) {
+      if (index.size >= 256) return null;
+      at = index.size;
+      index.set(key, at);
+    }
+    pixels[i] = at;
+  }
+  const depth =
+    index.size <= 2 ? 1 : index.size <= 4 ? 2 : index.size <= 16 ? 4 : 8;
+  const perByte = 8 / depth;
+  const stride = Math.ceil(width / perByte);
+  // Filter 0 on every row, as the format advises for a palette.
+  const raw = new Uint8Array((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    const row = y * (stride + 1) + 1;
+    for (let x = 0; x < width; x++) {
+      const shift = 8 - depth * ((x % perByte) + 1);
+      const at = row + Math.floor(x / perByte);
+      raw[at] = (raw[at] ?? 0) | ((pixels[y * width + x] ?? 0) << shift);
+    }
+  }
+  const palette = new Uint8Array(index.size * 3);
+  for (const [key, at] of index) {
+    palette[at * 3] = (key >> 16) & 0xff;
+    palette[at * 3 + 1] = (key >> 8) & 0xff;
+    palette[at * 3 + 2] = key & 0xff;
+  }
+  return file(
+    headerOf(width, height, depth, 3),
+    chunk("PLTE", palette),
+    chunk("IDAT", new Uint8Array(deflateSync(raw, { level: 9 })))
+  );
+}
+
+/**
+ * Encodes RGB bytes as a PNG: a palette PNG when the pixels allow it and
+ * it comes out smaller, else an 8-bit truecolour PNG, each row taking
+ * whichever filter leaves the smallest sum of residuals (the usual
+ * heuristic), which suits a marbled sheet: broad flat fields and fine
+ * veins. Either way the pixels are exactly the ones given.
  */
 export function encodePng(
+  rgb: Uint8Array,
+  width: number,
+  height: number
+): Uint8Array {
+  const truecolour = encodeTruecolour(rgb, width, height);
+  const indexed = encodeIndexed(rgb, width, height);
+  return indexed && indexed.length < truecolour.length ? indexed : truecolour;
+}
+
+function encodeTruecolour(
   rgb: Uint8Array,
   width: number,
   height: number
@@ -85,24 +178,8 @@ export function encodePng(
     raw[y * (stride + 1)] = bestFilter;
     raw.set(best, y * (stride + 1) + 1);
   }
-  const header = new Uint8Array(13);
-  const hv = new DataView(header.buffer);
-  hv.setUint32(0, width);
-  hv.setUint32(4, height);
-  header[8] = 8;
-  header[9] = 2;
-  const parts = [
-    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk("IHDR", header),
-    chunk("IDAT", new Uint8Array(deflateSync(raw, { level: 9 }))),
-    chunk("IEND", new Uint8Array(0)),
-  ];
-  const total = parts.reduce((n, p) => n + p.length, 0);
-  const out = new Uint8Array(total);
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
+  return file(
+    headerOf(width, height, 8, 2),
+    chunk("IDAT", new Uint8Array(deflateSync(raw, { level: 9 })))
+  );
 }

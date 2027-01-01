@@ -169,14 +169,92 @@ export function comb(
   for (const ink of dish.inks) ink.points = refine(ink.points);
 }
 
-/** An outline as an SVG path, rounded to a tenth of a unit. */
+/**
+ * How far, in dish units, a point may sit from the straight edge between
+ * its kept neighbours and still be dropped: half the tenth of a unit the
+ * path is written to, so what is drawn does not change (at most the
+ * antialiasing of a few edge pixels).
+ */
+const FLAT = 0.05;
+
+/** A number to a tenth, as short as SVG allows ("0.5" as ".5"). */
+const short = (tenths: number) =>
+  String(tenths / 10).replace(/^(-?)0\./, "$1.");
+
+/**
+ * Marks the points of an open run `from`..`to` (inclusive ends kept) that
+ * stand more than `FLAT` off the chord between kept points
+ * (Ramer-Douglas-Peucker, with a stack rather than recursion).
+ */
+function keepBent(
+  points: readonly number[],
+  keep: Uint8Array,
+  from: number,
+  to: number
+) {
+  const n = points.length / 2;
+  const stack = [from, to];
+  while (stack.length) {
+    const b = stack.pop() ?? 0;
+    const a = stack.pop() ?? 0;
+    const ax = points[(a % n) * 2] ?? 0;
+    const ay = points[(a % n) * 2 + 1] ?? 0;
+    const bx = points[(b % n) * 2] ?? 0;
+    const by = points[(b % n) * 2 + 1] ?? 0;
+    const len = Math.hypot(bx - ax, by - ay);
+    let far = FLAT;
+    let at = -1;
+    for (let i = a + 1; i < b; i++) {
+      const x = points[i * 2] ?? 0;
+      const y = points[i * 2 + 1] ?? 0;
+      const off =
+        len > 1e-9
+          ? Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / len
+          : Math.hypot(x - ax, y - ay);
+      if (off > far) {
+        far = off;
+        at = i;
+      }
+    }
+    if (at < 0) continue;
+    keep[at] = 1;
+    stack.push(a, at, at, b);
+  }
+}
+
+/**
+ * An outline as an SVG path, to a tenth of a unit: points that lie on the
+ * straight edge between their neighbours (within that tenth) are left
+ * out, and each point is written as a step from the one before, so the
+ * same shape costs about half the bytes in the page.
+ */
 export function pathOf(points: readonly number[]): string {
-  if (points.length < 6) return "";
-  const r = (v: number | undefined) => Math.round((v ?? 0) * 10) / 10;
-  let d = `M${r(points[0])} ${r(points[1])}`;
-  for (let i = 2; i < points.length; i += 2)
-    d += `L${r(points[i])} ${r(points[i + 1])}`;
-  return `${d}Z`;
+  const n = points.length / 2;
+  if (n < 3) return "";
+  const half = Math.floor(n / 2);
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[half] = 1;
+  keepBent(points, keep, 0, half);
+  keepBent(points, keep, half, n);
+  let d = "";
+  let px = 0;
+  let py = 0;
+  for (let i = 0; i < n; i++) {
+    if (!keep[i]) continue;
+    // Rounded first, then differenced, so the steps never drift.
+    const x = Math.round((points[i * 2] ?? 0) * 10);
+    const y = Math.round((points[i * 2 + 1] ?? 0) * 10);
+    if (!d) d = `M${short(x)} ${short(y)}l`;
+    else {
+      const dx = short(x - px);
+      const dy = short(y - py);
+      d += `${d.endsWith("l") || dx.startsWith("-") ? "" : " "}${dx}${dy.startsWith("-") ? "" : " "}${dy}`;
+    }
+    px = x;
+    py = y;
+  }
+  return `${d}z`;
 }
 
 /** A seeded walk over the dish, so the keyboard's drops never stack. */

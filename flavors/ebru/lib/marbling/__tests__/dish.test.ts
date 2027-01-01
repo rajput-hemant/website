@@ -66,13 +66,73 @@ describe("the test dish", () => {
     const dish = thrown(600, 400, [{ x: 300, y: 200, r: 30, hex: "#000" }]);
     const d = pathOf(dish.inks[0]?.points ?? []);
     expect(d.startsWith("M")).toBe(true);
-    expect(d.endsWith("Z")).toBe(true);
+    expect(d.endsWith("z")).toBe(true);
     for (let k = 0; k < 20; k++) {
       const [x, y] = walkAt(dish, k);
       expect(x).toBeGreaterThan(0);
       expect(x).toBeLessThan(600);
       expect(y).toBeGreaterThan(0);
       expect(y).toBeLessThan(400);
+    }
+  });
+
+  it("writes the same outline in fewer bytes: steps to a tenth, straight runs left out", () => {
+    const dish = thrown(1200, 400, [
+      { x: 300, y: 200, r: 18, hex: "#000" },
+      { x: 300, y: 200, r: 13, hex: "#fff" },
+      { x: 310, y: 190, r: 18, hex: "#000" },
+    ]);
+    comb(dish, 250, 200, 360, 200, 3, 12, 8);
+    for (const ink of dish.inks) {
+      const d = pathOf(ink.points);
+      // Back to absolute points: M x y, then relative steps.
+      const nums = (d.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+      const drawn: [number, number][] = [];
+      let x = 0;
+      let y = 0;
+      for (let i = 0; i + 1 < nums.length; i += 2) {
+        x = i === 0 ? (nums[0] ?? 0) : x + (nums[i] ?? 0);
+        y = i === 0 ? (nums[1] ?? 0) : y + (nums[i + 1] ?? 0);
+        drawn.push([x, y]);
+      }
+      // Every point drawn is one of the outline's, to a tenth.
+      const rounded = new Set<string>();
+      for (let i = 0; i < ink.points.length; i += 2)
+        rounded.add(
+          `${Math.round((ink.points[i] ?? 0) * 10)},${Math.round((ink.points[i + 1] ?? 0) * 10)}`
+        );
+      for (const [px, py] of drawn)
+        expect(
+          rounded.has(`${Math.round(px * 10)},${Math.round(py * 10)}`)
+        ).toBe(true);
+      // Every point left out lies within half a tenth (and the rounding) of the edge drawn.
+      const near = (qx: number, qy: number) =>
+        Math.min(
+          ...drawn.map(([ax, ay], k) => {
+            const [bx, by] = drawn[(k + 1) % drawn.length] ?? [ax, ay];
+            const l2 = (bx - ax) ** 2 + (by - ay) ** 2;
+            const t =
+              l2 > 0
+                ? Math.max(
+                    0,
+                    Math.min(
+                      1,
+                      ((qx - ax) * (bx - ax) + (qy - ay) * (by - ay)) / l2
+                    )
+                  )
+                : 0;
+            return Math.hypot(
+              qx - (ax + t * (bx - ax)),
+              qy - (ay + t * (by - ay))
+            );
+          })
+        );
+      for (let i = 0; i < ink.points.length; i += 2)
+        expect(near(ink.points[i] ?? 0, ink.points[i + 1] ?? 0)).toBeLessThan(
+          0.2
+        );
+      // And it is far shorter than writing every point absolutely.
+      expect(d.length).toBeLessThan((ink.points.length / 2) * 8);
     }
   });
 });
