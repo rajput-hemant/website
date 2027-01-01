@@ -38,6 +38,7 @@ import {
   planFrame,
   planLight,
   planReach,
+  planRowStrength,
   planSources,
   planStones,
 } from "@/flavors/raking/lib/garden/plan";
@@ -597,5 +598,35 @@ describe("the stone plan in the garden", () => {
     expect(planDrawing(sources, 180).drawing.stones[0]?.outline).not.toBe(
       planDrawing(sources, 0).drawing.stones[0]?.outline
     );
+  });
+
+  it("draws the plan under the hour's light, as the live plan is lit", () => {
+    const sources = planSources([
+      { id: "tooling", items: ["a", "b", "c", "d", "e", "f", "g"] },
+    ]);
+    const cast = (hour: number, dark = false) =>
+      planDrawing(sources, 0, { hour, dark }).drawing.stones[0]?.cast ?? "";
+    const reach = (d: string) => {
+      const xs = [...d.matchAll(/[ML](-?[\d.]+) /g)].map((m) => Number(m[1]));
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    // Long at five, short at noon; the poster's afternoon by default.
+    expect(reach(cast(17))).toBeGreaterThan(reach(cast(12)) * 1.3);
+    expect(cast(15.5)).toBe(planDrawing(sources, 0).drawing.stones[0]?.cast);
+    expect(cast(21, true)).not.toBe(cast(21));
+    expect(planDrawing(sources, 0, { hour: 7, dark: false }).lit).toBe("sun@7");
+    expect(planDrawing(sources, 0).lit).toBe("sun@15.5");
+  });
+
+  it("reads the drawn rows as strongly as the live ones at each hour", () => {
+    const noon = planRowStrength(12, false);
+    expect(noon).toBeLessThan(planRowStrength(9.5, false));
+    expect(planRowStrength(9.5, false)).toBeLessThan(
+      planRowStrength(17, false)
+    );
+    expect(noon).toBeGreaterThan(0.4);
+    expect(planRowStrength(17, false)).toBeLessThanOrEqual(0.8);
+    // By moonlight the drawing's own strokes are paler: raised above 1.
+    expect(planRowStrength(21, true)).toBeGreaterThan(1.2);
   });
 });

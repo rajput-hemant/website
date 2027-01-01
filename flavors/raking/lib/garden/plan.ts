@@ -12,6 +12,7 @@ import { BAND } from "./field";
 import { makeFrame, type Frame, type Vec3 } from "./frame";
 import { hashString } from "./hash";
 import type { Placed } from "./layout";
+import { lightAt } from "./light";
 import type { StoneForm, StoneSource } from "./stones";
 
 /** The drawn sheet's side (100 units) on the gravel, metres. */
@@ -158,4 +159,24 @@ export function planSources(
     stack: g.items.length,
     featured: false,
   }));
+}
+
+/** The key a drawn plan's light goes by: its hour and whether it is night. */
+export const planLightKey = ({ hour, dark }: { hour: number; dark: boolean }) =>
+  `${dark ? "moon" : "sun"}@${hour}`;
+
+/**
+ * How strongly the drawn plan's rows should read under an hour's light, as
+ * a share of the drawing's own stroke: the live gravel's rows stand out
+ * most when the light is low and across them, and fade toward noon. Fitted
+ * to the live plan's row contrast (light low: about 0.73; noon: about 0.49;
+ * by moonlight, when the drawing's own strokes are paler, above 1).
+ */
+export function planRowStrength(hour: number, dark: boolean): number {
+  const light = lightAt(hour, dark);
+  const across = Math.abs(light.dir[2]);
+  const strength = dark
+    ? (1.6 + 5 * across) / 3.05
+    : (2.1 + 3.5 * Math.cos((light.elevation * Math.PI) / 180)) / 7.45;
+  return Math.round(strength * 100) / 100;
 }

@@ -3710,52 +3710,79 @@
    * moonlight, not bright lines).
    */
   .rl-plan-still .rl-stone {
-    fill: light-dark(#262420, #101214);
+    fill: light-dark(#262420, #0c0e10);
   }
 
+  /* By moonlight only a rim of each stone catches the light, as live. */
   .rl-plan-still .rl-stone-lit {
     fill: light-dark(#5a564e, #3a4047);
-    opacity: 0.38;
+    opacity: 0.3;
+  }
+
+  [data-theme="dark"] .rl-plan-still .rl-stone-lit {
+    opacity: 0.14;
   }
 
   /* The weathering, blended into the rock's own tone (its group composites). */
   .rl-plan-still .rl-stone-weather {
     mix-blend-mode: overlay;
-    opacity: 0.45;
+    opacity: 0.36;
+  }
+
+  [data-theme="dark"] .rl-plan-still .rl-stone-weather {
+    opacity: 0.2;
   }
 
   .rl-plan-still .rl-stop-gravel {
     stop-color: light-dark(
       color-mix(in srgb, var(--color-gravel) 95%, var(--color-crest)),
-      var(--color-gravel)
+      color-mix(in srgb, var(--color-gravel) 92%, var(--color-ground))
     );
   }
 
+  /* The far side keeps the gravel's tone by night: the opening fades it. */
+  [data-theme="dark"] .rl-plan-still .rl-stop-ground {
+    stop-color: var(--color-gravel);
+  }
+
+  /*
+   * The rows as strongly as the live gravel's at the visitor's hour:
+   * strongest when the light is low, faint at noon. Until the hour is known
+   * the poster's afternoon stands (set on the stage once it is).
+   */
+  .rl-plan-still {
+    --rl-rows: var(--rl-plan-rows, 0.65);
+  }
+
+  [data-theme="dark"] .rl-plan-still {
+    --rl-rows: var(--rl-plan-rows, 1.5);
+  }
+
   .rl-plan-still .rl-ridge {
-    opacity: 0.5;
+    opacity: calc(0.5 * var(--rl-rows));
   }
 
   .rl-plan-still .rl-ridge-shade {
     stroke-width: 3.2;
-    opacity: 0.42;
+    opacity: calc(0.42 * var(--rl-rows));
   }
 
   .rl-plan-still .rl-ridge-lit {
-    opacity: 0.55;
+    opacity: calc(0.55 * var(--rl-rows));
   }
 
   [data-theme="dark"] .rl-plan-still .rl-ridge {
     stroke: #1d2126;
-    opacity: 0.4;
+    opacity: calc(0.4 * var(--rl-rows));
   }
 
   [data-theme="dark"] .rl-plan-still .rl-ridge-shade {
     stroke: #101316;
-    opacity: 0.35;
+    opacity: calc(0.35 * var(--rl-rows));
   }
 
   [data-theme="dark"] .rl-plan-still .rl-ridge-lit {
-    opacity: 0.3;
+    opacity: calc(0.3 * var(--rl-rows));
   }
 
   /* The names' layer keeps the stage's middle 70.5%, and turns with the picture. */

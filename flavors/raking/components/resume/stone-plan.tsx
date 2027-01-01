@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { PlateDrawing } from "@/flavors/raking/components/garden/plate-drawing";
+import { useHour } from "@/flavors/raking/components/garden/use-hour";
 import { LazySceneLoader } from "@/flavors/raking/components/scene/lazy-scene-loader";
 import { setPlan } from "@/flavors/raking/components/scene/plan-turn";
 import { pad2 } from "@/flavors/raking/lib/collection";
@@ -9,10 +10,15 @@ import { project } from "@/flavors/raking/lib/garden/frame";
 import { encodeBoard } from "@/flavors/raking/lib/garden/model";
 import {
   planFrame,
+  planLightKey,
+  planRowStrength,
   planSources,
   planStones,
 } from "@/flavors/raking/lib/garden/plan";
-import type { PlanDrawing } from "@/flavors/raking/lib/garden/plan-drawing";
+import type {
+  PlanDrawing,
+  PlanLight,
+} from "@/flavors/raking/lib/garden/plan-drawing";
 import { cn, cssVars } from "@/flavors/raking/lib/utils";
 import { facing, planStone } from "@/flavors/raking/lib/water-clock";
 
@@ -61,10 +67,21 @@ export function StonePlan({
   /** The turn a drag started from, while one is under way; null at rest. */
   const [dragFrom, setDragFrom] = React.useState<number | null>(null);
   const [draw, setDraw] = React.useState<DrawPlan | null>(null);
-  const [drawn, setDrawn] = React.useState<ReadonlyMap<number, PlanDrawing>>(
-    () => new Map([[0, poster]])
+  // Drawn pictures by light and turn: the server's poster is the first.
+  const [drawn, setDrawn] = React.useState<ReadonlyMap<string, PlanDrawing>>(
+    () => new Map([[keyOf(poster.lit, 0), poster]])
   );
   const [near, setNear] = React.useState(false);
+  // The hour the live plan is lit at, and the moon by night: the drawing
+  // is drawn under the same light once the visitor's hour is known (it is
+  // not on the server, so until then the poster's afternoon stands).
+  const { hour } = useHour();
+  const dark = useDark();
+  const lit = React.useMemo<PlanLight | null>(
+    () => (hour < 0 ? null : { hour, dark }),
+    [hour, dark]
+  );
+  const litKey = lit ? planLightKey(lit) : poster.lit;
   // The turn the plan rests at, or, mid-drag, the one the drag left.
   const rest = wrap(Math.round((dragFrom ?? turn) / STEP) * STEP);
   // The drawing code is fetched once it is wanted: as the visitor comes
@@ -85,6 +102,24 @@ export function StonePlan({
     };
   }, [wanted]);
   const want = () => setNear(true);
+  // Fetched a screen ahead, so the plan is drawn at the visitor's hour
+  // before it comes into view.
+  const body = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const el = body.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "100% 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   const [picked, setPicked] = React.useState(0);
   const live = useSceneStore((s) => s.live && s.route === "resume");
   React.useEffect(() => {
@@ -126,19 +161,28 @@ export function StonePlan({
   }));
   const n = stones.length;
   // Drawn, the plan is the live plan's own picture from the turn it rests
-  // at, drawn once per turn and only while the drawing shows; until it is
+  // at and under its light, drawn once per turn and hour; until it is
   // drawn (and while a drag is under way) the nearest picture stands in,
-  // turned by the difference.
+  // turned by the difference. Live, the picture from where the eye comes
+  // to rest is drawn once it has settled, so a step-down finds it ready.
+  const dragging = dragFrom !== null;
   React.useEffect(() => {
-    if (live || !draw || drawn.has(rest)) return;
+    if (!draw || dragging || drawn.has(keyOf(litKey, rest))) return;
     // After the paint, so the turn itself shows at once.
-    const timer = window.setTimeout(() => {
-      const next = draw(sources, rest);
-      setDrawn((m) => new Map(m).set(rest, next));
-    }, 0);
+    const timer = window.setTimeout(
+      () => {
+        const next = draw(sources, rest, lit ?? undefined);
+        setDrawn((m) => new Map(m).set(keyOf(next.lit, rest), next));
+      },
+      live ? SETTLE_MS : 0
+    );
     return () => window.clearTimeout(timer);
-  }, [rest, live, draw, drawn, sources]);
-  const shown = drawn.get(rest) ?? nearest(drawn, rest) ?? poster;
+  }, [rest, live, draw, drawn, sources, lit, litKey, dragging]);
+  const shown =
+    drawn.get(keyOf(litKey, rest)) ??
+    nearest(drawn, rest, litKey) ??
+    nearest(drawn, rest) ??
+    poster;
   const left = turn - shown.turn;
   const spin = live ? 0 : left - Math.round(left / 360) * 360;
   // Each name sits over its stone as it is seen: live, from the turn the
@@ -191,7 +235,12 @@ export function StonePlan({
         </p>
       </div>
 
-      <div className="rl-plan-body" onPointerEnter={want} onFocusCapture={want}>
+      <div
+        ref={body}
+        className="rl-plan-body"
+        onPointerEnter={want}
+        onFocusCapture={want}
+      >
         <div
           ref={sheet}
           className="rl-plan-stage"
@@ -201,6 +250,13 @@ export function StonePlan({
           data-view="plan"
           data-live={live ? "" : undefined}
           style={cssVars({
+            ...(lit
+              ? {
+                  // The rows read as strongly as the live gravel's at
+                  // this hour; the stylesheet's afternoon until it is known.
+                  "--rl-plan-rows": String(planRowStrength(lit.hour, lit.dark)),
+                }
+              : {}),
             "--turn": `${turn}deg`,
             // Drawn, a drag turns the picture and the names with it until
             // it comes to rest; live, the eye turns instead.
@@ -381,20 +437,42 @@ export function StonePlan({
 
 type DrawPlan = (
   sources: ReturnType<typeof planSources>,
-  turn: number
+  turn: number,
+  lit?: PlanLight
 ) => PlanDrawing;
+
+const keyOf = (lit: string, turn: number) => `${lit}#${turn}`;
+
+const subscribeTheme = (onChange: () => void) => {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+};
+
+/** Whether the page is in its night theme; false on the server. */
+function useDark(): boolean {
+  return React.useSyncExternalStore(
+    subscribeTheme,
+    () => document.documentElement.dataset.theme === "dark",
+    () => false
+  );
+}
 
 /** A turn in degrees as 0 to 359. */
 const wrap = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
 
-/** The drawn picture whose turn is nearest `turn`. */
+/** The drawn picture whose turn is nearest `turn`, under one light or any. */
 function nearest(
-  drawn: ReadonlyMap<number, PlanDrawing>,
-  turn: number
+  drawn: ReadonlyMap<string, PlanDrawing>,
+  turn: number,
+  lit?: string
 ): PlanDrawing | undefined {
   let best: PlanDrawing | undefined;
   let gap = Infinity;
   for (const d of drawn.values()) {
+    if (lit !== undefined && d.lit !== lit) continue;
     const g = Math.abs(((turn - d.turn + 540) % 360) - 180);
     if (g < gap) {
       gap = g;
