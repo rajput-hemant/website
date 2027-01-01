@@ -2968,8 +2968,9 @@ html[data-carry="in"] [data-carry-to] {
     fill: #151515;
   }
 
+  /* Parked small on the control strip until taken up (loupe.tsx). */
   .loupe {
-    --lr: clamp(4.25rem, 3rem + 4vw, 7rem);
+    --lr: 2.75rem;
     position: absolute;
     inset: 0;
     overflow: clip;
@@ -2977,6 +2978,23 @@ html[data-carry="in"] [data-carry-to] {
   }
 
   .loupe:not([data-bound]) {
+    display: none;
+  }
+
+  .loupe[data-lifted] {
+    --lr: clamp(4.25rem, 3rem + 4vw, 7rem);
+  }
+
+  /* On a phone the strip sits between the contact lines and the bio: a
+     smaller glass. */
+  @media (width < 40rem) {
+    .loupe:not([data-lifted]) {
+      --lr: 2.25rem;
+    }
+  }
+
+  /* At rest the slug and the part's name would be too small to read. */
+  .loupe:not([data-lifted]) :is(.loupe-slug, .loupe-read) {
     display: none;
   }
 

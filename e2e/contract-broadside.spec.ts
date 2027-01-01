@@ -638,6 +638,26 @@ test.describe("broadside showcase", () => {
     expect(widths[0]).toBe(widths[1]);
   });
 
+  test("the stock button is named for the theme from the server's render", async ({
+    page,
+  }) => {
+    // The bundles held back: the pre-paint script sets the theme, React
+    // never hydrates, so the name is the server's alone.
+    await page.route("**/_next/static/chunks/**", (route) => route.abort());
+    for (const scheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/about");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", scheme);
+      const name =
+        scheme === "dark"
+          ? "Print on bone stock (light theme)"
+          : "Print on ink stock (dark theme)";
+      await expect(
+        page.locator("header").first().getByRole("button", { name })
+      ).toHaveCount(1);
+    }
+  });
+
   test("paper leaves off Ask's slip and the proof's instruction", async ({
     page,
   }) => {
@@ -1127,10 +1147,44 @@ test.describe("broadside showcase", () => {
     );
     await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
     const now = async () => Number(await glass.getAttribute("aria-valuenow"));
-    // At rest there is type under the glass, whether or not it is in view.
-    await expect(loupe.locator("[data-loupe-rim]")).toHaveText(/ pt · \d+/);
+    // At rest it is parked small on the control strip, whether or not it is
+    // in view, and hides no contact line and no role's title.
+    await expect(loupe.locator("[data-loupe-rim]")).toHaveText(
+      /^Control strip/
+    );
+    await expect(loupe).not.toHaveAttribute("data-lifted", "");
+    const rest = await glass.boundingBox();
+    if (!rest) throw new Error("the glass has no box");
+    const hidden = await page.evaluate(() => {
+      const g = document.querySelector("[data-loupe-glass]");
+      if (!g) return ["no glass"];
+      const c = g.getBoundingClientRect();
+      const r = c.width / 2;
+      const cx = c.left + r;
+      const cy = c.top + r;
+      const out: string[] = [];
+      const range = document.createRange();
+      for (const el of document.querySelectorAll(
+        ".rs-head li, .rs-head h2, .rs-experience h3"
+      )) {
+        range.selectNodeContents(el);
+        for (const q of range.getClientRects()) {
+          const nx = Math.max(q.left, Math.min(cx, q.right));
+          const ny = Math.max(q.top, Math.min(cy, q.bottom));
+          if ((nx - cx) ** 2 + (ny - cy) ** 2 < r * r)
+            out.push(el.textContent ?? "");
+        }
+      }
+      return out;
+    });
+    expect(hidden).toEqual([]);
     if (!isMobile) {
       await glass.focus();
+      // Taken up, it grows to its full size.
+      await expect(loupe).toHaveAttribute("data-lifted", "");
+      expect((await glass.boundingBox())?.width ?? 0).toBeGreaterThan(
+        rest.width
+      );
       await page.keyboard.press("End");
       expect(await now()).toBe(100);
       await page.keyboard.press("Home");
@@ -1141,8 +1195,18 @@ test.describe("broadside showcase", () => {
         "aria-valuetext",
         /^Over .+% down the sheet(; .+ · \d+(\.5)? pt.*)?$/
       );
-      // The rim reads the face under the centre as a compositor's slug.
-      await page.keyboard.press("Home");
+      // The rim reads the face under the centre as a compositor's slug:
+      // set down on the name, it names the name's face.
+      const name = await page
+        .locator(".rs-head h2")
+        .first()
+        .evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const q = range.getClientRects()[0] ?? el.getBoundingClientRect();
+          return { x: q.left + q.width / 2, y: q.top + q.height / 2 };
+        });
+      await page.mouse.click(name.x, name.y);
       await expect(loupe.locator("[data-loupe-rim]")).toHaveText(
         /^(Anybody|Instrument Sans|Instrument Serif) · \d+(\.5)? pt · \d+/
       );
@@ -1199,9 +1263,11 @@ test.describe("broadside showcase", () => {
         .poll(() => page.evaluate(() => window.scrollY))
         .toBeGreaterThan(before + 40);
       expect(await now()).toBe(start);
-      // A tap sets the glass down where it lands.
+      await expect(loupe).not.toHaveAttribute("data-lifted", "");
+      // A tap sets the glass down where it lands, at its full size.
       await page.touchscreen.tap(x, 700);
       await expect.poll(now).not.toBe(start);
+      await expect(loupe).toHaveAttribute("data-lifted", "");
     }
     expect(
       await page.evaluate(

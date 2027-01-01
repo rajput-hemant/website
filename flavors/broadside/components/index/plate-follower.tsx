@@ -10,6 +10,7 @@ import {
   stepFollow,
   type Band,
   type Box,
+  type Ink,
 } from "@/flavors/broadside/lib/follow";
 import { drift } from "@/flavors/broadside/lib/scene/drift";
 
@@ -28,6 +29,18 @@ const plateOf = (target: EventTarget | null) => {
   return link && slug ? { link, id: `plate:${slug}` } : null;
 };
 
+/** The ink of every name on the sheet, line by line: what the plate keeps off. */
+const inkOf = (list: HTMLElement, out: Ink[]) => {
+  out.length = 0;
+  const range = document.createRange();
+  for (const name of list.querySelectorAll("[data-project-name]")) {
+    range.selectNodeContents(name);
+    for (const r of range.getClientRects())
+      out.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+  }
+  return out;
+};
+
 /** The name's own box: the ink the plate must stay clear of. */
 const nameBox = (link: HTMLElement) =>
   (
@@ -38,7 +51,8 @@ const nameBox = (link: HTMLElement) =>
  * The index's travelling plate. Pointing at a line prints that project on
  * the 3D sheet (the shared scene store's `hovered`), and the sheet leaves
  * its dock to travel with the pointer, held above (or below) the line so
- * it never covers the name being read, its speed bending the paper
+ * it never covers the name being read, and across from the other names so
+ * it covers none of them either, its speed bending the paper
  * (`drift`). Keyboard focus brings it level with the focused line, in its
  * own column, so it covers no name. It never rises above the top of the
  * lines, so the case and the page's head stay clear. It only travels while the 3D sheet is
@@ -61,6 +75,8 @@ export function PlateFollower() {
     const dock: Box = { left: 0, top: 0, width: 0, height: 0 };
     const viewport = { width: 0, height: 0 };
     const band: Band = { top: 0, bottom: 0 };
+    const ink: Ink[] = [];
+    const none: Ink[] = [];
     let banded = false;
     let mode: "dock" | "pointer" | "focus" = "dock";
     let focused: HTMLElement | null = null;
@@ -127,7 +143,8 @@ export function PlateFollower() {
             GAP,
             target,
             banded ? band : null,
-            list.getBoundingClientRect().top
+            list.getBoundingClientRect().top,
+            banded ? inkOf(list, ink) : none
           );
           f.tx = target.x;
           f.ty = target.y;

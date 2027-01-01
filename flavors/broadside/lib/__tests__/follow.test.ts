@@ -190,3 +190,117 @@ describe("plateTarget under the sheet's top", () => {
     expect(out.y + 400).toBe(212);
   });
 });
+
+describe("plateTarget keeps off the other names", () => {
+  // The sheet as at 1440: the first line under a ceiling, two names below.
+  const band = { top: 330, bottom: 410 };
+  const ink = [
+    { left: 100, right: 1000, top: 330, bottom: 410 },
+    { left: 100, right: 470, top: 495, bottom: 575 },
+    { left: 100, right: 520, top: 655, bottom: 770 },
+  ];
+  const span = (out: { x: number; y: number }) => ({
+    left: out.x + 1100,
+    right: out.x + 1400,
+    top: out.y + 200,
+    bottom: out.y + 600,
+  });
+  const covers = (p: ReturnType<typeof span>) =>
+    ink.some(
+      (b) =>
+        b.left < p.right &&
+        b.right > p.left &&
+        b.top < p.bottom &&
+        b.bottom > p.top
+    );
+
+  it("pointed at near a name's start, it moves right of the names below", () => {
+    const out = plateTarget(
+      160,
+      370,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band,
+      310,
+      ink
+    );
+    const p = span(out);
+    expect(p.top).toBe(410 + 28);
+    expect(p.left).toBe(520 + 28);
+    expect(covers(p)).toBe(false);
+  });
+
+  it("stays on the pointer where it is already clear", () => {
+    const out = plateTarget(
+      800,
+      370,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band,
+      310,
+      ink
+    );
+    expect(out.x + 1250).toBe(800);
+  });
+
+  it("goes left of the names when the right has no room", () => {
+    const wide = [{ left: 500, right: 1400, top: 495, bottom: 575 }];
+    const out = plateTarget(
+      700,
+      370,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band,
+      310,
+      wide
+    );
+    expect(out.x + 1250 + 150).toBe(500 - 28);
+  });
+
+  it("stays by the pointer when neither side fits", () => {
+    const full = [{ left: 100, right: 1400, top: 495, bottom: 575 }];
+    const out = plateTarget(
+      700,
+      370,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band,
+      310,
+      full
+    );
+    expect(out.x + 1250).toBe(700);
+  });
+});
+
+describe("plateTarget beside a line too tall to clear", () => {
+  it("stands right of the pointed name and its neighbours, not on them", () => {
+    // A 174px line in a 900px window under a ceiling: neither above nor
+    // below fits, so it goes beside the pointer, clear of the names.
+    const band = { top: 380, bottom: 554 };
+    const ink = [
+      { left: 101, right: 474, top: 273, bottom: 342 },
+      { left: 101, right: 471, top: 380, bottom: 554 },
+      { left: 101, right: 545, top: 595, bottom: 682 },
+    ];
+    const out = plateTarget(
+      148,
+      471,
+      dock,
+      viewport,
+      28,
+      { x: 0, y: 0 },
+      band,
+      0,
+      ink
+    );
+    expect(out.x + 1100).toBe(545 + 28);
+  });
+});

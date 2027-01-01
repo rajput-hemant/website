@@ -34,6 +34,9 @@ const EDGE = 12;
 /** A horizontal band of the viewport the plate must not cover: the line being read. */
 export type Band = { top: number; bottom: number };
 
+/** The ink of a name on the sheet, viewport px: a box the plate keeps off. */
+export type Ink = { left: number; right: number; top: number; bottom: number };
+
 /**
  * The offset from the docked plate's box that puts the plate beside the
  * pointer, always inside the viewport. With a `clear` band (the hovered
@@ -47,6 +50,12 @@ export type Band = { top: number; bottom: number };
  * a window too short for either does it rise above the line past the
  * ceiling, since the name pointed at matters more. Beside the pointer its
  * top stays at the ceiling at the least.
+ * Wherever it stands, the plate also keeps off the names (`ink`, the boxes
+ * of every name's type): if it would stand on one, the one pointed at
+ * included when the line is too tall to clear above or below, it moves
+ * across to clear the longest of them on the right, or on the left when
+ * the right has no room; only where neither side fits does it stay by the
+ * pointer.
  * Writes into `out` and returns it.
  */
 export function plateTarget(
@@ -57,7 +66,8 @@ export function plateTarget(
   gap: number,
   out: { x: number; y: number },
   clear: Band | null = null,
-  ceiling = 0
+  ceiling = 0,
+  ink: readonly Ink[] = []
 ) {
   const half = dock.width / 2;
   const halfH = dock.height / 2;
@@ -81,7 +91,17 @@ export function plateTarget(
             ? above
             : null;
     if (cy !== null) {
-      out.x = clamp(px, minX, maxX) - (dock.left + half);
+      const cx = clearOfInk(
+        clamp(px, minX, maxX),
+        cy - halfH,
+        cy + halfH,
+        half,
+        gap,
+        minX,
+        maxX,
+        ink
+      );
+      out.x = cx - (dock.left + half);
       out.y = cy - (dock.top + halfH);
       return out;
     }
@@ -89,11 +109,52 @@ export function plateTarget(
 
   let cx = px + gap + half;
   if (cx + half > viewport.width - EDGE) cx = px - gap - half;
-  cx = clamp(cx, minX, maxX);
   const cy = clamp(py, minY, maxY);
+  // Beside the pointer it keeps off the names too, the pointed one first.
+  cx = clearOfInk(
+    clamp(cx, minX, maxX),
+    cy - halfH,
+    cy + halfH,
+    half,
+    gap,
+    minX,
+    maxX,
+    ink
+  );
   out.x = cx - (dock.left + half);
   out.y = cy - (dock.top + halfH);
   return out;
+}
+
+/**
+ * Across, where a plate `half` wide standing from `top` to `bottom` covers
+ * no name: `cx` itself when it is clear, else just right of the names it
+ * would stand on (the longest of them), else just left of them, each only
+ * if it stays between `minX` and `maxX`; otherwise `cx`.
+ */
+function clearOfInk(
+  cx: number,
+  top: number,
+  bottom: number,
+  half: number,
+  gap: number,
+  minX: number,
+  maxX: number,
+  ink: readonly Ink[]
+): number {
+  let left = Infinity;
+  let right = -Infinity;
+  for (const box of ink) {
+    if (box.bottom <= top || box.top >= bottom) continue;
+    left = Math.min(left, box.left);
+    right = Math.max(right, box.right);
+  }
+  if (right < left || cx - half >= right || cx + half <= left) return cx;
+  const after = right + gap + half;
+  if (after <= maxX) return after;
+  const before = left - gap - half;
+  if (before >= minX) return before;
+  return cx;
 }
 
 /**

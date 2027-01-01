@@ -16,6 +16,8 @@ import { cssVars } from "@/flavors/broadside/lib/utils";
 
 /** The rim's slug over the printer's control strip. */
 const STRIP_SLUG = "Control strip · C M Y K · Screen 5 to 100";
+/** Where the glass may park across the strip (`ControlStrip`): its four solids, its halftone, its right-hand target. */
+const STRIP_RESTS = [37 / 216, 127 / 216, 210 / 216];
 
 /**
  * The linen tester: a round glass on the resume sheet showing the type
@@ -30,6 +32,13 @@ const STRIP_SLUG = "Control strip · C M Y K · Screen 5 to 100";
  * inert and hidden from assistive tech) scaled about the glass's centre
  * and clipped to its round, so only CSS moves when it moves: no frame
  * loop, nothing at rest.
+ *
+ * At rest it is parked small on the control strip, where it covers the
+ * fewest lines of type (at a desk its solids, on a phone its right-hand
+ * target, clear of the contact lines), so the lines a reader wants first
+ * are not hidden before they ask for the glass; picked up,
+ * focused or set down anywhere it grows to its full size (`data-lifted`)
+ * and stays so.
  *
  * By hand: a mouse drags the glass itself, and a click on the paper (not a
  * text selection) sets it down there. A finger taps it into place, or
@@ -128,6 +137,14 @@ export function Loupe() {
       const y = box.top + s.y;
       return x >= r.left && x <= r.right && y >= r.top - 4 && y <= r.bottom + 4;
     };
+    // Parked small until a reader takes it up; then full size for good.
+    let lifted = false;
+    const lift = () => {
+      if (lifted) return;
+      lifted = true;
+      root.setAttribute("data-lifted", "");
+      place(spot, false);
+    };
     const place = (next: Spot, tell: boolean) => {
       const w = sheet.clientWidth;
       const h = sheet.clientHeight;
@@ -195,6 +212,7 @@ export function Loupe() {
         }
         press.carrying = true;
         root?.setAttribute("data-carrying", "");
+        lift();
       }
       const at = local(e);
       place({ x: at.x + press.dx, y: at.y + press.dy }, false);
@@ -206,7 +224,10 @@ export function Loupe() {
         scrubIntent(e.clientX - press.x, e.clientY - press.y) === "wait";
       const selection = window.getSelection();
       const selecting = selection !== null && !selection.isCollapsed;
-      if (!travelled && tap && !selecting) place(local(e), true);
+      if (!travelled && tap && !selecting) {
+        lift();
+        place(local(e), true);
+      }
       release();
     }
     function cancel(e: PointerEvent) {
@@ -244,6 +265,7 @@ export function Loupe() {
       );
       if (!next) return;
       e.preventDefault();
+      lift();
       place(next, true);
     };
     const noDrag = (e: DragEvent) => {
@@ -252,23 +274,66 @@ export function Loupe() {
 
     const sized = new ResizeObserver(() => {
       place(
-        { x: frac.x * sheet.clientWidth, y: frac.y * sheet.clientHeight },
+        lifted
+          ? { x: frac.x * sheet.clientWidth, y: frac.y * sheet.clientHeight }
+          : startAt(),
         true
       );
     });
-    // Resting on the first role's title, so there is type under the glass
-    // and the name stays clear; with no experience, the sheet's right.
-    const title = sheet.querySelector(".rs-experience h3");
+    // Parked on the control strip, where it covers the least type (a
+    // contact line or a title counting four times a line of prose): over
+    // its four solids, its halftone or its right-hand target,
+    // level with its foot or its middle (the foot first, a few pixels
+    // further from the contact lines; the solids first). Without a strip
+    // (none on paper), the sheet's top right.
     const startAt = (): Spot => {
-      if (!title) return { x: sheet.clientWidth, y: 0 };
+      const drawn = strip?.getBoundingClientRect();
+      if (!drawn || drawn.width === 0) return { x: sheet.clientWidth, y: 0 };
       const box = sheet.getBoundingClientRect();
+      const r = radius();
+      const lines = linesNear(drawn.top - r, drawn.bottom + r);
+      let best = { x: 0, y: 0 };
+      let fewest = Infinity;
+      for (const y of [drawn.bottom, drawn.top + drawn.height / 2])
+        for (const along of STRIP_RESTS) {
+          const x = drawn.left + drawn.width * along;
+          let covered = 0;
+          for (const { box: q, weight } of lines) {
+            const nx = Math.max(q.left, Math.min(x, q.right));
+            const ny = Math.max(q.top, Math.min(y, q.bottom));
+            if ((nx - x) ** 2 + (ny - y) ** 2 < r * r) covered += weight;
+          }
+          if (covered < fewest) {
+            fewest = covered;
+            best = { x, y };
+          }
+        }
+      return { x: best.x - box.left, y: best.y - box.top };
+    };
+    // The boxes of the sheet's lines of type between `top` and `bottom`
+    // (viewport px), a contact line, link or title weighing four: never the
+    // glass's own copy, nor the strip's marks.
+    const linesNear = (top: number, bottom: number) => {
+      const found: { box: DOMRect; weight: number }[] = [];
+      const walker = document.createTreeWalker(
+        sheet,
+        NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
+        (node) =>
+          node === root || node === strip
+            ? NodeFilter.FILTER_REJECT
+            : node instanceof Text
+              ? NodeFilter.FILTER_ACCEPT
+              : NodeFilter.FILTER_SKIP
+      );
       const range = document.createRange();
-      range.selectNodeContents(title);
-      const line = range.getClientRects()[0] ?? title.getBoundingClientRect();
-      return {
-        x: line.left - box.left + line.width * 0.4,
-        y: line.top - box.top + line.height / 2,
-      };
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        const weight = node.parentElement?.closest("li, a, h2, h3") ? 4 : 1;
+        range.selectNodeContents(node);
+        for (const q of range.getClientRects())
+          if (q.bottom > top && q.top < bottom) found.push({ box: q, weight });
+      }
+      return found;
     };
     root.setAttribute("data-bound", "");
     place(startAt(), true);
@@ -276,13 +341,16 @@ export function Loupe() {
     sheet.addEventListener("pointerdown", down);
     sheet.addEventListener("dragstart", noDrag);
     glass.addEventListener("keydown", key);
+    glass.addEventListener("focus", lift);
     return () => {
       release();
       sized.disconnect();
       sheet.removeEventListener("pointerdown", down);
       sheet.removeEventListener("dragstart", noDrag);
       glass.removeEventListener("keydown", key);
+      glass.removeEventListener("focus", lift);
       root.removeAttribute("data-bound");
+      root.removeAttribute("data-lifted");
       zoom.replaceChildren();
     };
   }, []);
