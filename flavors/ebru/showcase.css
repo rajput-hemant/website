@@ -2317,7 +2317,7 @@
    */
   @media (width < 48rem) {
     .eb-bath-tools > .eb-stage {
-      max-inline-size: max(13rem, calc((100svh - 24rem) * 0.8));
+      max-inline-size: max(13rem, calc((100svh - 26rem) * 0.8));
       margin-inline: auto;
     }
 
